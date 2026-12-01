@@ -30,7 +30,8 @@ PAG = os.path.join(SITE, 'alimentadores')
 # ---------------- parâmetros (seção 3 e 7 do documento de regras) ----------------
 MIN_KM_ENTRADA = 1.0        # travessia de divisa vira âncora com >= 1 km de rede contínua no município de chegada
 URB_MIN_M = 200.0           # sede de outro município conta com >= 200 m de rede dentro da área urbana
-T1_PASSA_FUSIVEL = True     # Dúvida 1 (João, 01/12/2026): o T1 atravessa o fusível até a divisa e a área urbana da cidade
+T1_PASSA_FUSIVEL = True     # Dúvida 1 (João, 01/12/2026): o T1 atravessa o fusível até a área urbana da cidade
+DIVISA_FAZ_T1 = False       # (João, 01/12/2026) só a área urbana (sede) de outro município faz T1; encostar na divisa não
 DIVISA_ATRAS_FUSIVEL = 'descarta'   # divisa cruzada só dentro de T3: 'descarta' (sem T1) ou 'prefixo' (T1 até o fusível)
 FACA_ABRE_T3 = True         # Dúvida 2: faca cabeça de derivação abre T3
 FACAS = ('88', '80', '90')  # chave faca (GIS Style Subcode CF)
@@ -262,6 +263,8 @@ def reclassifica(d, urb):
     t1 = set()
     info_anc = []
     for n, tipo, M, det in ancoras:
+        if tipo == 'divisa' and not DIVISA_FAZ_T1:
+            continue
         cam, x = [], n
         while x != raiz:
             cam.append(arr[x])
@@ -269,7 +272,7 @@ def reclassifica(d, urb):
         cam.reverse()
         corte, pref = None, []
         for i in cam:
-            if cls_ant[i] == 'T3' and not T1_PASSA_FUSIVEL:
+            if cls_ant[i] == 'T3' and not (T1_PASSA_FUSIVEL is True or (T1_PASSA_FUSIVEL == 'sede' and tipo == 'sede')):
                 corte = nome_ant[i]
                 break
             pref.append(i)
