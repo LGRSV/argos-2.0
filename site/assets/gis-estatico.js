@@ -168,7 +168,7 @@
 
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
-    const m = /\/api\/gis\/([a-z_]+)\/?(\?[^#]*)?/.exec(url);
+    const m = /(?:^|\/)api\/gis\/([a-z_]+)\/?(\?[^#]*)?/.exec(url);
     if (!m) return fetch0(input, init);
     const f = ROTAS[m[1]];
     if (!f) return Promise.resolve(new Response('{"ok":false}', { status: 404, headers: { 'Content-Type': 'application/json' } }));
