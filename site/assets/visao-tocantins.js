@@ -917,7 +917,7 @@
   paneF.style.zIndex = 345;                              // acima dos vizinhos (340); abaixo das divisas (350) e da rede (400)
   paneF.style.pointerEvents = 'none';
   paneF.hidden = true;
-  const FX_COR_ANO = { 2021: '#a78bfa', 2022: '#60a5fa', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
+  const FX_COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   const fxCorAno = a => FX_COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');   // as de limpeza.js (e executadas.js)
   const exCorAno = a => (a === -1 ? '#9ca3af' : fxCorAno(a));   // executadas.js: NAE DEOP (data padrão) cinza
   const IN_COR_ANO = { 2024: '#c084fc', 2025: '#818cf8', 2026: '#2dd4bf', 2027: '#a3e635' };

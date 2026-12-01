@@ -23,7 +23,7 @@
   // OS: [número, tipo (em EX.tipos), data de execução, equipe, ativo (em EX.ativos ou -1), descrição, criticidade,
   //      alimentador da OS quando é outro]; ativo: [código, tipo no índice, trecho, lat, lon, de onde veio (p, e, l)]
   const OS = EX.os, AT = EX.ativos;
-  const COR_ANO = { 2021: '#a78bfa', 2022: '#60a5fa', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
+  const COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   // OS "NAE DEOP" vêm todas com execução em 03/01/2025, de tipos variados: é data padrão, não a do serviço. Ficam numa
   // linha própria (DEOP), fora dos anos, até a data ser corrigida na origem
   // a conta de cada OS (é NAE DEOP? de que ano?) é feita uma vez: o bloco, a legenda e o mapa perguntam isso de todas as

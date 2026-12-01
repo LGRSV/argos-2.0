@@ -96,7 +96,7 @@
   const FAIXA_V = eu.dataset.faixa || '';                   // a versão do faixa.txt (?v=)
   // vista Por ano (o padrão da visão Limpeza, como na camada Faixa): cada vão na cor do ano da limpeza mais recente (as cores
   // de limpeza.js), o vão sem OS neutro; criadas e pendentes, o traço por cima (ligados na legenda); as etiquetas das OS
-  const COR_ANO = { 2021: '#a78bfa', 2022: '#60a5fa', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
+  const COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   const corAno = a => COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');
   const FUNDOCOR = '#cbd5e1';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3831,7 +3831,7 @@
     caixaSat.setAttribute('role', 'region');
     caixaSat.setAttribute('aria-label', 'Satélite do Tocantins com as regionais, os polos, os municípios e as linhas T1 e T2 dos alimentadores');
     caixa.append(caixaSat);
-    map = L.map(caixaSat, { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, maxZoom: 19, minZoom: 0,
+    map = L.map(caixaSat, { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, maxZoom: 19, minZoom: 0, preferCanvas: true,
       fadeAnimation: true, maxBoundsViscosity: 1, worldCopyJump: false });
     map.attributionControl.setPrefix(false);
     // (30/11, "fica engasgando toda hora" no zoom) cada giro da roda é um zoom; no fim de cada um o Leaflet redesenhava os

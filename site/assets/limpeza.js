@@ -85,7 +85,7 @@
   };
 
   // cores fixas por ano (iguais em todos os alimentadores), de frio (antigo) a quente (recente)
-  const COR_ANO = { 2021: '#a78bfa', 2022: '#60a5fa', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
+  const COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   const corAno = a => COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');
   // sem OS de faixa = situação desconhecida, tratada como pendente (regra aprovada): cor própria, nunca o cinza neutro
   const SEMCOR = '#d946ef';
