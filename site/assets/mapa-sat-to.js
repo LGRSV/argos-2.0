@@ -2572,19 +2572,38 @@
   // o conjunto da visão aberta na tela (baixa e monta o que faltar; uma troca no meio de outra fica para o fim dela)
   // Faixa do T3 (pedido do João, 01/12/2026): os vãos T3 com limpeza executada, pela cor do ano da última OS
   // (dados/redes/faixa_t3.json, gis/gera_faixa_t3_site.js), num canvas só, por baixo das linhas T1/T2
-  let fxT3 = null, fxT3P = null, fxT3On = false;
+  let fxT3 = null, fxT3P = null, fxT3On = false, fxT3L = [];
+  // mesmo estilo da vista Por ano do T1/T2 (estiloAno): 5 px com contorno escuro, mais fino de longe; some o ano desligado
+  function estiloT3() {
+    if (!map || !fxT3L.length) return;
+    const z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1, w = 5 * k;
+    for (const [a, borda, linha] of fxT3L) {
+      const vis = !anosOff.has(a);
+      borda.setStyle({ weight: w + 4 * k, opacity: vis ? 0.75 : 0 });
+      linha.setStyle({ weight: w, opacity: vis ? 1 : 0 });
+    }
+  }
   function faixaT3(on) {
     fxT3On = on;
     if (!map) return;
     if (!on) { if (fxT3) fxT3.remove(); return; }
-    if (fxT3) { if (!map.hasLayer(fxT3)) fxT3.addTo(map); return; }
+    if (fxT3) { if (!map.hasLayer(fxT3)) fxT3.addTo(map); estiloT3(); return; }
     if (fxT3P) return;
     fxT3P = fetch(RAIZ + 'dados/redes/faixa_t3.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
       if (!j || !map) return;
       if (!map.getPane('st-fxt3')) { const pn = map.createPane('st-fxt3'); pn.style.zIndex = 395; pn.style.pointerEvents = 'none'; }
-      const rd = L.canvas({ pane: 'st-fxt3', padding: 0.3 });
-      fxT3 = L.layerGroup(Object.keys(j.anos).sort().map(a => L.polyline(j.v === 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]),
-        { pane: 'st-fxt3', renderer: rd, interactive: false, color: corAno(+a), weight: 2.5, opacity: 0.95, lineCap: 'round' })));
+      const rd = L.canvas({ pane: 'st-fxt3', padding: 0.3 }), op = { pane: 'st-fxt3', renderer: rd, interactive: false, lineCap: 'round', lineJoin: 'round' };
+      const anos = Object.keys(j.anos).sort(), camadas = [];
+      for (const a of anos) {
+        const ls = j.v === 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]);
+        const borda = L.polyline(ls, Object.assign({ color: '#0b0f14' }, op)), linha = L.polyline(ls, Object.assign({ color: corAno(+a) }, op));
+        fxT3L.push([+a, borda, linha]);
+        camadas.push(borda);
+      }
+      for (const x of fxT3L) camadas.push(x[2]);   // (todas as bordas por baixo de todas as linhas)
+      fxT3 = L.layerGroup(camadas);
+      map.on('zoomend', estiloT3);
+      estiloT3();
       if (fxT3On) fxT3.addTo(map);
     }).catch(() => { fxT3P = null; });
   }
@@ -2806,6 +2825,7 @@
   };
   // anos ou criadas/pendentes ligados ou desligados na legenda: o estilo das linhas e as etiquetas de novo
   function restilizaAno() {
+    estiloT3();
     if (!map) return;
     conjA.grupos.forEach(g => g.forEach(pl => { if (pl._stK && pl._stK !== 'fundo') pl.setStyle(estiloDe(pl, false)); }));
     pedeRotulos();
