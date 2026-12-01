@@ -37,6 +37,30 @@ def pasta_csv():
     return None
 
 
+# ---------- classe de cada vão (T1/T2/T3): a do GIS (TIPO_TRECHO) ou a do gis/classes_vao.json ----------
+# O classes_vao.json ({"vaos": {"Id do vão": "T1" | "T2" | "T3"}}) é gerado por gis/reclassifica_tudo.py a partir das
+# regras da reclassificação (gis/reclass_v2/gera_reclass_v2.py). Todos os geradores (topologia/faixa/NAE, rede do estado,
+# índice dos vãos e imagens, T3) leem a classe daqui: mudou a regra, roda o reclassifica_tudo.py e tudo acompanha.
+CLASSES_VAO = os.path.join(AQUI, 'classes_vao.json')
+_CV = None
+
+
+def classe_vao(vid, tt):
+    """'1' | '2' | '3' do vão: a do classes_vao.json (se existir e tiver o vão), senão o TIPO_TRECHO do GIS (tt)."""
+    global _CV
+    if _CV is None:
+        _CV = {}
+        if os.path.isfile(CLASSES_VAO) and not os.environ.get('ARGOS_SEM_CLASSES'):
+            import json
+            with open(CLASSES_VAO, encoding='utf-8') as f:
+                d = json.load(f)
+            for k, v in (d.get('vaos', d) if isinstance(d, dict) else {}).items():
+                v = str(v).upper().lstrip('T')
+                if v in ('1', '2', '3'):
+                    _CV[str(k)] = v
+    return _CV.get(str(vid), tt)
+
+
 def arquivo_indice():
     base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
     d = os.path.join(base, 'ARGOS')

@@ -383,7 +383,7 @@ def main():
     for vid, al, tt, est, blob in con.execute('select Id, Alimentador, TIPO_TRECHO, Estado, geom from vaos_mt'):
         if est == 'Removed':
             continue
-        tt = cls.get(str(vid), tt)
+        tt = cls.get(str(vid), G.classe_vao(vid, tt))
         if tt not in ('1', '2', '3'):
             if al and not str(tt or '').strip():          # (sem classe no GIS: conta, para a correção no cadastro)
                 n_sem += 1

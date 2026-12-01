@@ -119,7 +119,7 @@ def main():
         srs = G.srs_da_camada(con, tab)
         assert srs == 31982, (tab, srs)
         sel_cls = 'TIPO_TRECHO' if cam == 0 else "''"
-        cur = con.execute('select fid, Alimentador, %s, Estado, geom from "%s"' % (sel_cls, tab))
+        cur = con.execute('select fid, Alimentador, %s, Estado, geom, %s from "%s"' % (sel_cls, 'Id' if cam == 0 else "''", tab))
         # numpy para os tiles: por vão a classe, o alimentador e o intervalo de partes; por parte o intervalo de pontos
         als_idx, als = {}, []
         v_cls, v_al, v_p0, v_id = [], [], [], []
@@ -173,7 +173,9 @@ def main():
             out.executemany('insert into v values (?,?,?,?,?,?,?)', rows)
             out.executemany('insert into rt values (?,?,?,?,?)', rts)
 
-        for fid, al, tt, est, blob in cur:
+        for fid, al, tt, est, blob, id_vao in cur:
+            if cam == 0:
+                tt = G.classe_vao(id_vao, tt)              # (a reclassificação, gis/classes_vao.json)
             if est == 'Removed':
                 n_rem += 1
                 continue

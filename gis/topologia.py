@@ -126,6 +126,7 @@ class Topologia:
             if not al:
                 self.sem_al += 1
                 continue
+            tt = G.classe_vao(i, tt)
             pts = [p for parte in G.geom(blob) for p in parte]
             if len(pts) < 2:
                 continue
