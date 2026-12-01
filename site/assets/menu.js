@@ -12,7 +12,7 @@
   if (!eu || !wrap) return;
   const raiz = eu.replace(/assets\/menu\.js(\?.*)?$/, '');
   const repoPg = location.hostname.endsWith('.github.io') && location.pathname.split('/')[1];
-  const gh = window.__repoSite || (repoPg ? { dono: [nome removido].hostname.split('.')[0], repo: repoPg, ramo: 'gh-pages' } : null);
+  const gh = window.__repoSite || (repoPg ? { dono: location.hostname.split('.')[0], repo: repoPg, ramo: 'gh-pages' } : null);
   // pasta do site dentro do repositório (teste/): o que vem depois de /<repo>/ no endereço
   const pasta = gh ? gh.pasta ?? new URL(raiz).pathname.split('/').slice(2).join('/') : '';
   // a ordem não importa: os padrões não se cruzam (a manutenção também tem "inspeção" no nome)
@@ -299,7 +299,7 @@
     sel.value = reconhece(f.name);
     linha.hidden = false;
     if (f.size > LIMITE) diz('Arquivo grande demais (máx. 50 MB).', true);
-    else if (!sel.value) diz('Não reconheci a base pelo nome: [nome removido].');
+    else if (!sel.value) diz('Não reconheci a base pelo nome: escolha na lista.');
     else diz(n > 1 ? 'Um arquivo por vez: vale só o primeiro.' : '');
     atualizaEnvio();
     (sel.value ? env : sel).focus();

@@ -124,7 +124,7 @@ const ORDEM = ['inicio'].concat(MOD.filter(m => m.dock).map(m => m.id), ['script
 let ativo = null, pendente = false, ultimo = 0, querCheia = false;
 
 // ---- repositório do site (links de ferramentas e histórico): do endereço do github.io, com reserva
-const gh = /\.github\.io$/.test(location.hostname) ? {dono: [nome removido].hostname.split('.')[0], repo: location.pathname.split('/')[1]} : {dono: 'LGRSV', repo: 'vera-vegeta-o-back'};
+const gh = /\.github\.io$/.test(location.hostname) ? {dono: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : {dono: 'LGRSV', repo: 'vera-vegeta-o-back'};
 $('ln-ferr').href = `https://github.com/${gh.dono}/${gh.repo}/tree/gh-pages/ferramentas`;
 $('ln-hist').href = `https://github.com/${gh.dono}/${gh.repo}/actions/workflows/atualiza-bases.yml`;
 

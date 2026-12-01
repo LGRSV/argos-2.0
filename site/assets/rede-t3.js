@@ -187,7 +187,7 @@
       const k = N.id + '/' + nome, c = cache.get(k);
       if (c) { c.uso = uso; return c; }
       if (baixando.has(k)) return baixando.get(k);
-      const info = N.cels[nome], ij = nome.[nome removido]('_').map(Number);
+      const info = N.cels[nome], ij = nome.split('_').map(Number);
       // (o servidor local recusa conexão quando a fila enche: mais 3 tentativas, 0,3 s, 1 s e 2,5 s depois)
       const baixa = n => fetch(base + 'dados/t3/' + N.id + '/' + nome + '.txt?v=' + info[0]).then(r => {
         if (!r.ok) throw new Error(k + ' ' + r.status);

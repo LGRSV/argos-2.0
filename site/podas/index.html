@@ -233,7 +233,7 @@ function juntar(c) {
     const a = {id: g.n || ss[0].id, tipo: g.t, nome: g.n, cod: g.c || '', setores: ss.map(x => x.id), rot: g.r, geo: g.geo,
       exec6m: soma('exec6m'), pend: soma('pend'), crit: soma('crit'), total: soma('total'),
       ult: ss.map(x => x.ult || '').sort().pop(), als: uniao('als'), nae_alto: uniao('nae_alto'),
-      apelidos: [...new Set(ss.map(x => x.nome).filter(Boolean))]};          // nome [nome removido], para a busca
+      apelidos: [...new Set(ss.map(x => x.nome).filter(Boolean))]};          // nome antigo do setor, para a busca
     const vistas = new Set(), quando = o => o[4] || o[3] || '';
     const ex = o => /^exec/i.test(o[1] || '');
     a.os = ss.flatMap(x => x.os || []).filter(o => !vistas.has(o[0]) && vistas.add(o[0]))   // todas as pendentes, depois as 12 executadas mais novas
@@ -505,7 +505,7 @@ function linhaOS(a) {
     `<span>Linha viva <b>${nf(k.lv)}</b>${k.lvx ? ` (${nf(k.lvx)} sem equipe)` : ''}</span></div>`;
 }
 function cardHTML(a, cheio, e) {
-  const nome = a.tipo === 'quadra' && a.nome ? a.nome : [nome removido](a);
+  const nome = a.tipo === 'quadra' && a.nome ? a.nome : titulo(a);
   // área crítica diz o porquê no próprio card: OS urgente pendente ou NAE aqui sem poda
   const porque = a.st !== 'critico' ? '' : a.porque === 'os' ? `${nf(a.crit)} OS urgente${a.crit > 1 ? 's' : ''} pendente${a.crit > 1 ? 's' : ''}`
     : `${nf(a.k.nae)} NAE aqui (${PER6}) e sem poda em 6 meses`;

@@ -305,7 +305,7 @@
         if (o.data) ds.push(o.data);
         for (const d of ds) {
           poe(doAno, o.ano, d);
-          for (const nome of String(o.tr).split(' / ')) poe(doTr, nome.[nome removido]() + '|' + o.ano, d);
+          for (const nome of String(o.tr).split(' / ')) poe(doTr, nome.trim() + '|' + o.ano, d);
         }
       }
       for (const t of a.tr) {
@@ -1022,13 +1022,13 @@
         anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o que foi limpo em ${a}` })).join('') +
         ficha({ cor: FUNDOCOR, nome: 'Sem registro', num: kmC(k.sem || 0), dica: 'Vãos sem limpeza registrada (pendentes)' }) +
         [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k[x] > 0).map(([x, nome, cls]) =>
-          ficha({ k: 'nx', v: x, on: nexeOn.has(x), cls, nome, num: kmC(k[x]), dica: `Mostrar ou esconder o traço das OS ${nome.[nome removido]()}` })).join(''),
+          ficha({ k: 'nx', v: x, on: nexeOn.has(x), cls, nome, num: kmC(k[x]), dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` })).join(''),
         seletorFx());
     }
     const pronta = ativo === conjF && F, k = kmFaixa();
     const sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
     if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
-    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ cor: SIT_COR[x], nome: [nome removido]_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: SIT_NOME[x] })).join(''), seletorFx(), 2);
+    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: SIT_NOME[x] })).join(''), seletorFx(), 2);
   }
   // OS de limpeza de faixa (os quadradinhos de perto) e o "i" com a regra do que conta como OS de faixa
   let notaOs = false, osZq = null;
@@ -1080,7 +1080,7 @@
     const total = ficha({ cls: 'selo', nome: `${NF0.format(tot)} NAE`, dica: `NAE no T1/T2${naeRam.on ? ' e nos ramais' : ''}` });
     const ram = `<button type="button" class="st-fa st-chk lg-l" data-nr="1" aria-pressed="${naeRam.on}" title="Somar no T1/T2 as NAE dos ramais (T3) que saem dele"><span>com os ramais (T3)</span></button>`;
     if (numeros) return secao('NAE', sub, total + ram);
-    return secao('NAE', sub, [1, 2, 3, 4, 5].filter(i => k[i] > 0).map(i => ficha({ cor: corNae(i), nome: [nome removido](i), num: kmC(k[i]), dica: `Trechos com ${rot(i)} NAE` })).join('') +
+    return secao('NAE', sub, [1, 2, 3, 4, 5].filter(i => k[i] > 0).map(i => ficha({ cor: corNae(i), nome: rot(i), num: kmC(k[i]), dica: `Trechos com ${rot(i)} NAE` })).join('') +
       ficha({ cor: FUNDOCOR, nome: 'Sem NAE', num: kmC(k[0]) }) + total + ram);
   }
   function legMan() {
@@ -1094,7 +1094,7 @@
       for (let j = E.ini[i]; j < E.ini[i + 1]; j++) k[E.ys[j]] = (k[E.ys[j]] || 0) + E.ns[j];
     }
     return secao('Manutenção', `serviços executados no T1/T2 · ${NF0.format(nat)} ativos`, E.anos.filter(a => k[a] > 0).map(a => ficha({ k: 'ma', v: a, on: !manOff.has(a), cls: 'los', cor: exCorAno(a),
-      nome: [nome removido](a), num: NF0.format(k[a]), dica: `Mostrar ou esconder ${exRot(a)}` })).join(''));
+      nome: exRot(a), num: NF0.format(k[a]), dica: `Mostrar ou esconder ${exRot(a)}` })).join(''));
   }
   function legMnt() {
     const G = DADOS.manutencao;
@@ -2914,7 +2914,7 @@
     if (calmo()) map.fitBounds(b, Object.assign({ animate: false }, op)); else map.flyToBounds(b, Object.assign({ duration: 1.1 }, op));
     return true;
   }
-  // ponto da busca (OS, UC ou ativo sem a base GIS): o pino com o nome [nome removido], até outro ponto, o clique nele ou o fechar
+  // ponto da busca (OS, UC ou ativo sem a base GIS): o pino com o nome por cima, até outro ponto, o clique nele ou o fechar
   let pino = null;
   const tiraPino = () => { if (pino) { pino.remove(); pino = null; } };
   function ponto(o) {
@@ -3519,7 +3519,7 @@
   // ---------- etiquetas das OS (vista Por ano da visão Limpeza; as da camada Faixa, limpeza.js) ----------
   // As das OS do alimentador do mouse (rotAl) dentro da vista, da
   // mais recente para a mais antiga, cada uma só se couber sem cobrir outra, as bandeirinhas, os nomes ou a coluna da
-  // esquerda (até ROT_MAX). No município, os trechos sem OS ganham o nome [nome removido], se couber. Refeitas no fim de
+  // esquerda (até ROT_MAX). No município, os trechos sem OS ganham o nome num rótulo leve, se couber. Refeitas no fim de
   // cada movimento, no pouso e ao ligar ou desligar um ano.
   // Só as do alimentador embaixo do mouse (rotAl; pedido do usuário: as etiquetas só quando passar o mouse),
   // em qualquer zoom; ficam ROT_FICA ms depois que o mouse sai da linha (a linha é fina: sem piscar). No toque, o 1º
@@ -4512,7 +4512,7 @@
     trecho: (cod, x, y) => (map ? trechoEm(cod, map.containerPointToLatLng([x, y])) : null),
     ocupados: () => (map ? ocupados() : []),
     destino: (x, y) => (map ? destino(map.containerPointToLatLng([x, y])) : null),
-    realce: () => (realceA ? realceA.tipo + ':' + realceA.nome : [nome removido]),
+    realce: () => (realceA ? realceA.tipo + ':' + realceA.nome : null),
     escopo: () => (escopo ? [...escopo] : null),
     cores: () => (D && niv.reg ? Object.fromEntries(D.reg[niv.reg].polos.map(p => [p, D.pol[p].cor])) : null),
     // cartões (bandeirinhas) e nomes na tela: retângulos na caixa do satélite
@@ -4521,7 +4521,8 @@
     foco: () => { const a = areaDe(niv); return a ? a.aneis.map(({ s }) => s.map(([x, y]) => svgLL(x, y))) : null; },
     focoAntes: () => { const a = voandoN && mistura < 1 ? areaDe(nivAntes) : null; return a ? a.aneis.map(({ s }) => s.map(([x, y]) => svgLL(x, y))) : null; },
     // um ponto (px da janela do quadro) dentro da área tipo:nome, sem linha a menos de r px nem cartão por cima, o mais
-    // perto do ponto do nome [nome removido]: (tipo, nome, r = 9) => {
+    // perto do ponto do nome dela
+    pontoLivre: (tipo, nome, r = 9) => {
       rend.terminaPartes();                                 // (as linhas do pouso inteiras no canvas)
       const a = tipo === 'reg' ? D.reg[nome] : tipo === 'pol' ? D.pol[nome] : D.mun[nome];
       if (!a) return null;

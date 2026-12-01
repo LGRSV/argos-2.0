@@ -1,5 +1,5 @@
 /* Aba Ideias do Escopo: ideias, melhorias e erros da equipe. Aberta: qualquer pessoa vê, cadastra e comenta só com o nome
-   (o nome [nome removido]). Só o dono do projeto, com login, muda a situação.
+   (o nome fica guardado neste navegador). Só o dono do projeto, com login, muda a situação.
    Supabase: argos_ideias_publica (lista com os comentários), argos_ideia_cria_publica, argos_ideia_comenta_publica,
    argos_ideias_dono (confere o login do dono) e argos_ideia_situacao (muda a situação, com login). */
 (function () {
@@ -56,7 +56,7 @@
     const n = s => ideias.filter(i => !s || i.situacao === s).length;
     const opt = (l, v) => l.map(x => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
     raiz.innerHTML = `
-      <div class="id-topo"><span>${dono ? `Dono do projeto: <b>${esc(dono.[nome removido])}</b> (muda a situação das ideias)` : 'Qualquer pessoa pode cadastrar e comentar: basta escrever o nome.'}</span>
+      <div class="id-topo"><span>${dono ? `Dono do projeto: <b>${esc(dono.nome)}</b> (muda a situação das ideias)` : 'Qualquer pessoa pode cadastrar e comentar: basta escrever o nome.'}</span>
         ${dono ? '<button type="button" class="id-link" data-acao="sair">Sair</button>' : '<button type="button" class="id-link" data-acao="dono">Entrar como dono do projeto</button>'}</div>
       ${entrandoDono && !dono ? `<form class="id-login" autocomplete="on"><h2>Dono do projeto</h2>
         <p>Login de quem acompanha a situação das ideias.</p>
@@ -120,9 +120,9 @@
       const f = e.target, erro = f.querySelector('.id-erro'), bt = f.querySelector('button[type=submit]');
       bt.disabled = true; erro.textContent = 'Gravando...';
       try {
-        const id = await rpc('argos_ideia_cria_publica', { p_nome: f.nome.[nome removido].trim(), p_titulo: f.titulo.value.trim(),
+        const id = await rpc('argos_ideia_cria_publica', { p_nome: f.nome.value.trim(), p_titulo: f.titulo.value.trim(),
           p_descricao: f.descricao.value.trim(), p_modulo: f.modulo.value, p_tipo: f.tipo.value });
-        lembraNome(f.nome.[nome removido]);
+        lembraNome(f.nome.value);
         aberta = id; F.sit = ''; F.modulo = ''; F.q = '';
         await recarrega();
       } catch (x) { erro.textContent = x.message; bt.disabled = false; }
@@ -178,9 +178,9 @@
     const id = +f.closest('.id-card').dataset.id, erro = f.querySelector('.id-erro'), bt = f.querySelector('button');
     bt.disabled = true; erro.textContent = 'Gravando...';
     try {
-      await rpc('argos_ideia_comenta_publica', { p_nome: f.nome.[nome removido].trim(), p_ideia: id, p_texto: f.texto.value.trim(),
+      await rpc('argos_ideia_comenta_publica', { p_nome: f.nome.value.trim(), p_ideia: id, p_texto: f.texto.value.trim(),
         p_resposta_de: f.dataset.resp ? +f.dataset.resp : null });
-      lembraNome(f.nome.[nome removido]);
+      lembraNome(f.nome.value);
       await recarrega();
     } catch (x) { erro.textContent = x.message; bt.disabled = false; }
   });

@@ -258,7 +258,7 @@
   }
 
   // ---------- escolha dos trechos ----------
-  // nome [nome removido] mapa: com o NAE desligado (sem os rótulos dos trechos) alimentador.js mostra o rótulo
+  // nome dos trechos escolhidos no mapa: com o NAE desligado (sem os rótulos dos trechos) alimentador.js mostra o rótulo
   // deles (window.__rotuloFixo), como o do trecho escolhido do jeito normal; com o NAE ligado nada muda
   const idxDe = new Map(T.map((t, i) => [t.nome, i]));
   window.__rotuloFixo = n => ativo && sel.has(idxDe.get(n));
@@ -522,7 +522,7 @@
         if (x.t < 0 && p !== null && iniPoste.get(String(p)) === t && pai !== undefined) P = ptDoPoste(p, pai) || P;
       }
     }
-    return (x.A = P ? { P, t: V[P.i][4], cod: x.cod, nome: [nome removido](x.tipo, x.cod) } : null);
+    return (x.A = P ? { P, t: V[P.i][4], cod: x.cod, nome: nomeDe(x.tipo, x.cod) } : null);
   }
   // código (ou nome) do início de cada trecho e nome do trecho → trecho
   let iniDeT = null;
@@ -695,18 +695,18 @@
 .fx-salvas .fs-it b{font-weight:700}.fx-salvas .fs-it small{color:var(--muted);font-size:11.5px}
 .fx-salvas .fs-km{display:flex;gap:10px;font:600 12px var(--f-mono)}.fx-salvas .fs-km i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:var(--c)}
 .fx-salvas .fs-ac{display:flex;gap:6px;margin-top:2px}
-.fx-salvas button,.fx-nome [nome removido]{font:600 12.5px var(--f-body);min-height:32px;padding:0 10px;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--fg);cursor:pointer}
-.fx-salvas button:hover,.fx-nome [nome removido]:hover{background:var(--hover)}.fx-salvas button.perigo{color:#ef4444}.fx-salvas button.confirma{background:#ef4444;border-color:#ef4444;color:#fff}
+.fx-salvas button,.fx-nome button{font:600 12.5px var(--f-body);min-height:32px;padding:0 10px;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--fg);cursor:pointer}
+.fx-salvas button:hover,.fx-nome button:hover{background:var(--hover)}.fx-salvas button.perigo{color:#ef4444}.fx-salvas button.confirma{background:#ef4444;border-color:#ef4444;color:#fff}
 .fx-salvas .fs-pe{display:flex;gap:6px;padding:8px 14px 10px;border-top:1px solid var(--line)}
 .fx-salvas .fs-vazio{padding:14px 6px;color:var(--muted)}
 @media (pointer:coarse){.fx-salvas button{min-height:40px}}
 @media (max-width:700px){.fx-salvas{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:55%}}
 .fx-modo:not(.fx-tem) .fx-pill [data-n]::after{content:attr(data-n);margin-left:2px;font:700 11px var(--f-mono);color:var(--accent)}
 dialog.fx-nome{border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,calc(100vw - 24px));background:var(--paper);color:var(--fg);box-shadow:var(--sh2)}
-dialog.fx-nome::[nome removido]{background:rgb(10 14 17 / .5)}
-.fx-nome [nome removido]{display:grid;gap:12px}.fx-nome h3{margin:0;font:700 16px var(--f-body)}.fx-nome p{margin:0;font-size:12.5px;color:var(--muted)}
-.fx-nome [nome removido]{font:15px var(--f-body);color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:42px}
-.fx-nome .ac{display:flex;justify-content:flex-end;gap:8px}.fx-nome [nome removido][value=ok]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
+.fx-nome form{display:grid;gap:12px}.fx-nome h3{margin:0;font:700 16px var(--f-body)}.fx-nome p{margin:0;font-size:12.5px;color:var(--muted)}
+.fx-nome input{font:15px var(--f-body);color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:42px}
+.fx-nome .ac{display:flex;justify-content:flex-end;gap:8px}.fx-nome button[value=ok]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .fx-outro{position:absolute;z-index:1004;display:none;max-width:260px;padding:10px;border-radius:12px;background:var(--paper);color:var(--fg);border:1px solid var(--line);box-shadow:var(--sh2);font:500 12.5px/1.35 var(--f-body)}
 .fx-outro b{display:block;font-size:14px}.fx-outro small{display:block;color:var(--muted);margin:2px 0 8px}
 .fx-outro button{font:700 13px var(--f-body);min-height:38px;padding:0 12px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);cursor:pointer}
@@ -1278,7 +1278,7 @@ dialog.fx-nome::[nome removido]{background:rgb(10 14 17 / .5)}
   const chaveR = r => r ? JSON.stringify(r.runs) : '';
   const mudouDesdeSalvo = () => sel.size > 0 && chaveR(retrato()) !== salvoEm;
   const nomePadrao = r => `${AL_COD} · ${r.trechos.length > 3 ? r.trechos.length + ' trechos' : r.trechos.join(', ')} · ${dataTxt(new Date().toISOString())} ${horaTxt(new Date().toISOString())}`;
-  // pede o nome [nome removido] (Enter salva, Esc cancela); devolve o nome ou null
+  // pede o nome numa caixa (Enter salva, Esc cancela); devolve o nome ou null
   function pedeNome(padrao) {
     return new Promise(ok => {
       const dlg = document.createElement('dialog'); dlg.className = 'fx-nome';
@@ -1294,7 +1294,8 @@ dialog.fx-nome::[nome removido]{background:rgb(10 14 17 / .5)}
       dlg.showModal(); inp.select();
     });
   }
-  // salva o escolhido: atualiza a aberta (mesmo alimentador) ou cria uma nova (com nome); sem pergunta (auto), nome [nome removido](auto) {
+  // salva o escolhido: atualiza a aberta (mesmo alimentador) ou cria uma nova (com nome); sem pergunta (auto), nome padrão
+  async function salvaFaixa(auto) {
     const r = retrato();
     if (!r) { aviso('Escolha um trecho (ou uma parte) antes de salvar.'); return null; }
     const l = leFS(), agora = new Date().toISOString();

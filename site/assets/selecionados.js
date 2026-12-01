@@ -30,7 +30,7 @@
 //   rede do aberto; no zoom e no arrasto a imagem só estica e anda (como o canvas da rede), e a nova chega quando o mapa
 //   para. Sem worker, o mesmo código roda aqui; sem OffscreenCanvas, num canvas da página, um alimentador por vez;
 // - os nomes (DOM) só os da tela, num pane próprio (fora do .leaflet-marker-pane: o filtro de município, a Queimadas e os
-//   outros ganchos que procuram trecho pelo nome [nome removido]; T1 e T2 existem em todos).
+//   outros ganchos que procuram trecho pelo nome são do aberto; T1 e T2 existem em todos).
 // Nada do selecionado passa pelos ganchos do aberto (__sel, __clique, __onSel, __selecao, __linhas, a lista): a chave é
 // sempre o código e o nome. O aberto avisa a troca de trecho por 'al:sel' e a da NAE por 'al:nae' (document).
 // Começa depois que a rede do aberto está inteira, o painel apareceu e a lista dele está feita (__al.rede, __al.pronto,
@@ -55,7 +55,7 @@
   const lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, lon = x => x * 360 - 180;
   const visivel = c => !window.__visivel || window.__visivel[c] !== false;
   const faixa = () => !!(window.__faixa && window.__faixa.ativo && window.__faixa.ativo());   // modo Limpeza de faixa: só o aberto
-  const classeDe = nome => nome.[nome removido]('-')[0];
+  const classeDe = nome => nome.split('-')[0];
   const mc = map.getContainer(), box = mc.closest('.mapbox') || mc.parentElement;
   const med = { recebe: [], pinturas: [], longas: 0 };   // medidas (testes e scripts/mede_selecionados.js)
   const mede = t0 => { const d = performance.now() - t0; if (d > 50) med.longas++; return d; };
@@ -790,7 +790,7 @@
   const linhas = (s, k) => s['_' + k] || (s['_' + k] = s.fus[k].split('\n'));   // colunas de texto, separadas no 1º uso
   function fusAlvo({ s, fi }) {
     const tr = linhas(s, 'tr')[fi];
-    return { s, fi, nome: tr && s.TR[tr] ? tr : null, fus: { nome: [nome removido](s, 'nome')[fi], t: linhas(s, 't')[fi] } };
+    return { s, fi, nome: tr && s.TR[tr] ? tr : null, fus: { nome: linhas(s, 'nome')[fi], t: linhas(s, 't')[fi] } };
   }
   // o vão i no formato do aberto: [lat1, lon1, lat2, lon2, trecho, código, poste1, poste2, metros]
   function vaoDe(s, i) {
@@ -1600,7 +1600,7 @@
     poe: cod => poe(cod, false),
     tira,
     em: (pt, tol) => !!alvo(pt, tol),
-    alvo: (x, y, tol = 16) => { const a = alvo(L.point(x, y), tol); return a ? { al: a.s.cod, nome: a.nome, fusivel: a.fus ? a.fus.nome : [nome removido], vao: a.vi != null && a.vi >= 0 ? a.s.vaos.id.split('\n')[a.vi] : null } : null; },
+    alvo: (x, y, tol = 16) => { const a = alvo(L.point(x, y), tol); return a ? { al: a.s.cod, nome: a.nome, fusivel: a.fus ? a.fus.nome : null, vao: a.vi != null && a.vi >= 0 ? a.s.vaos.id.split('\n')[a.vi] : null } : null; },
     clique: (cod, nome, e, enquadrar) => escolhe(sels.get(cod), nome, e, enquadrar),
     escolhe: (cod, nome, e, enquadrar, vi) => escolhe(sels.get(cod), nome, e, enquadrar, vi),
     limpar: () => { travaLimpa(true); solta(); },

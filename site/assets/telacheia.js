@@ -23,7 +23,7 @@
 .tc-ctl button:focus-visible{outline:2px solid var(--foco-mapa);outline-offset:2px}
 .tc-ctl svg{width:20px;height:20px;pointer-events:none}   /* o clique é sempre do botão */
 .ctl-card .tc-btn svg{width:20px;height:20px;flex:none;pointer-events:none}
-.tc-canto .tc-btn{width:40px;padding:0;justify-content:center}   /* só o ícone (o nome [nome removido] e no aria-label) */
+.tc-canto .tc-btn{width:40px;padding:0;justify-content:center}   /* só o ícone (o nome fica no title e no aria-label) */
 .tc-btn .sai,.tc-btn[aria-pressed="true"] .abre{display:none}
 .tc-btn[aria-pressed="true"] .sai{display:block}
 body.tela-cheia{overflow:hidden}

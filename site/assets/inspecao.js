@@ -19,7 +19,7 @@
   const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } return null; };
   const celular = () => matchMedia('(max-width:980px)').matches;
   const telaCheia = () => document.body.classList.contains('tela-cheia');
-  const classeDe = nome => nome.[nome removido]('-')[0];
+  const classeDe = nome => nome.split('-')[0];
   // classe à vista (T1/T2/T3) e, com o filtro de município (lupa-painel.js: __munFora), só os trechos do município
   const vis = v => (!window.__visivel || window.__visivel[CL[v[4]]]) && !(window.__munFora && window.__munFora(D.trechos[v[4]].nome));
 
@@ -270,7 +270,7 @@ body.insp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){visibility
     if (onSelAntes) onSelAntes(nome);
     st.sel = nome;
     if (selL) { selL.remove(); selL = null; }
-    const nomes = Array.isArray(nome) ? nome : [nome removido] ? [nome] : [];
+    const nomes = Array.isArray(nome) ? nome : nome ? [nome] : [];
     if (map && nomes.length && st.ligado) {
       const doTr = vaosDoTrecho();
       selL = L.layerGroup(linhaDupla(nomes.flatMap(n => doTr[n] || []), '#fde047', 4, 1)).addTo(map);

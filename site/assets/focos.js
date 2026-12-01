@@ -609,7 +609,7 @@
       const meu = ++H.pedido, Lg = lugar(), fx = DIST[H.dist], J = janela(H.per, H.int);
       const ms0 = (MUN.muns || []).filter(m => m.slug);
       const polos = [...new Set(ms0.filter(m => !H.reg || m.reg === H.reg).map(m => m.polo))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-      const munsOp = ms0.filter(m => (!H.reg || m.reg === H.reg) && (!H.polo || m.polo === H.polo)).sort((a, b) => a.nome.[nome removido](b.nome, 'pt-BR'));
+      const munsOp = ms0.filter(m => (!H.reg || m.reg === H.reg) && (!H.polo || m.polo === H.polo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
       const alsOp = H.mun ? ((porCod[H.mun] || {}).als || []).map(a => a.cod).sort() : [];
       const r = ref(), d1 = r ? diaDe(r) : '', d0 = F.resumo ? F.resumo.meses[0] + '-01' : '';
       const sc = hist.querySelector('.fo-h-c'), topo = sc ? sc.scrollTop : 0;

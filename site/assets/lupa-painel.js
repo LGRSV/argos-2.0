@@ -283,7 +283,7 @@
     let ms = 0, t0 = performance.now();
     const TS = D.trechos || [], VS = D.vaos || [];
     const iT = new Map(TS.map((t, i) => [t.nome, i]));
-    const tk = TS.map((t, i) => ({ t, i, nu: t.nome.[nome removido](), nk: alnum(t.nome) }));
+    const tk = TS.map((t, i) => ({ t, i, nu: t.nome.toUpperCase(), nk: alnum(t.nome) }));
     ms += performance.now() - t0; yield; t0 = performance.now();
     // vãos de cada trecho (prévia) e postes: número → vãos que chegam nele
     const vaosT = TS.map(() => []), postes = new Map();
@@ -382,7 +382,7 @@
   };
   const aqueceVaos = (cam, m, n, tem) => { const g = vdG[cam] || (vdG[cam] = montaVaosDas(cam, m, n)); do { if (g.next().done) break; } while (!vdCache[cam] && tem()); return !!vdCache[cam]; };
   const maisM = vs => { const m = {}; vs.forEach(v => { const n = D.trechos[v[4]].nome; m[n] = (m[n] || 0) + v[8]; }); return Object.keys(m).sort((a, b) => m[b] - m[a])[0] || null; };
-  const doPoste = p => { const X = indice(), l = X.postes.get(String(p)); return l ? X.TS[X.VS[l[0]][4]].nome : [nome removido]; };
+  const doPoste = p => { const X = indice(), l = X.postes.get(String(p)); return l ? X.TS[X.VS[l[0]][4]].nome : null; };
   function detOS(e) {
     if (e.det) return e.det;
     let ctx = '', vs = null, ll = null, tr = null;
@@ -456,7 +456,7 @@
     }
     return melhor;
   }
-  const trDoAtivo = a => a.tr || (a.ll && !a.fora ? (a.perto !== undefined ? a.perto : (a.perto = (v => v ? D.trechos[v[4]].nome : [nome removido])(vaoPerto(a.ll)))) : null);
+  const trDoAtivo = a => a.tr || (a.ll && !a.fora ? (a.perto !== undefined ? a.perto : (a.perto = (v => v ? D.trechos[v[4]].nome : null)(vaoPerto(a.ll)))) : null);
   // ponto do poste num vão (a ponta certa)
   const pontaDo = (v, p) => String(v[6]) === p ? [v[0], v[1]] : [v[2], v[3]];
 
@@ -580,13 +580,13 @@
   let extra = null;                                     // achados do índice dados/ativos para o texto atual
   function procura(txt) {
     const X = indice(), TU = txt.toUpperCase().replace(/\s+/g, ''), K = alnum(txt), lo = semAcento(txt).replace(/\s+/g, '');
-    // trechos pelo nome: [nome removido], começa com, contém (sem o traço só quando se digita sem ele: "T2A" acha o T2-A)
+    // trechos pelo nome: igual, começa com, contém (sem o traço só quando se digita sem ele: "T2A" acha o T2-A)
     const tr = [], semTraco = TU === K;
     if (K) X.tk.forEach(e => {
       const r = e.nu === TU || (semTraco && e.nk === K) ? 0 : e.nu.startsWith(TU) || (semTraco && e.nk.startsWith(K)) ? 1 : TU.length >= 2 && e.nu.includes(TU) ? 2 : -1;
       if (r >= 0) tr.push({ r, e });
     });
-    tr.sort((a, b) => a.r - b.r || a.e.t.nome.[nome removido] - b.e.t.nome.[nome removido] || a.e.i - b.e.i);
+    tr.sort((a, b) => a.r - b.r || a.e.t.nome.length - b.e.t.nome.length || a.e.i - b.e.i);
     // chaves e ativos pelo código (3+ caracteres): igual, começa com ou (4+) contém
     const at = [];
     if (K.length >= 3) {
@@ -1058,7 +1058,7 @@
       fila.setAttribute('role', 'group');
       fila.setAttribute('aria-label', 'Camadas do mapa');
       // na tela estreita (até 540 px) "Inspeção" vira "Insp." e "Manutenção" vira "Manut." para as 6 camadas (de NAE a
-      // Queimadas) caberem em 390 px (e entre 481 e 540, onde os nomes inteiros não cabem); o nome [nome removido]
+      // Queimadas) caberem em 390 px (e entre 481 e 540, onde os nomes inteiros não cabem); o nome inteiro fica no
       // aria-label e no texto do computador
       const CURTO = { 'Inspeção': 'Insp.', 'Manutenção': 'Manut.' };
       fila.innerHTML = bts.map((b, i) => {
@@ -1210,7 +1210,7 @@
     '@media (pointer:coarse){.lp-cams button{min-height:40px;min-width:40px}}' +   // toque: alvo de 40 px (NAE e Insp. curtos no celular)
     '.lp-cams button:hover{background:var(--vidro-hover)}.lp-cams button:focus-visible{outline:2px solid var(--foco-mapa);outline-offset:-2px}' +
     '.lp-cams button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}' +
-    // tela estreita: menos folga e o nome [nome removido], para NAE | Faixa | Insp. | Insp→manut | Manut. | Queimadas caberem sem rolar
+    // tela estreita: menos folga e o nome curto, para NAE | Faixa | Insp. | Insp→manut | Manut. | Queimadas caberem sem rolar
     // (os nomes inteiros pedem ~443 px: de 541 px em diante cabem com folga)
     '.lp-cams .lp-cc{display:none}' +
     '@media (max-width:540px){.mapbox>.lp-cams{gap:0}.lp-cams button{padding:0 5px}.lp-cams .lp-cl{display:none}.lp-cams .lp-cc{display:inline}}' +

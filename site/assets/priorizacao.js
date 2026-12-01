@@ -100,7 +100,7 @@ const VERA = (() => {
       // alimentadores divididos por exceção em 16/10/2026 (GIS sem as chaves fechadas), já pela segmentação de hoje (alerta Q5)
       excecao: new Set(D.excecao || []) };
     // solicitações por trecho do DADOS: a de um trecho criado depois da segmentação do DADOS (D.sobe: trecho de hoje → trecho
-    // do DADOS que o contém) vai para esse trecho, com o nome [nome removido] `de`
+    // do DADOS que o contém) vai para esse trecho, com o nome pedido em `de`
     ctx.solT = null;
     if (ctx.sol) {
       const sobe = D.sobe || {};
@@ -388,7 +388,7 @@ const VERA = (() => {
     const uc = r.v.cli.uc;
     if (r.v.cli.fora) partes.push('Impacto: sem dado de UCs (trecho fora da planilha UC por trafo).');
     else if (uc) partes.push('Impacto: ' + qtd(uc[1], 'UC ligada', 'UCs ligadas') + ' nos trafos do trecho e a jusante' + (f.cliMax ? '; maior evento da Crítica: ' + qtd(f.cliMax, 'cliente', 'clientes') : '') + '.');
-    else if (f.cliMax) partes.push('Impacto: até ' + qtd(f.cliMax, 'cliente [nome removido]', 'clientes desligados') + ' por evento.');
+    else if (f.cliMax) partes.push('Impacto: até ' + qtd(f.cliMax, 'cliente desligado', 'clientes desligados') + ' por evento.');
     const L = r.limpeza;
     partes.push(L.semReg ? 'Limpeza de faixa sem registro (' + X.origem + ').' : 'Limpeza de faixa ' + L.situacao + ' (' + (L.vencida ? 'venceu' : 'vence') + ' em ' + dataDe(ctx, L.vence) + '; ' + X.origem + ').');
     for (const g of r.regras) partes.push('[' + g.id + '] ' + g.txt + '.');
@@ -903,7 +903,7 @@ if (typeof module !== 'undefined') module.exports = VERA;
       (r.regras.length ? '<section><h3>Regras</h3><ul class="regras" style="margin-top:8px">' + r.regras.map((g) => '<li><span class="chip ' + g.tipo + '">' + g.id + '</span><span>' + esc(g.txt) + '</span></li>').join('') + '</ul></section>' : '') +
       (t.sol ? '<details class="g-mais" open><summary>Solicitações (' + t.sol.length + ')</summary>' + evSol + '<p class="dica">Pedidos de limpeza do app de faixa (planilha do Ranking de faixa): não mudam a nota.</p></details>' : '') +
       '<details class="g-mais"><summary>Testar exceções</summary><div class="excecoes">' +
-      '<label><input type="checkbox" id="x-ga"' + (S.flags.ga.has(t.i) ? ' checked' : '') + '> Há cliente [nome removido] A no trecho' + (S.P.usa.ga ? '' : ' (vale com Grupo A marcado no topo)') + '</label>' +
+      '<label><input type="checkbox" id="x-ga"' + (S.flags.ga.has(t.i) ? ' checked' : '') + '> Há cliente Grupo A no trecho' + (S.P.usa.ga ? '' : ' (vale com Grupo A marcado no topo)') + '</label>' +
       '<label><input type="checkbox" id="x-plano"' + (S.flags.plano.has(t.i) ? ' checked' : '') + '> Incluir este trecho no plano climático</label></div></details>' +
       '<details class="g-mais"><summary>Ocorrências (' + ocs.length + ')</summary>' + evOc + '</details>' +
       '<details class="g-mais"><summary>Limpezas (' + t.os.length + ')</summary>' + evOs + '</details>' +

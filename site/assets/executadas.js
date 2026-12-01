@@ -129,7 +129,7 @@
 .exe-os-b .q{font:600 var(--t-xs) var(--f-mono);font-variant-numeric:tabular-nums}
 .exe-os-b .s{color:var(--muted);font-size:var(--t-xs)}
 /* tipos de serviço do download, em "Dados": o botão no visual do botão de meses do NAE; a lista abre embaixo dele, no painel */
-.exe-tipos{flex:1 1 100%;min-width:0}   /* min-width:0: o nome [nome removido] o painel (sem rolagem lateral no celular) */
+.exe-tipos{flex:1 1 100%;min-width:0}   /* min-width:0: o nome longo do tipo não alarga o painel (sem rolagem lateral no celular) */
 .exe-tipos-b{display:block;width:100%;min-height:var(--alvo);padding:0 32px 0 var(--s3);border:1px solid var(--line-forte,var(--line));border-radius:var(--r2);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238c948f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/12px;
   color:var(--fg);font:var(--t-sm) var(--f-body);cursor:pointer}

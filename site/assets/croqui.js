@@ -336,7 +336,7 @@
   }
   // ---------- KMZ (Google Earth) só dos trechos do croqui (pedido do usuário): a linha de cada trecho na cor da classe,
   // os pedaços marcados Leve e Pesada no modo Limpeza de faixa (misto.marcas: { leve, pesada } com [[lat, lon], [lat, lon]]
-  // de cada pedaço; os km no nome [nome removido], misto.leve e misto.pesada), as chaves de início e fim e os postes ----------
+  // de cada pedaço; os km no nome são os do croqui, misto.leve e misto.pesada), as chaves de início e fim e os postes ----------
   const COR_KMZ = { 1: '3b82f6', 2: '22c55e', 3: 'facc15', leve: '22d3ee', pesada: 'f43f5e' };   // trechos.py e modo faixa
   const kcor = h => 'ff' + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2);     // KML: aabbggrr
   const kpt = ll => `${(+ll[1]).toFixed(7)},${(+ll[0]).toFixed(7)},0`;
@@ -537,7 +537,7 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
     document.body.append(dlg);
     const f = dlg.querySelector('form'), fig = dlg.querySelector('.fig');
     dlg.querySelectorAll('.fecha, .cancela').forEach(b => b.addEventListener('click', () => dlg.close()));
-    // KMZ dos trechos do croqui (com o marcado no mapa, no modo Limpeza de faixa), nome [nome removido] o do Excel
+    // KMZ dos trechos do croqui (com o marcado no mapa, no modo Limpeza de faixa), nome como o do Excel
     dlg.querySelector('.kmz').addEventListener('click', () => {
       try { salvaKmz(nomes, todos, null, `CROQUI_${arqKmz(M.al)}_${arqKmz(todos ? 'alimentador' : nomeKmz(nomes))}.kmz`); }
       catch (err) { alert('Não foi possível gerar o KMZ: ' + err.message); }
@@ -655,7 +655,7 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
     b.classList.add('croqui-dl');
     const alvo = b.querySelector('.dl-t'), rot = alvo.textContent;
     // Downloads › Rede › "KMZ (Google Earth)" (extras.js) é o arquivo do alimentador inteiro; com trecho(s) selecionado(s) baixa
-    // só eles (kmz(): linha, chaves de início e fim e postes), com o nome [nome removido]. Sem seleção, o arquivo de sempre.
+    // só eles (kmz(): linha, chaves de início e fim e postes), com o nome deles no botão. Sem seleção, o arquivo de sempre.
     const k = document.querySelector('.dl-b[data-b="rede"] a.dl-btn[href$="-trechos.kmz"]');
     const kAlvo = k && k.querySelector('.dl-t'), kRot = kAlvo && kAlvo.textContent, kTit = k && k.title;
     if (k) k.addEventListener('click', e => {

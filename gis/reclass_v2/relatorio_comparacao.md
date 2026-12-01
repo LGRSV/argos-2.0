@@ -30,7 +30,7 @@ Trechos: 71.127 antes → 71.886 depois (T1 112, 0 novos, T2 1.273, 538 novos, T
 | Métrica | Resultado |
 |---|---|
 | Conservação de km e vãos por alimentador | ok nos 322 |
-| Erros de coerência (vão sem classe, T1 em T3, T3 antigo mudou, T1 desconectado, nome [nome removido]) | nenhum |
+| Erros de coerência (vão sem classe, T1 em T3, T3 antigo mudou, T1 desconectado, nome repetido) | nenhum |
 | Vãos com classe e trecho | 1.209.043 de 1.209.043 |
 | T2 que não começa em DJ/religador | 0 |
 | T3 novo que não começa em faca | 0 |

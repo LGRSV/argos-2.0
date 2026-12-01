@@ -711,10 +711,10 @@
   // {nome, cod} do equipamento q do vizinho e (cod: null enquanto o .6 não chegou)
   function sobre(e, q) {
     const x = e.codsV && e.codsV[LINHA6.indexOf(q.gr)] && e.codsV[LINHA6.indexOf(q.gr)][q.i];
-    if (x == null) return { nome: [nome removido][q.gr], cod: null };
-    if ('DRt'.includes(q.gr)) return { nome: [nome removido][q.gr], cod: x };
+    if (x == null) return { nome: GERAL[q.gr], cod: null };
+    if ('DRt'.includes(q.gr)) return { nome: GERAL[q.gr], cod: x };
     const sp = x.indexOf(' ');
-    return { nome: [nome removido](q.gr, sp < 0 ? x : x.slice(0, sp)), cod: sp < 0 ? '' : x.slice(sp + 1) };
+    return { nome: nomeEq(q.gr, sp < 0 ? x : x.slice(0, sp)), cod: sp < 0 ? '' : x.slice(sp + 1) };
   }
   const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   const mesmo = (a, b) => !!a && !!b && a.e === b.e && (a.q === b.q || (!!a.q && !!b.q && a.q.k === b.q.k && a.q.gr === b.q.gr && a.q.i === b.q.i));

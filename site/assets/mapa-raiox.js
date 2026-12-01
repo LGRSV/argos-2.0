@@ -252,7 +252,7 @@
         else await N.avulsos(m.P, n => { if (n % 10 === 0) postMessage({ tipo: 'conta', n }); });
         const R = N.R, g = N.grade(), xy = R.xy.slice(0, 2 * R.n), lin = R.lin.slice(0, R.nl + 1);
         postMessage({ tipo: 'rede', q: R.q, n: R.n, xy, lin, als: R.als.map(a => [a.cod, a.l0, a.l1]), grade: g },
-          [xy.buffer, lin.buffer, g.ini.buffer, g.seg.buffer, g.dono.[nome removido]]);
+          [xy.buffer, lin.buffer, g.ini.buffer, g.seg.buffer, g.dono.buffer]);
         pronta = true;
         manda();
       } catch (e2) { postMessage({ tipo: 'erro', msg: String(e2) }); }

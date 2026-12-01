@@ -307,7 +307,8 @@
   }
   const legBt = leg && leg.querySelector('.mt-regs-b'), legC = leg && leg.querySelector('.mt-regs-c'), menu = leg && leg.querySelector('.mt-vis-menu');
   // conteúdo da legenda na visão atual: o título (botão que troca a visão, com mais de uma), a rampa e, na orelhinha, a
-  // mini rampa e o nome [nome removido]() {
+  // mini rampa e o nome curto
+  function poeLegenda() {
     if (!leg) return;
     legC.innerHTML = (VIS.length > 1 ? '<button type="button" class="mt-regs-t mt-vis-b" aria-haspopup="menu" aria-controls="mt-vis-menu" aria-expanded="false" ' +
       `title="Trocar a visão do mapa" aria-label="Visão do mapa: ${esc(V.nome)}. Trocar a visão">${esc(V.nome)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`
@@ -323,7 +324,7 @@
     ajustaTitulo();
   }
   // o título não alarga a legenda além da rampa (na tela estreita "Inspeção que gerou manutenção" jogava a legenda para
-  // outra linha e o mapa descia): não cabendo, fica o nome [nome removido] ("Insp→manut"; o completo segue no aria-label e no menu)
+  // outra linha e o mapa descia): não cabendo, fica o nome curto ("Insp→manut"; o completo segue no aria-label e no menu)
   function ajustaTitulo() {
     const t = legC && legC.querySelector('.mt-vis-b');
     if (!t || legC.hidden || V === VIS[0] || V.curto === V.nome) return;
@@ -540,7 +541,7 @@
     if (troca) { troca(); if (!reancora(cards)) { cards.refeito = true; return bandeiras(cards, ms, null, true); } }   // bateu: lugar desta visão
     return linhas.join('');
   }
-  // cartão com outro texto (outra visão): continua preso ao mesmo fio, no mesmo alinhamento (sem procurar [nome removido])
+  // cartão com outro texto (outra visão): continua preso ao mesmo fio, no mesmo alinhamento (sem procurar lugar de novo)
   // (e sem sair da caixa do mapa: o número de outra visão pode ser mais largo)
   // Devolve false se algum cartão ficou batendo em outro (ou na seta, na tela cheia, ou saiu por cima): aí quem chamou
   // procura lugar de novo com o tamanho de agora (só nesse caso; senão o lugar não muda)
@@ -1317,7 +1318,7 @@
   // nome de cada município do polo aberto, no lugar afastado (entra depois da animação). Cada rótulo é um mini cartão
   // preto (como o das regionais): nome e, EMBAIXO, a NAE num selo vermelho. Sem sobreposição: os rótulos entram do
   // maior NAE para o menor, procurando um ponto livre DENTRO do próprio município; se o cartão inteiro não cabe, tenta
-  // só nome+número, depois só o número; se nem assim, o município fica sem rótulo (o nome [nome removido]).
+  // só nome+número, depois só o número; se nem assim, o município fica sem rótulo (o nome continua no balão do mouse).
   const nomes2 = document.createElement('div');
   nomes2.className = 'mt-nomes2';
   nomes2.setAttribute('aria-hidden', 'true');
@@ -1356,8 +1357,8 @@
         }
       }
     }
-    // 1º: nome [nome removido] (cartão inteiro; no celular, compacto; depois compacto). 2º: os que não couberam
-    // ganham o nome [nome removido], ao lado, ligado ao município por um fio fino (ninguém fica sem nome). 3º: só o número dentro.
+    // 1º: nome DENTRO do município (cartão inteiro; no celular, compacto; depois compacto). 2º: os que não couberam
+    // ganham o nome FORA, ao lado, ligado ao município por um fio fino (ninguém fica sem nome). 3º: só o número dentro.
     // Tudo o que vem do DOM é lido antes de escrever qualquer coisa: os cartões dos 3 níveis de todos os municípios são
     // medidos de uma vez (uma leitura de layout só), a escolha é só conta e as escritas ficam para o fim. Antes cada
     // tentativa escrevia no cartão e a medida (ou o isPointInFill) seguinte refazia o layout, dezenas de vezes por polo.
@@ -1548,7 +1549,7 @@
   // os achados acendem no mapa. Setas andam na lista, Enter abre o município (ou o único achado), Esc fecha.
   const busca = document.getElementById('busca'), lista = document.getElementById('mun-lista');
   if (busca && lista) {
-    const todos = M.muns.slice().sort((a, b) => a.nome.[nome removido](b.nome, 'pt-BR'));
+    const todos = M.muns.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     let ops = [], ativo = -1;
     const acende = cod => { Object.values(el).forEach(p => p.classList.remove('acende')); if (cod) el[cod].classList.add('acende'); };
     const marca = i => {
@@ -1614,7 +1615,7 @@
     legenda(legAberta);
     poeRegCards();
     dica.style.display = 'none';
-    // cartões já postos só trocam o número e ficam presos ao mesmo fio, sem procurar [nome removido] (só se baterem em outro).
+    // cartões já postos só trocam o número e ficam presos ao mesmo fio, sem procurar outro lugar (só se baterem em outro).
     // Com a legenda recolhida o número não aparece e o cartão fica onde está (como ao recolher); ao mostrar, volta ao fio
     if (!reg) { if (!(regK && fios.innerHTML)) poeCartoes(); }
     else if (!pol) { legendaRegional(); if (selK && selK.cards[0].e.isConnected) selK.poeNum(); else poeSelos(); }
@@ -1780,7 +1781,7 @@
     c.lastChild.addEventListener('click', fechaCartao);
     const ln = c.querySelector('a');
     if (ln) ln.addEventListener('click', () => { const g = pontoGuardado(); if (g) guardaPonto({ ...g, link: true }); });
-    // nome [nome removido] o conteúdo: com o foco no cartão (escolha pelo teclado) o leitor de tela lê o ativo
+    // nome acessível com o conteúdo: com o foco no cartão (escolha pelo teclado) o leitor de tela lê o ativo
     c.setAttribute('aria-label', 'Ativo no mapa: ' + [a.titulo, ...(a.linhas || []), aviso].filter(Boolean).join('. '));
     return c;
   }

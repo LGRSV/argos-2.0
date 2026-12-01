@@ -76,7 +76,7 @@
     '.vto-voando :is(.leaflet-marker-pane,.leaflet-tooltip-pane,.leaflet-chaves-pane){display:none}' +
     '@keyframes vto-aparece{from{opacity:0}}.vto-pouso :is(.leaflet-marker-pane,.leaflet-tooltip-pane,.leaflet-chaves-pane){animation:vto-aparece .22s var(--ease,ease) both}' +
     '@media (min-width:701px) and (max-width:999px){body.tela-cheia.tc-gaveta .vto-canto{right:calc(min(420px,92vw) + 12px)}}' +
-    // celular e gaveta da tela cheia por cima do mapa: só o ícone, num card do tamanho do Tela cheia (o nome [nome removido] e
+    // celular e gaveta da tela cheia por cima do mapa: só o ícone, num card do tamanho do Tela cheia (o nome fica no title e
     // no aria-label), e a coluna das legendas, à esquerda, não passa por baixo dele
     '@media (max-width:640px){.ctl-card .vto-bt{width:40px;padding:0;justify-content:center}.vto-tx{display:none}' +
     '.mapbox:has(>.vto-canto)>.ctl-lgs{max-width:calc(100% - 32px - var(--vto-w,50px))}}' +
@@ -1326,7 +1326,8 @@
     });
     return out;
   }
-  // a largura do botão com o nome da volta (o que ele mostra na visão do estado), medida trocando o nome [nome removido] larguraVolta() {
+  // a largura do botão com o nome da volta (o que ele mostra na visão do estado), medida trocando o nome por um instante
+  function larguraVolta() {
     if (bt.classList.contains('volta')) return canto.offsetWidth;
     const t = btTx.textContent;
     btTx.textContent = 'Voltar ao alimentador'; bt.classList.add('volta');

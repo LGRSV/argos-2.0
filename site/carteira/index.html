@@ -533,7 +533,7 @@ function kmGrafico() {
     its.forEach(({q, y, y0}) => {
       const yy = est ? y : y - 4;
       s += `<path class="ld" d="M${X(q.b) + 5} ${y0} H${lx - 8} L${lx - 3} ${yy}" stroke="${q.cor}"/>`;
-      if (est) s += `<text class="lab" x="${lx}" y="${yy - 1}" style="fill:${q.cor}">${esc(q.nome.[nome removido] > 11 ? q.nome.[nome removido](0, 10) + '…' : q.nome)}</text><text class="lab m" x="${lx}" y="${yy + 11}" style="fill:${q.cor}">${fmt(q.tot)} km</text>`;
+      if (est) s += `<text class="lab" x="${lx}" y="${yy - 1}" style="fill:${q.cor}">${esc(q.nome.length > 11 ? q.nome.slice(0, 10) + '…' : q.nome)}</text><text class="lab m" x="${lx}" y="${yy + 11}" style="fill:${q.cor}">${fmt(q.tot)} km</text>`;
       else s += `<text class="lab" x="${lx}" y="${yy + 4}" style="fill:${q.cor}">${esc(q.nome)}<tspan class="m" dx="6" style="font-family:var(--f-mono)">${fmt(q.tot)} km</tspan></text>`;
     });
   } else if (q1.b >= 0) s += `<text class="lab m" x="${Math.min(X(q1.b), ML + pw - 4)}" y="${Y(q1.ac[q1.b]) - 9}" text-anchor="${q1.b >= 9 ? 'end' : 'middle'}" style="fill:${q1.cor}">${fmt(q1.tot)} km</text>`;
@@ -594,7 +594,7 @@ function avRender() {
   };
   const nomeCol = {emp: 'Empreiteira', polo: 'Polo', reg: 'Regional'}[AV.g];
   const sel = g => AV.g === 'emp' ? g.nome && g.nome === F.emp : AV.g === 'reg' ? g.nome && g.nome === F.reg : g.k && g.k === AV.polo;
-  const rot = g => !g.nome ? '—' : AV.g === 'reg' ? g.nome[0] + g.nome.[nome removido](1).toLowerCase() : g.nome;
+  const rot = g => !g.nome ? '—' : AV.g === 'reg' ? g.nome[0] + g.nome.slice(1).toLowerCase() : g.nome;
   $('av-tab').innerHTML = `<thead><tr><th>${nomeCol}</th><th>Obras</th><th>Executadas</th><th>Km das OS executadas / contratado</th><th>Com parciais</th></tr></thead><tbody>` +
     gs.map(g => `<tr data-av="${esc(g.k)}" class="${sel(g) ? 'sel' : ''}${AV.g === 'reg' && !g.nome ? ' nc' : ''}"><td class="g">${esc(rot(g))}</td>${cel(g)}</tr>`).join('') +
     `</tbody><tfoot><tr class="tot"><td class="g">Total</td>${cel(T)}</tr></tfoot>`;

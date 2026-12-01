@@ -260,7 +260,7 @@ const zRot = (t, x) => x ? 960 + Math.min(1000, +((/data-z="(\d+)"/.exec(x) || [
 const NAE_SITE = document.documentElement.classList.contains('al-site');
 let naeMapa = !NAE_SITE || (() => { try { return localStorage.getItem('nae-mapa') !== '0'; } catch (e) { return true; } })();
 const contaMapa = () => naeMapa ? contagem() : {};       // a NAE dos rótulos do mapa: nenhuma com o botão desligado
-// rótulo fixo: com o NAE desligado, o nome [nome removido] modo Limpeza de faixa aparece (sem a bolinha), como o
+// rótulo fixo: com o NAE desligado, o nome dos trechos escolhidos no modo Limpeza de faixa aparece (sem a bolinha), como o
 // do trecho escolhido do jeito normal (modo-faixa-rascunho.js define window.__rotuloFixo e chama window.__refazRotulos);
 // com o NAE ligado nada muda
 const rotFixo = n => !naeMapa && !!(window.__rotuloFixo && window.__rotuloFixo(n));
@@ -343,7 +343,7 @@ let ordemLista = (() => { try { return localStorage.getItem('ordem-lista') || 'n
 if (!['nae', 'nae-', 'chi', 'hier'].includes(ordemLista)) ordemLista = 'nae';
 if (NAE && NAE.meses.length) {                           // sem NAE a lista fica sempre em T1 › T2 › T3 (sem o seletor)
   $('ord-lista').hidden = false;
-  // CHI (consumidor·hora): um trafo de 1 cliente [nome removido] a um religador de 3.206
+  // CHI (consumidor·hora): um trafo de 1 cliente não pesa igual a um religador de 3.206
   if (!$('ordem').querySelector('option[value="chi"]')) $('ordem').querySelector('option[value="nae-"]').after(Object.assign(document.createElement('option'), {value: 'chi', textContent: 'Maior CHI'}));
   $('ordem').value = ordemLista;
   $('ordem').addEventListener('change', e => {
@@ -600,7 +600,7 @@ function resumo() {
   const total = ((D.meta || {}).resumo || {}).extensao_m ?? D.trechos.reduce((s, t) => s + t.ext, 0);
   // trechos e extensão por classe (T1, T2, T3): as informações gerais do alimentador, no alto do painel, sem título (o Total já dá)
   const cl = {T1: [0, 0], T2: [0, 0], T3: [0, 0]};
-  D.trechos.forEach(t => { const c = cl[t.nome.[nome removido]('-')[0]]; if (c) { c[0]++; c[1] += t.ext; } });
+  D.trechos.forEach(t => { const c = cl[t.nome.split('-')[0]]; if (c) { c[0]++; c[1] += t.ext; } });
   const tabela = `<table class="resumo-classe"><tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>` +
     Object.entries(cl).map(([k, [n, m]]) => `<tr><td>${k}</td><td>${mil(n)}</td><td>${km(m)}</td></tr>`).join('') +
     `<tr><th>Total</th><th>${mil(D.trechos.length)}</th><th>${km(total)}</th></tr></table>`;
@@ -648,7 +648,7 @@ let fusMarcas = null;                                     // pontos dos fusívei
 const Z_EQUIP = 12, Z_NUM = 15, Z_EQ_LONGE = 7, Z_FUS = 13;   // Z_FUS: os pontos dos fusíveis (T3) só daqui para perto (pedido do usuário: sem a "chuva de pontos brancos" de longe)   // Z_EQ_LONGE: abaixo dele (visão do estado inteiro) o aberto fica sem DJ, religador e fusíveis
 // (Z_EQUIP segue valendo para os selecionados: abaixo dele, só a etiqueta do código no DJ)
 let fusLonge = false;                                     // abaixo do Z_FUS: os pontos dos fusíveis não são pintados nem tocados
-const classeDe = nome => nome.[nome removido]('-')[0];          // nome do trecho → [polyline com todos os vãos, vãos]; rótulos no mapa
+const classeDe = nome => nome.split('-')[0];          // nome do trecho → [polyline com todos os vãos, vãos]; rótulos no mapa
 let halo = null, marcas = null;
 // papel de uma chave nos trechos dos dados d ("início do T2-A · fim do T2"): os índices (sem eles cada um dos ~2.000
 // fusíveis varria todos os trechos) são montados no 1º balão

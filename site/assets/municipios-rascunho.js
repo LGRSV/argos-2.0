@@ -52,7 +52,7 @@
 
   // nome: um ponto de uma grade na tela (longe das bordas) dentro do município, de preferência fora da rede, e o mais
   // perto do meio da parte dele que aparece; município fora da tela fica sem nome
-  [nome removido] = (m, la, lo) => {
+  const dentro = (m, la, lo) => {
     let d = false;
     m.linhas.forEach(a => {
       for (let i = 1; i < a.length; i++) {
@@ -76,7 +76,7 @@
     });
     return oc;
   }
-  // o nome [nome removido] do mapa (T1 T2 T3, camadas, legenda, tela cheia) nem dos rótulos dos trechos:
+  // o nome não fica embaixo dos cards do mapa (T1 T2 T3, camadas, legenda, tela cheia) nem dos rótulos dos trechos:
   // 0 livre, 1 fora da janela (a página rolou; só se não houver lugar livre), 2 coberto
   const caixaMapa = () => document.getElementById('map').getBoundingClientRect();
   const livre = (c, meio, r, rots) => {
@@ -100,7 +100,7 @@
       t.style.cssText = 'position:absolute;visibility:hidden;transform:none';
       t.textContent = nome;
       map.getContainer().append(t);
-      largura[nome] = t.getBoundingClientRect().width || nome.[nome removido] * 10;
+      largura[nome] = t.getBoundingClientRect().width || nome.length * 10;
       t.remove();
     }
     return largura[nome] / 2 + 4;

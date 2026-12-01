@@ -147,7 +147,7 @@
     }
     return oc;
   }
-  // o nome [nome removido] do mapa (T1 T2 T3, camadas, legenda, tela cheia) nem dos rótulos dos trechos:
+  // o nome não fica embaixo dos cards do mapa (T1 T2 T3, camadas, legenda, tela cheia) nem dos rótulos dos trechos:
   // 0 livre, 1 fora da janela (a página rolou; só se não houver lugar livre), 2 coberto
   const caixaMapa = () => document.getElementById('map').getBoundingClientRect();
   // primeiro as caixas já conhecidas (rótulos dos trechos, controles do mapa e o que fica por cima dele na página: olho,
@@ -186,7 +186,7 @@
       map.getContainer().append(t);
       return [m.nome, t];
     });
-    els.forEach(([nome, t]) => { largura[nome] = t.getBoundingClientRect().width || nome.[nome removido] * 10; });
+    els.forEach(([nome, t]) => { largura[nome] = t.getBoundingClientRect().width || nome.length * 10; });
     els.forEach(([, t]) => t.remove());
   };
   const meiaLargura = nome => largura[nome] / 2 + 4;
@@ -194,7 +194,7 @@
   map.on('movestart zoomstart', () => { rodada++; });
   // os nomes novos são escolhidos com os antigos ainda no mapa (sem clique: não atrapalham a sondagem) e trocados todos
   // juntos no fim: nada muda na página no meio da conta, e a sondagem não força o navegador a recalcular a página a cada nome
-  [nome removido]() {
+  async function poeNomes() {
     const eu = ++rodada;
     if (map.getZoom() < NOMES_DE) { nomes.clearLayers(); return; }   // longe: os municípios ficam pequenos e os nomes se amontoam
     const postos = [], novos = [];                       // nomes já escolhidos (px da tela): um não cobre o outro

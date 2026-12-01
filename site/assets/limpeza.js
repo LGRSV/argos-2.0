@@ -65,7 +65,7 @@
     return x;
   };
   const iso = x => x.toISOString().slice(0, 10);
-  const classeDe = nome => nome.[nome removido]('-')[0];
+  const classeDe = nome => nome.split('-')[0];
   const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } return null; };
   const celular = () => matchMedia('(max-width:980px)').matches;
   const telaCheia = () => document.body.classList.contains('tela-cheia');
@@ -200,7 +200,7 @@
     }
     return { m, ext, ult, ven, limpo: ext - m.sem, ks: [...ks], classe };
   }
-  // resumo de um trecho (undefined se o nome [nome removido] é de trecho), feito na 1ª vez que alguém pede; conta com os dados()
+  // resumo de um trecho (undefined se o nome não é de trecho), feito na 1ª vez que alguém pede; conta com os dados()
   const RT = {};
   let NOMES = null;
   const resumo = nome => RT[nome] || ((NOMES || (NOMES = new Set(D.trechos.map(t => t.nome)))).has(nome) ? (RT[nome] = resumoTrecho(nome)) : undefined);
@@ -679,7 +679,7 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
   window.__onSel = nome => {                              // um trecho ou vários (Ctrl+clique)
     st.sel = nome;
     if (selL) { selL.remove(); selL = null; }
-    const nomes = Array.isArray(nome) ? nome : [nome removido] ? [nome] : [];
+    const nomes = Array.isArray(nome) ? nome : nome ? [nome] : [];
     if (map && nomes.length && st.ligado) {
       const doTrecho = BASE.doTrecho(), vs = nomes.flatMap(n => doTrecho[n] || []);
       selL = L.layerGroup(linhaDupla(vs, '#fde047', 4, 1, { dashArray: '1 0' })).addTo(map);
@@ -871,7 +871,7 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
       <p class="limp-nota">Sem registro: nenhuma OS de faixa${EQ} na base, que tem OS regulares desde ${BASE_DESDE} (antes, quase nenhuma). A situação é desconhecida: tratar como pendente. Km estimados pelos ativos e pelos km citados na OS. A poda (OS MC/MP de poda, rede urbana) não entra nesta conta.</p>`;
     const porAno = st.ligado && st.vista === 'ano';
     const linhas = ANOS.map(a => linha(String(a), `<b>${a}</b> · ${OS_ANO[a].length} OS`, km(KM_ANO[a]), corAno(a), OS_ANO[a],
-      porAno ? { liga: `Mostrar/esconder ${a} no mapa`, on: st.anos.has(a), nome: [nome removido](a) } : { nome: [nome removido](a) })).join('') +
+      porAno ? { liga: `Mostrar/esconder ${a} no mapa`, on: st.anos.has(a), nome: String(a) } : { nome: String(a) })).join('') +
       GRUPOS_NEXE.map(([g, x]) => linha(g, `${x.rot} · ${x.ks.length} OS`, km(x.km), CINZA, x.ks,
         porAno ? { liga: `Mostrar/esconder no mapa as OS ${x.rot.toLowerCase()}${x.nota ? ' (' + x.nota + ')' : ''}`, on: st.nexe.has(g), nome: x.rot, cls: x.cls }
           : { nome: x.rot, cls: x.cls })).join('');

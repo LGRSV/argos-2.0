@@ -571,12 +571,12 @@ function aplicaCapex(d) {
   const gs = d.grupos.map(g => ({ ...g, itens: g.itens.map(i => ({ ...i })), m: g.m.slice(), tem: true }));
   if (!C) return gs;
   const dono = new Map(), comItem = new Set();
-  gs.forEach(g => { g.m.forEach(s => { if (!dono.[nome removido](s)) dono.[nome removido](s, g); }); g.itens.forEach(i => { comItem.add(i.p); if (C[i.p]) { i.v = r2(soma(C[i.p].m)); i.cx = true; } }); });
+  gs.forEach(g => { g.m.forEach(s => { if (!dono.has(s)) dono.set(s, g); }); g.itens.forEach(i => { comItem.add(i.p); if (C[i.p]) { i.v = r2(soma(C[i.p].m)); i.cx = true; } }); });
   Object.keys(C).sort().forEach(p => {
     if (comItem.has(p)) return;
-    const it = { p, n: C[p].n, v: r2(soma(C[p].m)), cx: true }, g0 = dono.[nome removido](p);
+    const it = { p, n: C[p].n, v: r2(soma(C[p].m)), cx: true }, g0 = dono.get(p);
     if (g0) { g0.itens.push(it); if (!g0.m.includes(p)) g0.m.push(p); }
-    else { const ng = { id: p, n: C[p].n, o: (d.obj && d.obj[p]) || (d.real[p] && d.real[p].o) || 'Sem objetivo', orc: 0, itens: [it], m: [p], c: null, tem: true }; gs.push(ng); dono.[nome removido](p, ng); }
+    else { const ng = { id: p, n: C[p].n, o: (d.obj && d.obj[p]) || (d.real[p] && d.real[p].o) || 'Sem objetivo', orc: 0, itens: [it], m: [p], c: null, tem: true }; gs.push(ng); dono.set(p, ng); }
     comItem.add(p);
   });
   gs.forEach(g => {
@@ -590,9 +590,9 @@ function aplicaCapex(d) {
    Ex.: o 68733 está na chave 68733/68312 da aba Curva e tem orçado próprio; o realizado dele fica só no grupo 68733. */
 function umGrupoPorSigco(grupos) {
   const dono = new Map();
-  grupos.forEach(g => g.itens.forEach(i => { if (!dono.[nome removido](i.p)) dono.[nome removido](i.p, g); }));
-  grupos.forEach(g => g.m.forEach(s => { if (!dono.[nome removido](s)) dono.[nome removido](s, g); }));
-  grupos.forEach(g => { g.m = g.m.filter(s => dono.[nome removido](s) === g); });
+  grupos.forEach(g => g.itens.forEach(i => { if (!dono.has(i.p)) dono.set(i.p, g); }));
+  grupos.forEach(g => g.m.forEach(s => { if (!dono.has(s)) dono.set(s, g); }));
+  grupos.forEach(g => { g.m = g.m.filter(s => dono.get(s) === g); });
   return grupos;
 }
 function prepara(d) {
@@ -1379,7 +1379,7 @@ function codigo(v) {
   const s = typeof v === 'number' && Number.isInteger(v) ? String(v) : String(v).trim();
   return s.endsWith('.0') ? s.slice(0, -2) : s;
 }
-/* SIGCOs retirados da página (orçado e realizado), a pedido: obras 100% financiadas pelo cliente. [nome removido]_pagina.py. */
+/* SIGCOs retirados da página (orçado e realizado), a pedido: obras 100% financiadas pelo cliente. Igual ao gera_pagina.py. */
 const EXCLUIDOS = { '20497': 'Obras financiadas 100% pelo Cliente' };
 const excluidosTxt = () => (D && D.excluidos && D.excluidos.length ? D.excluidos : []).map(x => `${x.s} (${x.n})`).join(', ');
 function extrai(wb, nomeArq, X) {

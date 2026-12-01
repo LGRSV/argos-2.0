@@ -40,7 +40,7 @@
   const fontes = () => Promise.all([carrega('executadas.js', 'EXECUTADAS'), carrega('ocorrencias.js', 'OCORRENCIAS')]);
 
   // ---------- o escolhido no mapa e a regra de "no caminho" ----------
-  // esc: { nomes, parte: {nome: [nome removido]}, m, runs: [[vão, t0, t1]] } (window.__faixa.escolhaGeo, frações 0..1 do vão)
+  // esc: { nomes, parte: {nome: true}, m, runs: [[vão, t0, t1]] } (window.__faixa.escolhaGeo, frações 0..1 do vão)
   function geometria(e) {
     const lat0 = V.length ? V[0][0] : 0, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
     const seg = (a, b) => [a[1] * kx, a[0] * ky, b[1] * kx, b[0] * ky];

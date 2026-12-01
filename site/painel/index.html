@@ -194,7 +194,7 @@ function desenha() {
       ex.push(`LM total; DCMD ${fmt(d)}${vm ? ' · ' + Math.round(100 * d / vm) + '%' : ''}`);
     }
     if (st.av) ex.push('acima de 150%: verificar meta');
-    res += `<div class="r" data-ir="${k}"><small>${nome.[nome removido]('Estruturas manutencionadas · ', '').replace('Estruturas manutencionadas', 'Estruturas')}</small><b class="${st.c}">${st.t}</b>` +
+    res += `<div class="r" data-ir="${k}"><small>${nome.replace('Estruturas manutencionadas · ', '').replace('Estruturas manutencionadas', 'Estruturas')}</small><b class="${st.c}">${st.t}</b>` +
       `<em>${vr === null ? '—' : fmt(vr)} / ${vm ? fmt(vm) : 'sem meta'}</em><span>realizado / meta, ${un}</span><span>${per}</span>${ex.map(x => `<span>${x}</span>`).join('')}</div>`;
     const t = (v, m, x, ac) => { const q = sit(v, m), pr = parcial(im) && v !== null && m ? ` · pró-rata ${DIA}/${DIAS_MES} dias ≈ ${fmt(proRata(s, im, ac))} (estimado)` : '';
       return `<div class="tot">${v === null ? 'sem dado' : fmt(v)}<small>${x}</small><small class="${q.c}">${v === null ? `dados até ${CORTE}` : m ? `meta ${fmt(m)} · ${q.t}${q.av ? ', verificar meta' : ''}${pr}` : 'sem meta'}</small></div>`; };

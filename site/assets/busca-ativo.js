@@ -230,7 +230,7 @@
   const ORDEM = ['DJ', '79', '03', '33', '02', '40', '41', 'SEC', 'FTR', '88', 'TR', 'ET', 'EP', 'poste'];
   const peso = t => { const i = ORDEM.indexOf(t); return i < 0 ? ORDEM.length - 1.5 : i; };
   // regional e polo: pelo nome, ou pela palavra "regional"/"polo" (ex.: "reg" lista as três regionais)
-  // códigos de um tipo no arquivo de sugestão; o disjuntor vem como "DJ LD01001037 DJ LD01002037 …" (o nome [nome removido])
+  // códigos de um tipo no arquivo de sugestão; o disjuntor vem como "DJ LD01001037 DJ LD01002037 …" (o nome tem espaço)
   const codigos = (tipo, lista) => tipo === 'DJ' ? (lista.match(/DJ\s+\S+/g) || []) : lista.split(' ');
   const achaPref = (d, k) => {
     const r = [];
@@ -286,7 +286,7 @@
     const ps = polos.filter(p => bateNome('polo', p.nome, n))
       .sort((a, b) => fora.polo(a, nv) - fora.polo(b, nv) || semAcento(a.nome).indexOf(n) - semAcento(b.nome).indexOf(n) || porNae(a, b)).slice(0, 4);
     const ms = n.length >= 2 ? muns.filter(m => m.busca.includes(n))
-      .sort((a, b) => fora.mun(a, nv) - fora.mun(b, nv) || a.busca.indexOf(n) - b.busca.indexOf(n) || a.nome.[nome removido](b.nome, 'pt-BR')).slice(0, 5) : [];
+      .sort((a, b) => fora.mun(a, nv) - fora.mun(b, nv) || a.busca.indexOf(n) - b.busca.indexOf(n) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 5) : [];
     const pos = a => { const i = K.length >= 2 ? a.cod.indexOf(K) : -1; return i < 0 ? 99 : i; };
     const as = als.filter(a => (K.length >= 2 && a.cod.includes(K)) || (n.length >= 3 && semAcento(a.se).includes(n)))
       .sort((a, b) => fora.al(a, nv) - fora.al(b, nv) || pos(a) - pos(b) || porNae(a, b) || a.cod.localeCompare(b.cod)).slice(0, 5);
@@ -323,7 +323,7 @@
       return;
     }
     // texto sem número (nome): municípios e alimentadores primeiro; o Enter vai ao município, não à SE de mesmo nome
-    [nome removido] = /\d{3}/.test(txt), blocoGis = [gis.length && gis.every(g => g.os) ? 'OS · base GIS' : gis.length && gis.every(g => g.ss) ? 'SS' : 'Base GIS', gis.map(g => item.gis(g))];
+    const gisPrimeiro = /\d{3}/.test(txt), blocoGis = [gis.length && gis.every(g => g.os) ? 'OS · base GIS' : gis.length && gis.every(g => g.ss) ? 'SS' : 'Base GIS', gis.map(g => item.gis(g))];
     gisVeio = gis.length;
     mostra([['Vários códigos', nLote > 1 ? [item.lote(nLote, txt)] : []], ['OS', kOS ? [item.os(txt)] : []], ...(gisPrimeiro ? [blocoGis] : []), ['UC', ucs], ['Regionais', rs.map(r => item.reg(r, n))], ['Polos', ps.map(p => item.polo(p, n))],
       ['Municípios', ms.map(m => item.mun(m, n))], ['Alimentadores', as.map(a => item.al(a, n, kl))], ['Ativos', at.map(a => item.ativo(a, kl))], ...(gisPrimeiro ? [] : [blocoGis]), ...(tp ? tp.blocos : [])],

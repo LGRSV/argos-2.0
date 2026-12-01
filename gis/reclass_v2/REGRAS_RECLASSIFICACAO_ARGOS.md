@@ -80,7 +80,7 @@ Ordem de aplicação, em cada alimentador (árvore radial do ARGOS 2.0, raiz no 
   3. não há **religador** depois dela (faca com religador depois é seccionamento, como o SEC do fusível);
   4. ela não está no caminho do **T1 novo** (R1 tem prioridade: faca em série na linha intermunicipal é seccionamento).
   
-  Faca em série na linha (seccionamento de tronco/ramal), faca do lado maior da derivação e faca dentro de T3 **não** dividem (como antes). O T3 da faca vai da faca até a próxima proteção (fusíveis dentro dele já tinham seu próprio T3 e continuam com ele). Nome: [nome removido] T3 livre, em ordem de distância do DJ, sem mudar nenhum nome [nome removido].
+  Faca em série na linha (seccionamento de tronco/ramal), faca do lado maior da derivação e faca dentro de T3 **não** dividem (como antes). O T3 da faca vai da faca até a próxima proteção (fusíveis dentro dele já tinham seu próprio T3 e continuam com ele). Nome: próxima letra T3 livre, em ordem de distância do DJ, sem mudar nenhum nome existente.
 - Chaves 31/68 (FU "de passagem") continuam sem dividir (ver Dúvidas).
 
 ### 3.2 T1 — intermunicipal
@@ -117,7 +117,7 @@ Regra:
 - **R2.3 Nomes**:
   - religador que já abria um T2 no ARGOS 2.0 **mantém o nome** (T2, T2-A, T2-B…), mesmo que parte dele tenha virado T1;
   - T2 novos (o que sobra do antigo T1 ligado ao DJ e a cada religador que o antigo T1 "passava") recebem a **próxima letra livre** (T2-A, T2-B, …), em ordem de distância do DJ, sem renomear nenhum existente (lógica `nomes_fixos`);
-  - T2 antigo que ficou inteiro dentro do T1 deixa de existir (o nome [nome removido]; listado no relatório).
+  - T2 antigo que ficou inteiro dentro do T1 deixa de existir (o nome some; listado no relatório).
 - **R2.4** O T2 aberto pelo DJ pode ter vários pedaços (cada derivação sem proteção que sai do T1) — como o antigo T1 já tinha. O relatório lista os postes de saída.
 
 ### 3.4 Chaves NA, anéis e vãos sem topologia
