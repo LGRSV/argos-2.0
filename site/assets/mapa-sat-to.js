@@ -2583,7 +2583,7 @@
       if (!j || !map) return;
       if (!map.getPane('st-fxt3')) { const pn = map.createPane('st-fxt3'); pn.style.zIndex = 395; pn.style.pointerEvents = 'none'; }
       const rd = L.canvas({ pane: 'st-fxt3', padding: 0.3 });
-      fxT3 = L.layerGroup(Object.keys(j.anos).sort().map(a => L.polyline(j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]),
+      fxT3 = L.layerGroup(Object.keys(j.anos).sort().map(a => L.polyline(j.v === 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]),
         { pane: 'st-fxt3', renderer: rd, interactive: false, color: corAno(+a), weight: 2.5, opacity: 0.95, lineCap: 'round' })));
       if (fxT3On) fxT3.addTo(map);
     }).catch(() => { fxT3P = null; });
