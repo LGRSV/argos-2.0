@@ -1,0 +1,27 @@
+﻿alimentador;vao;ponta;poste_ponta;vao_alvo;ponta_alvo;poste_alvo;dist_m;lat;lon;motivo
+AL01031076;2626004;fim;236145;3401928;início;236145;2.702;-11.340786;-49.271733;ponta solta a 2.70 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL01072001;2742656;fim;432731;3059996;início;432731;2.803;-10.707182;-48.409996;ponta solta a 2.80 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL01072001;2749373;início;432731;3059996;início;432731;2.599;-10.707153;-48.409978;ponta solta a 2.60 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL01085042;3569520;fim;312836;3401938;início;312836;2.298;-11.894626;-49.168897;ponta solta a 2.30 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL02050008;2692972;fim;392268;3402872;início;392268;1.901;-9.538508;-48.594452;ponta solta a 1.90 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL02065015;3535914;fim;979675;50286095;início;979675;1.891;-8.973879;-48.177086;ponta solta a 1.89 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL02101271;3633320;início;1412636;51218859;início;1412636;2.854;-10.065903;-48.388888;ponta solta a 2.85 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL02101271;39243672;fim;1412636;51218859;início;1412636;2.982;-10.065876;-48.388918;ponta solta a 2.98 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL03096004;2650458;fim;547916;2763182;início;547916;2.742;-7.246379;-48.254387;ponta solta a 2.74 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL03101271;3060838;início;43828963;43828978;fim;43828963;2.901;-10.256184;-48.438293;ponta solta a 2.90 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL03109039;47629335;fim;47629293;47629352;início;47629293;2.191;-5.763265;-48.192551;ponta solta a 2.19 m de outro pedaço do alimentador, sem jumper/vértice comum
+AL05040003;3533260;fim;237366;2666531;início;237366;2.729;-11.733039;-49.091814;ponta solta a 2.73 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD01008032;2665523;início;240751;2665524;início;240751;1.297;-13.004571;-49.90939;ponta solta a 1.30 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD01050008;3366927;fim;223041;3402879;início;223041;1.866;-9.609018;-48.730707;ponta solta a 1.87 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD01050008;3402878;início;223041;3402879;início;223041;1.875;-9.609008;-48.730732;ponta solta a 1.88 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD01051035;2830311;início;315560;2799186;início;315560;1.641;-10.762775;-48.10404;ponta solta a 1.64 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD02014045;2718940;início;699586;2718942;fim;699586;2.839;-5.425304;-47.865052;ponta solta a 2.84 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD02050008;2596348;fim;157712;3395121;início;157712;2.571;-9.40924;-48.732174;ponta solta a 2.57 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD02050008;3395127;início;231692;2624260;fim;231692;1.874;-9.266383;-48.781282;ponta solta a 1.87 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD02072001;3341680;início;501738;3341682;início;501738;2.487;-11.444474;-47.927307;ponta solta a 2.49 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD02072001;3341681;fim;501738;3341680;início;501738;2.641;-11.444496;-47.927315;ponta solta a 2.64 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD03040003;3531527;fim;192391;3440055;início;192391;1.843;-11.578366;-48.895274;ponta solta a 1.84 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD04028074;3386449;fim;984956;23793054;início;984956;1.082;-11.697785;-46.737339;ponta solta a 1.08 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD04040003;2594042;fim;161888;2668012;início;161888;2.444;-11.713203;-48.86998;ponta solta a 2.44 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD04040003;2595561;fim;161221;2668016;início;161221;2.323;-11.624223;-48.778247;ponta solta a 2.32 m de outro pedaço do alimentador, sem jumper/vértice comum
+LD04062013;44000685;início;44000654;2622404;fim;44000654;1.724;-9.733152;-49.024436;ponta solta a 1.72 m de outro pedaço do alimentador, sem jumper/vértice comum

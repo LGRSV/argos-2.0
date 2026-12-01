@@ -1,0 +1,6 @@
+#{"v":2,"hoje":"2026-11-24","sit":["dia","vence","vencida","sem"],"anos":[]}
+A	LD07028074
+T	T1	T1	3		17845	3	vtaFhuq[gFxAcQv@uFtB}Ea@aIn@yFnBcBa@{D_DqD?qB~DgGeCsDP
+P			18622	zxAoGD@mFvAwDPuCKmCd@gBJqBjAcCh@}Ea@aIn@yFnB[AgA_@oD}CKAmAFmAMUD{ArDUJm@KqAgAgCq@}BF{Cj@g@G
+T	T2-A	T2	3		11422	4	_a@b_@|AyATuCtBY~A_DgDw@ j`@{PuDN{RlFwFzH
+P			10645	cDbNXy@d@E\Y^uAI_AtBY~A_D@EMG{Ci@ |[aPg@IgDxAiC^sAFuFjBwFzH

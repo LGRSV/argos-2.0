@@ -1,0 +1,4 @@
+#{"v":2,"hoje":"2026-11-24","sit":["dia","vence","vencida","sem"],"anos":[]}
+A	LD00000023
+T	T2-A	T2	3		74	4	pd|Czhr\EG
+P			74	DFEG

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARGOS · Pendências</title>
+<style>
+:root{--bg:#0b1220;--paper:#111a2c;--fg:#e6ebf5;--muted:#8a97b0;--line:#22304a;--accent:#38bdf8}
+@media (prefers-color-scheme:light){:root{--bg:#f5f7fb;--paper:#fff;--fg:#111827;--muted:#5b6475;--line:#dde3ee;--accent:#0369a1}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+main{max-width:900px;margin:auto;padding:28px 16px 48px}
+h1{font-size:22px;margin:0}.sub{color:var(--muted);font:12px ui-monospace,Consolas,monospace;margin:6px 0 22px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+.c{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 10px}
+.c b{display:block}.c small{color:var(--muted)}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;word-break:break-all}
+ol{margin:6px 0 0;padding-left:20px}
+</style></head><body><main>
+<h1>ARGOS · o que ficou para depois</h1>
+<p class="sub">30/11/2026 · nesta rodada só a ARGOS 1.0 (porta 8765) foi atualizada · detalhes técnicos em STATUS_28-11-2026.md</p>
+
+<h2>Versão de manutenção (porta 8766) · não remontada</h2>
+<div class="c"><b>Remontar a versão com a rede/faixa novas da 1.0</b>
+<small>A 8766 continua como foi montada em 28/11 00:50 (reclassificação + priorizador, com a precisão antiga). Quando quiser:</small>
+<ol>
+<li><code>py -3 gis\versao\monta_versao.py --destino "...\Jarvis\ARGOS-VERSAO" --porta 8766</code></li>
+<li><code>py -3 gis\versao\gera_tiles_versao.py</code></li>
+<li><code>py -3 gis\versao\reclass_priorizador.py</code> (entrada: priorizacao-dados.js da 1.0; saída: o da versão)</li>
+</ol></div>
+<div class="c"><b>Decisões da reclassificação</b><small>A versão usa o padrão até você decidir: (1) ligação entre municípios depois de fusível vira T3? (2) intermunicipal = cruzar a divisa com ≥1 km ou chegar à sede? (3) alimentador de um município só fica sem T1?</small></div>
+<div class="c"><b>Double check da versão, pedido por pedido</b><small>Não feito.</small></div>
+
+<h2>Mapa e busca</h2>
+<div class="c"><b>Poluição visual na cidade (zoom 13–15)</b><small>Selos "+N" só a partir do z18; postes só a partir do z16, menores e abaixo das linhas MT; IP só no z18; BT mais fina. Camada de imagens dos ativos desligada: regerar com a simbologia oficial (<code>gis\gera_tiles.py</code>) antes de religar.</small></div>
+<div class="c"><b>Busca</b><small>"SS nnn/aaaa" ainda abre como OS (patch pronto); cartão antigo não fecha ao trocar de busca; lista do menu suspenso infinita; botão Fronteira só com divisas municipais (sem regionais/polos, sem animação).</small></div>
+<div class="c"><b>Ajustes menores</b><small>Insp→manut e Manutenção com o mesmo losango (trocar símbolo); rótulos das datas "criada"/"executada"; evento <code>argos-cls</code> para T1/T2; <code>data-faixa</code> do index.html; copiar os 322 <code>limpeza.js</code> novos de <code>%LOCALAPPDATA%\ARGOS\limpeza_gis</code> para as páginas dos alimentadores.</small></div>
+
+<div class="c"><b>83 OS de faixa com o trecho desenhado bem menor que o km da OS</b><small>53 com menos de 10% e 30 entre 10% e 50% (quase todas "X km a jusante do ativo"): o ativo de início está no fim da rede, do lado errado ou mal ligado no GIS. O cartão da busca já avisa "Revisar". Investigar no <code>gis\gera_faixa_gis.py</code> (sentido a partir do DJ) e listar as que são erro de cadastro.</small></div>
+
+<h2>A definir</h2>
+<div class="c"><b>"Relatório jurídico"</b><small>Não existe no código: definir o que é.</small></div>
+
+<h2>Para passar ao GIS (erros de cadastro)</h2>
+<div class="c"><small>NAs cortando o próprio alimentador (0338084094 isola o DJ do LD01066094; 8801420094; 8801765152) · LD02036052 ligado por um vão de 7 m · LD03010153 sem vão MT · 2.768 vãos sem TIPO_TRECHO · ponta de vão a 155 m do poste (2499125). Relatório: <code>gis\auditoria_topologia\relatorio_auditoria_topologia.html</code>.</small></div>
+
+<h2>Limpeza</h2>
+<div class="c"><small>Pasta vazia <code>ARGOS-local\ARGOS\site\dados\tiles</code> pode ser apagada · janela antiga do Claude (sessão do ARGOS com Sonnet, aberta em 28/11 13:07) pode ser fechada.</small></div>
+</main></body></html>
