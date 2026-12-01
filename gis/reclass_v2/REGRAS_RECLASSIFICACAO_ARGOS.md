@@ -188,3 +188,12 @@ Categoria da OS (pelo `esquema`): **inspeção** (`INSP`), **limpeza de faixa** 
 | 8 | O T1 deve continuar dentro do outro município além da divisa (até o centro de carga)? | **Não**: para na divisa (ou na entrada da sede). O que vem depois é T2. |
 | 9 | OS com ponto aproximado (método `area` do índice) devem receber classe? | **Não**: ficam só com o alimentador. |
 | 10 | Tocos de até 100 m entre o T1 e o fusível/religador ficam no T1? | **Sim** (R1.6). |
+
+## Ajustes de 01/12/2026 (pedido do João)
+
+- **Chave com lâmina (LAM):** no GIS, `equipamentos_isolacao` com "Cap. do dispositivo de Proteção E S" = `LAM` é chave
+  fusível com lâmina no lugar do elo (seccionamento, não protege). O T3 do ARGOS 2.0 que começa numa chave LAM passa a ser
+  **continuação do T2**, e a faca LAM não abre T3 (`LAM_CONTINUA_T2`). 5.719 chaves LAM; 3.217 trechos T3 começavam nelas.
+- **T1 atravessa o fusível** (`T1_PASSA_FUSIVEL = True`): o caminho intermunicipal vai até a divisa e até a área urbana da
+  cidade vizinha, mesmo passando por chave fusível; o que sai do caminho continua T3. Resultado: 145 alimentadores com T1
+  (antes 112); só 3 dos que cruzam município ficam sem T1 (entram menos de 1 km no outro município).

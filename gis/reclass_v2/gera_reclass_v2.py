@@ -30,10 +30,28 @@ PAG = os.path.join(SITE, 'alimentadores')
 # ---------------- parâmetros (seção 3 e 7 do documento de regras) ----------------
 MIN_KM_ENTRADA = 1.0        # travessia de divisa vira âncora com >= 1 km de rede contínua no município de chegada
 URB_MIN_M = 200.0           # sede de outro município conta com >= 200 m de rede dentro da área urbana
-T1_PASSA_FUSIVEL = False    # Dúvida 1: False = o T1 para antes do fusível (T3 manda)
+T1_PASSA_FUSIVEL = True     # Dúvida 1 (João, 01/12/2026): o T1 atravessa o fusível até a divisa e a área urbana da cidade
 DIVISA_ATRAS_FUSIVEL = 'descarta'   # divisa cruzada só dentro de T3: 'descarta' (sem T1) ou 'prefixo' (T1 até o fusível)
 FACA_ABRE_T3 = True         # Dúvida 2: faca cabeça de derivação abre T3
 FACAS = ('88', '80', '90')  # chave faca (GIS Style Subcode CF)
+# Chave com LÂMINA (pedido do João, 01/12/2026): no GIS, equipamentos_isolacao "Cap. do dispositivo de Proteção E S" =
+# 'LAM' (a chave fusível com lâmina no lugar do elo não protege: é seccionamento). O T3 do ARGOS 2.0 que começa numa chave
+# LAM é continuação do T2 (o T1 passa por ela) e a faca LAM não abre T3.
+LAM_CONTINUA_T2 = True
+_LAM = None
+
+
+def chaves_lam():
+    global _LAM
+    if _LAM is None:
+        _LAM = set()
+        base = G.pasta_gpkg()
+        if base and LAM_CONTINUA_T2:
+            con = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_eto.gpkg').replace(os.sep, '/'), uri=True)
+            _LAM = {r[0] for r in con.execute(
+                "select Name from equipamentos_isolacao where \"Cap. do dispositivo de Proteção E S\" = 'LAM'")}
+            con.close()
+    return _LAM
 FACA_DERIV_M = 100.0        # distância máxima da faca até o poste de derivação
 TOCO_M = 100.0              # derivação sem proteção com até 100 m de rede antes da 1ª proteção entra no T1 (R1.6)
 OS_TOL_M = 50.0             # OS pontual: vão mais próximo até 50 m ...
@@ -134,6 +152,14 @@ def reclassifica(d, urb):
     al = d['alimentador']
     V = d['vaos']
     TA = d['trechos']
+    lam = chaves_lam()
+    if lam:
+        for t in TA:
+            if t['classe'] == 'T3' and ((t.get('inicio') or {}).get('chave') in lam):
+                t['classe'] = 'T2'                               # T3 que começa em chave LAM: continuação do T2
+        for ch in d.get('chaves', []):
+            if ch.get('nome') in lam and ch.get('tipo') in FACAS:
+                ch['tipo'] = 'SEC'                               # faca LAM não abre T3
     nv = len(V)
     cls_ant = [TA[v[4]]['classe'] for v in V]
     nome_ant = [TA[v[4]]['nome'] for v in V]
@@ -344,7 +370,9 @@ def reclassifica(d, urb):
     classe = [None] * nv
     chave = [None] * nv
     for i in range(nv):
-        if cls_ant[i] == 'T3':
+        if i in t1 and T1_PASSA_FUSIVEL:
+            classe[i], chave[i] = 'T1', ('T1',)
+        elif cls_ant[i] == 'T3':
             classe[i], chave[i] = 'T3', ('old', nome_ant[i])
         elif i in t1:
             classe[i], chave[i] = 'T1', ('T1',)
