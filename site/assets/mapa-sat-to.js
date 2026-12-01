@@ -119,7 +119,7 @@
   // (window.ARGOS_MAPA.visao): ligar uma aqui troca a visão de lá; trocar a visão lá deixa aqui só a camada dela.
   const CAMS = [
     { id: 'nae', nome: 'NAE', vis: 'nae', dica: 'NAE-Vegetação de cada trecho T1/T2 (Crítica)' },
-    { id: 'faixa', nome: 'Faixa', vis: 'limpeza', dica: 'Limpeza de faixa do T1/T2 (por ano ou vencimento)' },
+    { id: 'faixa', nome: 'Faixa', vis: 'limpeza', dica: 'Limpeza de faixa do T1/T2 (por ano ou vencimento) e do T3 (por ano)' },
     { id: 'insp', nome: 'Inspeção', curto: 'Insp.', vis: 'inspecao', dica: 'Vãos T1/T2 inspecionados, pela cor do ano' },
     { id: 'imn', nome: 'Insp→manut', vis: 'insp-manut', dica: 'OS de manutenção geradas pela inspeção, pela situação' },
     { id: 'man', nome: 'Manutenção', curto: 'Manut.', vis: 'manutencao', dica: 'Manutenção executada nos ativos do T1/T2, pela cor do ano' },
@@ -2570,8 +2570,27 @@
   const querX = () => (dono() === 'faixa' && cams.has('insp') ? conjB : null);
   let neutroVisto = false;
   // o conjunto da visão aberta na tela (baixa e monta o que faltar; uma troca no meio de outra fica para o fim dela)
+  // Faixa do T3 (pedido do João, 01/12/2026): os vãos T3 com limpeza executada, pela cor do ano da última OS
+  // (dados/redes/faixa_t3.json, gis/gera_faixa_t3_site.js), num canvas só, por baixo das linhas T1/T2
+  let fxT3 = null, fxT3P = null, fxT3On = false;
+  function faixaT3(on) {
+    fxT3On = on;
+    if (!map) return;
+    if (!on) { if (fxT3) fxT3.remove(); return; }
+    if (fxT3) { if (!map.hasLayer(fxT3)) fxT3.addTo(map); return; }
+    if (fxT3P) return;
+    fxT3P = fetch(RAIZ + 'dados/redes/faixa_t3.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !map) return;
+      if (!map.getPane('st-fxt3')) { const pn = map.createPane('st-fxt3'); pn.style.zIndex = 395; pn.style.pointerEvents = 'none'; }
+      const rd = L.canvas({ pane: 'st-fxt3', padding: 0.3 });
+      fxT3 = L.layerGroup(Object.keys(j.anos).sort().map(a => L.polyline(j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]),
+        { pane: 'st-fxt3', renderer: rd, interactive: false, color: corAno(+a), weight: 2.5, opacity: 0.95, lineCap: 'round' })));
+      if (fxT3On) fxT3.addTo(map);
+    }).catch(() => { fxT3P = null; });
+  }
   function sincModo() {
     if (!map) return;
+    faixaT3(querFaixa());
     const c = querConj(), x = querX();
     if (!c.pronto) carregaConj(c);
     if (x && !x.pronto) carregaConj(x);
