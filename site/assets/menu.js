@@ -464,3 +464,12 @@
   });
   document.addEventListener('pointerdown', e => { if (!lista.hidden && !box.contains(e.target)) abre(false); });
 })();
+
+// O ARGOS mudou de endereço: o aviso (assets/novo-endereco.js) em todas as páginas que carregam este menu
+(function () {
+  const eu = document.currentScript;
+  if (!eu || window.__novoEndereco) return;
+  const sc = document.createElement('script');
+  sc.src = new URL('novo-endereco.js', eu.src).href;
+  document.head.appendChild(sc);
+})();
