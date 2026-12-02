@@ -12,6 +12,8 @@
 // O botão "Croqui da faixa" fica em "Dados" › Downloads › Faixa (extras.js), não no detalhe do trecho.
 (function () {
   const D = window.D, M = (D && D.meta) || {};
+  // pasta dos assets, pela própria URL do script (na página do alimentador é ../../assets/; no mapa do satélite, a do site)
+  const AST = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, '') || '../../assets/';
   const det = document.getElementById('det'), lista = document.getElementById('lista');
   if (!D || !det) return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -479,7 +481,7 @@
   function carregaModelo() {
     if (window.CROQUI_MODELO) return Promise.resolve();
     return new Promise((ok, erro) => {
-      const s = document.createElement('script'); s.src = '../../assets/croqui-modelo.js';
+      const s = document.createElement('script'); s.src = AST + 'croqui-modelo.js';
       s.onload = () => window.CROQUI_MODELO ? ok() : erro(new Error('modelo')); s.onerror = () => erro(new Error('modelo'));
       document.head.append(s);
     });
@@ -489,7 +491,7 @@
   function carregaPolo() {
     if (window.POLO_ROTA) return Promise.resolve();
     return new Promise(ok => {
-      const s = document.createElement('script'); s.src = '../../assets/polo-rota.js';
+      const s = document.createElement('script'); s.src = AST + 'polo-rota.js';
       s.onload = s.onerror = () => ok();
       document.head.append(s);
     });
@@ -524,7 +526,7 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
   async function rede() {
     if (municipiosDoTrecho) return municipiosDoTrecho;
     try {
-      const r = await fetch(`../../dados/alimentadores/${encodeURIComponent(M.al)}.json`);
+      const r = await fetch(`${AST}../dados/alimentadores/${encodeURIComponent(M.al)}.json`);
       const c = await r.json();
       municipiosDoTrecho = Object.fromEntries(c.trechos.map(t => [t.nome, t.municipios || {}]));
     } catch (e) { municipiosDoTrecho = {}; }

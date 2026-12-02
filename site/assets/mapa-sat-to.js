@@ -3530,7 +3530,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202d'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202e'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -3548,12 +3548,38 @@
           const p = ALM.aberto();
           if (p && p !== alInt.cod && !ALM.carregando()) { alInt.cod = p; cartaoCod = p; if (cartaoAl) cartaoAl.setAttribute('aria-label', 'Alimentador ' + p); }
           if (cartaoCod === alInt.cod) enchCartao();
+          if (FXM) FXM.confere();
         },
         fechaTudo: () => fechaAl(true),
+        faixa: () => ligaFaixa(), faixaAtiva: () => !!(FXM && FXM.ativo()), mac: MAC,
         codigos: () => { infoAl(''); return [...als.keys()].sort(); },
       });
       return ALM;
     }).catch(e => { almP = null; throw e; }));
+  // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
+  // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
+  let FXM = null, fxmP = null;
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261202a'))
+    .then(() => {
+      if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
+      FXM = window.ARGOS_FAIXAMAPA.cria({
+        map, L, caixa, MAC,
+        atual: () => (ALM && !ALM.carregando() ? ALM.atual() : null),
+        modo: () => modoDasCams(), pedeModo: m => alModo(m),
+        repinta: () => { if (ALM) ALM.repinta(); },
+        abreAl: cod => abreAl(cod),
+        aviso: t => { avisoSob(t); setTimeout(() => avisoSob(null), 3200); },
+      });
+      return FXM;
+    }).catch(e => { fxmP = null; throw e; }));
+  async function ligaFaixa() {
+    const cod = alInt && alInt.cod;
+    if (!cod) return false;
+    try { await carregaAlm(); await carregaFx(); } catch (e) { avisoSob('Não foi possível abrir a seleção de faixa'); setTimeout(() => avisoSob(null), 3000); return false; }
+    for (let i = 0; i < 150 && alInt && alInt.cod === cod && !(ALM && ALM.atual() && !ALM.carregando()); i++) await new Promise(r => setTimeout(r, 200));   // espera a rede dele
+    if (!alInt || !ALM || !ALM.atual() || ALM.carregando()) return false;
+    return FXM.liga();
+  }
   // o painel (o cartão) na caixa do mapa, como os retângulos de ocupados()
   function rectPainel() {
     if (!cartaoAl || cartaoAl.hidden) return [];
@@ -3675,6 +3701,7 @@
     if (!alInt) return false;
     const a = alInt;
     alInt = null;
+    if (FXM) FXM.fecha();
     if (ALM) ALM.fecha();
     caixaSat.classList.remove('st-al-on');
     avisoSob(null);
@@ -4708,6 +4735,8 @@
   // ---------- teclado ----------
   const visivel = () => !!(alvo.offsetParent || cheia());
   function tecla(e) {
+    // (02/12) com a seleção de faixa (Ctrl+M) ligada o Esc é dela (sai do modo; antes, solta o poste inicial e a ferramenta)
+    if (e.key === 'Escape' && FXM && FXM.ativo()) return;
     // (02/12) Esc com as Configurações, o cartão de uma solicitação ou a marcação de um trecho abertos: fecham eles antes
     if (e.key === 'Escape' && !e.defaultPrevented) {
       if (cfgEl && !cfgEl.hidden) { e.preventDefault(); e.stopPropagation(); configuracoes(false); return; }
@@ -4720,15 +4749,18 @@
       if (e.repeat) return;
       alterna();
     } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
-      // Ctrl+M (o modo Faixa): com o alimentador aberto, troca entre Faixa e Rede; com um alimentador escolhido (o cartão,
-      // ou o mouse em cima da linha), abre ele já no modo Faixa
+      // (02/12, pedido do dono: "Ctrl+M pra selecionar os trechos parou de funcionar") Ctrl+M (⌘M): a seleção de faixa da
+      // página antiga (faixa-no-mapa.js, modo-faixa-rascunho.js) no alimentador aberto: clicar nos trechos, de um ativo a
+      // outro, Leve e Pesada, croqui, faixas salvas. De novo desliga; Esc sai. Com um alimentador escolhido (o cartão, ou o
+      // mouse em cima da linha), abre ele e liga. Rede/Faixa/NAE ficam nos botões do painel
       if (!visivel() || estado !== 'on') return;
       e.preventDefault();
       if (e.repeat) return;
-      if (alInt) { alModo(modoDasCams() === 'faixa' ? 'rede' : 'faixa'); return; }
+      if (FXM && FXM.ativo()) { FXM.sai(); return; }
+      if (alInt) { ligaFaixa(); return; }
       const cod = (cartaoAl && !cartaoAl.hidden && cartaoCod) || sobre;
-      if (cod) { abreAl(cod, 'faixa'); return; }
-      avisoSob(`Clique num alimentador e use ${MAC ? '⌘M' : 'Ctrl+M'} para a limpeza de faixa`);
+      if (cod) { abreAl(cod); ligaFaixa(); return; }
+      avisoSob(`Clique num alimentador e use ${MAC ? '⌘M' : 'Ctrl+M'} para escolher os trechos da faixa`);
       setTimeout(() => { if (!alInt) avisoSob(null); }, 2600);
     } else if (e.key === 'Escape' && alInt && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))
       && !(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('alm-q') && document.activeElement.value)) {
@@ -4762,6 +4794,7 @@
   // configuracoes(bool) abre/fecha o painel; alAdiciona(cod) / alTira(cod): mais alimentadores no aberto
   window.ARGOS_SATMAP = { abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On, BT: btOn }),
     linhasT12: () => carregaLinhas(), configuracoes: sim => configuracoes(sim), sol: () => SOL,
+    alFaixa: on => (on === false ? (FXM ? FXM.sai() : false) : ligaFaixa()), alFaixaTeste: () => (FXM ? FXM.teste() : null), alFaixaObj: () => FXM,
     alAdiciona: cod => !!(alInt && ALM && ALM.adiciona(cod)), alTira: cod => !!(alInt && ALM && ALM.tira(cod)), alLista: () => (alInt && ALM ? ALM.lista() : []),
     redesenha: () => pontos.pede(), zoomAl: cod => zoomAl(cod), abreAl: (cod, modo) => abreAl(cod, modo), cartao: (cod, ll) => abreCartao(cod, ll), fechaAl: () => fechaAl(), voltar: () => voltar(), ponto: o => ponto(o), tiraPonto: () => tiraPino(), cheia: sim => telaCheia(sim),
     // o alimentador aberto aqui: {cod, pronto, modo, trecho} (ou null); alModo('rede' | 'faixa' | 'nae'); alTrecho(nome): escolhe o trecho
