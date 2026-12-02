@@ -19,7 +19,17 @@ import topologia  # noqa: E402
 TOL = 15.0   # m
 
 
+MODO = 'reclass'
+
+
 def main(saida):
+    global MODO
+    if '--original-t1' in sys.argv:
+        # Pedido do João (02/12/2026): a classificação original do ARGOS 2.0 é a mais certa; só o T1 "furado" entre as
+        # cidades (o tronco que segue como T2 depois do religador) vira T1 até a área urbana de outra cidade, sem passar
+        # fusível, sem a regra da LAM e sem contar a divisa.
+        MODO = 'original_t1'
+        RC.T1_PASSA_FUSIVEL, RC.DIVISA_FAZ_T1, RC.LAM_CONTINUA_T2 = False, False, False
     urb = RC.Urbano()
     ref = {}   # al -> grade {(i, j): [(lat, lon, classe)]}
     CEL = 0.0005
@@ -35,7 +45,10 @@ def main(saida):
             print('falhou', f, e)
             continue
         g = ref.setdefault(d['alimentador'], collections.defaultdict(list))
-        for v, c in zip(ctx['V'], ctx['classe']):
+        cls = ctx['classe']
+        if MODO == 'original_t1':                       # original do ARGOS 2.0 + T2 no caminho até a área urbana vira T1
+            cls = ['T1' if (a == 'T2' and c == 'T1') else a for a, c in zip(ctx['cls_ant'], ctx['classe'])]
+        for v, c in zip(ctx['V'], cls):
             la, lo = (v[1] + v[3]) / 2, (v[0] + v[2]) / 2
             g[(int(la // CEL), int(lo // CEL))].append((la, lo, c))
             n_ref += 1
@@ -72,4 +85,4 @@ def main(saida):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main([a for a in sys.argv[1:] if not a.startswith('--')][0])
