@@ -45,9 +45,17 @@
 (function () {
   // pasta dos assets (o relatório vem dela, com a versão para o cache do navegador)
   const BASE_JS = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, ''), V_REL = '20261125b';
-  const map = window.__map, D = window.D, L = window.L, box = document.querySelector('.mapbox');
+  // (02/12) Embutido no mapa do satélite (faixa-no-mapa.js): window.__faixaEnv = {map, D, box, pasta, abreOutro, carregaCroqui}
+  // diz qual é o mapa Leaflet, o alimentador (D) e a caixa do mapa; sem ele, é a página do alimentador, como sempre.
+  const ENV = window.__faixaEnv || null;
+  const map = ENV ? ENV.map : window.__map, D = ENV ? ENV.D : window.D, L = window.L, box = ENV ? ENV.box : document.querySelector('.mapbox');
   if (!map || !L || !D || !Array.isArray(D.vaos) || !box) return;
   const mc = map.getContainer(), V = D.vaos, T = D.trechos;
+  // tudo o que é ligado na janela e no mapa fica registrado: destroy() desliga (o mapa unificado troca de alimentador)
+  const _fim = [];
+  const naJanela = (t, ev, fn, op) => { t.addEventListener(ev, fn, op); _fim.push(() => t.removeEventListener(ev, fn, op)); };
+  const noMapa = (ev, fn) => { map.on(ev, fn); _fim.push(() => map.off(ev, fn)); };
+  const painel = (n, z) => { const p = map.getPane(n) || map.createPane(n); p.style.zIndex = z; return p; };
   const km = m => (m / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // cores que não se confundem com as dos trechos (T1 azul, T2 verde, T3 amarelo)
   const COR = { 1: '#22d3ee', 2: '#f43f5e' }, ALVO = { leve: 1, pesada: 2, apagar: 0 };
@@ -126,11 +134,11 @@
     for (let k = 0; k < V.length; k++) { if (fora(a, k, px, py, tol)) continue; const d = d2(px, py, a, k); if (d <= m) { m = d; r = k; } }
     return r;
   };
-  map.on('zoomend', () => { todosP = null; selP = null; if (ativo && sel.size) ui(); });
-  map.on('moveend', () => { if (ativo && sel.size && !arrasto) alcas(); });
+  noMapa('zoomend', () => { todosP = null; selP = null; if (ativo && sel.size) ui(); });
+  noMapa('moveend', () => { if (ativo && sel.size && !arrasto) alcas(); });
 
   // ---------- desenho: por cima da rede, num canvas próprio ----------
-  map.createPane('faixa').style.zIndex = 450;
+  painel('faixa', 450);
   map.getPane('faixa').style.pointerEvents = 'none';
   const rend = L.canvas({ pane: 'faixa' });
   const base = { renderer: rend, pane: 'faixa', interactive: false, lineCap: 'round', lineJoin: 'round' };
@@ -141,7 +149,7 @@
   const lPes = L.polyline([], Object.assign({}, base, { color: COR[2], weight: 6.5, opacity: 1 }));
   // por cima das linhas: os pontinhos dos postes (canvas próprio, só com a ferramenta ligada) e, mais acima, a prévia do
   // caminho, o poste inicial e o anel do poste sob o mouse
-  ['faixa-pt', 'faixa-p'].forEach((n, k) => { map.createPane(n).style.zIndex = 451 + k; map.getPane(n).style.pointerEvents = 'none'; });
+  ['faixa-pt', 'faixa-p'].forEach((n, k) => { painel(n, 451 + k).style.zIndex = 451 + k; map.getPane(n).style.pointerEvents = 'none'; });
   const Postes = L.Layer.extend({
     onAdd(m) { this.c = L.DomUtil.create('canvas', 'leaflet-zoom-hide', m.getPane('faixa-pt')); m.on('moveend zoomend resize viewreset', this.desenha, this); this.desenha(); },
     onRemove(m) { m.off('moveend zoomend resize viewreset', this.desenha, this); L.DomUtil.remove(this.c); },
@@ -201,7 +209,7 @@
     tPend.setLatLng(ll).setContent(`${pend.cod || 'Ponto'} · ${metros(pend.m)}`); if (!map.hasLayer(tPend)) tPend.addTo(map);
   }
   // alças nas pontas dos pedaços marcados (arrastar encurta ou estica): marcadores de verdade, que recebem o ponteiro
-  map.createPane('faixa-a').style.zIndex = 660;                 // acima dos ícones de chave/DJ (600) e dos rótulos (650)
+  painel('faixa-a', 660);                 // acima dos ícones de chave/DJ (600) e dos rótulos (650)
   const lAlcas = L.layerGroup();
   const camadas = [lHover, lCas, lSem, lLeve, lPes, lPostes, lPendF, lPend, lPrevF, lPrev, mPend, mIni, mSob, lAlcas];
   const corF = () => ferr === 'apagar' ? '#94a3b8' : COR[ALVO[ferr]] || '#fff';
@@ -501,7 +509,7 @@
   // o ativos.js do alimentador (transformadores): o mesmo pedido da busca e do ativos-zoom.js (window.__ativosCarga)
   const cargaAtivos = () => window.ATIVOS ? Promise.resolve(window.ATIVOS) : (window.__ativosCarga || (window.__ativosCarga = new Promise(res => {
     const s = document.createElement('script');
-    s.src = 'ativos.js';
+    s.src = ((ENV && ENV.pasta) || '') + 'ativos.js';
     s.onload = () => res(window.ATIVOS || { tr: [], eq: [] });
     s.onerror = () => res({ tr: [], eq: [] });
     document.head.append(s);
@@ -800,7 +808,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     else if (e.target.closest('.fx-aj-ok')) tiraAjuda();
   });
   ['pointerdown', 'wheel', 'dblclick'].forEach(t => ajuda.addEventListener(t, e => e.stopPropagation()));
-  map.on('click', tiraAjuda);
+  noMapa('click', tiraAjuda);
   pill.addEventListener('click', tiraAjuda);
   box.append(pill, dash, entrada, entrada2, ajuda);
   const $ = id => dash.querySelector('#' + id);
@@ -961,12 +969,12 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   }
   const tiraSob = () => { if (sob !== null || sobA) { sob = null; sobA = null; ponta(); bDica.style.display = 'none'; } };
   let pm = 0;
-  mc.addEventListener('pointermove', e => {
+  naJanela(mc, 'pointermove', e => {
     if (!ativo || !(ferr || doAt) || e.pointerType !== 'mouse' || pm) return;
     if (e.buttons) { tiraSob(); return; }                          // arrastando o mapa
     pm = requestAnimationFrame(() => { pm = 0; doAt ? pairaA(e) : paira(e); });
   });
-  map.on('movestart zoomstart', tiraSob);
+  noMapa('movestart zoomstart', tiraSob);
   // clique (ou toque) com o "Do ativo": a faixa do ativo ou do ponto
   function clicaAtivo(e) {
     calaAviso();
@@ -979,8 +987,8 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   // escolher trechos (e, com a ferramenta, os postes): o clique é tomado antes do Leaflet (que selecionaria o trecho do
   // jeito normal do painel); depois de arrastar o mapa não conta
   let down = null, mov = 0;
-  mc.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
-  mc.addEventListener('click', e => {
+  naJanela(mc, 'pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
+  naJanela(mc, 'click', e => {
     if (!ativo || e.target.closest('.leaflet-control, .leaflet-popup, .lp-fx, .geo-b')) return;   // .lp-fx e .geo-b: "Faixa a partir daqui", Maps e Earth do pino da busca
     e.stopPropagation();
     if (e.target.closest('.fx-alca')) return;                       // a alça trata o próprio clique (comecaArrasto)
@@ -996,8 +1004,8 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     else { sel.has(ti) ? sel.delete(ti) : sel.add(ti); guarda({ t: ti }); muda(); }
     lHover.setLatLngs([]); bDica.style.display = 'none';
   }, true);
-  mc.addEventListener('dblclick', e => { if (ativo) e.stopPropagation(); }, true);
-  mc.addEventListener('mousemove', e => {                         // passar o mouse: o trecho acende, com nome e km
+  naJanela(mc, 'dblclick', e => { if (ativo) e.stopPropagation(); }, true);
+  naJanela(mc, 'mousemove', e => {                         // passar o mouse: o trecho acende, com nome e km
     if (!ativo || ferr || doAt || mov || arrasto || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
     mov = requestAnimationFrame(() => {
       mov = 0;
@@ -1016,7 +1024,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
       bDica.style.cssText = `display:block;left:${Math.min(e.clientX - r.left + 14, r.width - 200)}px;top:${e.clientY - r.top + 16}px`;
     });
   });
-  mc.addEventListener('mouseleave', () => { lHover.setLatLngs([]); bDica.style.display = 'none'; tiraSob(); });
+  naJanela(mc, 'mouseleave', () => { lHover.setLatLngs([]); bDica.style.display = 'none'; tiraSob(); });
 
   // ---------- alças: arrastar a ponta de um pedaço marcado pela linha ----------
   // Para dentro do pedaço encurta (tira a marca do que ficou para trás); para fora estica (marca até onde soltar, cobrindo a
@@ -1176,6 +1184,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   // croqui: o do painel com os trechos escolhidos e o marcado no mapa no mesmo croqui (Leve = Expedita, Pesada =
   // Convencional; croqui-rascunho.js, que nas páginas de rascunho entra no lugar do croqui.js)
   async function croqui() {
+    if (ENV && ENV.carregaCroqui) { try { await ENV.carregaCroqui(); } catch (e) { /* cai no aviso abaixo */ } }
     if (!window.__croqui) { aviso('O croqui não está disponível nesta página.'); return; }
     const a = croquiSel();
     if (!a) { aviso('Escolha um trecho (ou uma parte) antes de baixar o croqui.'); return; }
@@ -1338,7 +1347,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     aviso(faltou ? `Faixa aberta: ${f.nome} (${faltou} pedaço(s) não estão mais na rede de hoje).` : `Faixa aberta: ${f.nome}.`, 'var(--fg)');
   }
   // ---------- no mapa: as salvas de qualquer alimentador (menos a aberta, que já está à vista no modo) ----------
-  map.createPane('faixa-salvas').style.zIndex = 449;
+  painel('faixa-salvas', 449);
   map.getPane('faixa-salvas').style.pointerEvents = 'none';
   const lFS = L.layerGroup(), rendFS = L.canvas({ pane: 'faixa-salvas' });
   function desenhaFS() {
@@ -1407,7 +1416,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     const it = b.closest('.fs-it'), f = it && leFS().find(x => x.id === it.dataset.id);
     if (!f) return;
     if (b.dataset.a === 'abre') {
-      if (f.al !== AL_COD) { if (mudouDesdeSalvo()) await salvaFaixa(true); location.href = `../${encodeURIComponent(f.al)}/?modo=faixa&faixa=${encodeURIComponent(f.id)}`; return; }
+      if (f.al !== AL_COD) { if (mudouDesdeSalvo()) await salvaFaixa(true); if (ENV && ENV.abreOutro) ENV.abreOutro(f.al, f.id); else location.href = `../${encodeURIComponent(f.al)}/?modo=faixa&faixa=${encodeURIComponent(f.id)}`; return; }
       if (f.id !== aberta || mudouDesdeSalvo()) { if (mudouDesdeSalvo() && aberta !== f.id) await salvaFaixa(true); restaura(f); }
       return;
     }
@@ -1432,7 +1441,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
       desenhaFS(); listaFS(); aviso(`${n} faixa(s) importada(s).`, 'var(--fg)');
     } catch (err) { aviso('Arquivo de faixas inválido.'); }
   });
-  window.addEventListener('storage', e => { if (e.key === CH_FS) { desenhaFS(); listaFS(); } });   // outra aba salvou
+  naJanela(window, 'storage', e => { if (e.key === CH_FS) { desenhaFS(); listaFS(); } });   // outra aba salvou
   // ---------- rede de outro alimentador no modo ----------
   const vizEm = e => { const V2 = window.__vizinhos; if (!V2 || !V2.em) return null; const p = map.mouseEventToContainerPoint(e), c = V2.em(p.x, p.y); return c && c !== AL_COD ? c : null; };
   const fsOutro = document.createElement('div'); fsOutro.className = 'fx-outro'; fsOutro.setAttribute('role', 'dialog');
@@ -1445,10 +1454,10 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     fsOutro.style.cssText = `display:block;left:${Math.max(8, Math.min(e.clientX - r.left + 10, r.width - 270))}px;top:${Math.max(8, Math.min(e.clientY - r.top + 10, r.height - 130))}px`;
     fsOutro.querySelector('button').onclick = async () => {
       if (mudouDesdeSalvo()) { const f = await salvaFaixa(true); if (!f) return; }
-      location.href = `../${encodeURIComponent(cod)}/?modo=faixa`;
+      if (ENV && ENV.abreOutro) ENV.abreOutro(cod); else location.href = `../${encodeURIComponent(cod)}/?modo=faixa`;
     };
   }
-  map.on('movestart zoomstart', fechaOutro);
+  noMapa('movestart zoomstart', fechaOutro);
 
   // ---------- ligar e desligar ----------
   const kb = navigator.keyboard;
@@ -1476,7 +1485,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     } else if (pmn) { pmPede++; pmn.fecha(); pmn = null; }
     aplicaFerr(); ui();
   }
-  window.addEventListener('faixa-sel', () => { if (manut && pmn) pmn.atualiza(); });
+  naJanela(window, 'faixa-sel', () => { if (manut && pmn) pmn.atualiza(); });
   function liga(modo) {
     if (ativo) { if ((modo === 'manut') !== manut) poeModo(modo); return; }
     ativo = true;
@@ -1503,6 +1512,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     desenha(); desenhaPend(); aplicaFerr(); resgata(); rotulosSel(); window.dispatchEvent(new Event('faixa-sel'));
     poeModo(modo);
     if (modo !== 'manut') poeAjuda();
+    if (ENV && ENV.ligou) ENV.ligou();
   }
   function desliga() {
     if (!ativo) return;
@@ -1523,21 +1533,23 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
       if (window.__gaveta) window.__gaveta(true);
     }
     gavAberta = false; resgata(); window.dispatchEvent(new Event('faixa-sel'));
+    if (ENV && ENV.saiu) ENV.saiu();
   }
   // o modo só existe em tela cheia: saiu dela (botão Tela cheia, Esc do navegador…) com o modo ligado, sai do modo também
-  new MutationObserver(ms => {
+  const _mo = new MutationObserver(ms => {
     if (!ativo || document.body.classList.contains('tela-cheia') || !ms.some(m => /\btela-cheia\b/.test(m.oldValue || ''))) return;
     entrouTC = false; gavAberta = false; desliga();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  _fim.push(() => _mo.disconnect());
 
   // ---------- teclado ----------
   const editavel = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-  window.addEventListener('keydown', e => {
-    if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && (e.key === 'm' || e.key === 'M')) {
+  naJanela(window, 'keydown', e => {
+    if (!ENV && e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && (e.key === 'm' || e.key === 'M')) {
       if (document.querySelector('dialog[open]')) return;          // com uma caixa aberta (menu, croqui) o modo não liga por baixo dela
       e.preventDefault(); e.stopPropagation(); ativo && !manut ? desliga() : liga(); return;   // no modo manutenção, troca para a faixa
     }
-    if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && (e.key === 'i' || e.key === 'I')) {   // modo manutenção
+    if (!ENV && e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && (e.key === 'i' || e.key === 'I')) {   // modo manutenção
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault(); e.stopPropagation(); ativo && manut ? desliga() : liga('manut'); return;
     }
@@ -1615,11 +1627,11 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   // de antes, com o aviso no alto) já abre no modo; o botão do aviso ([data-faixa-abre]) também liga. Sem gesto do usuário a tela cheia do navegador é
   // recusada e o mapa cobre a janela (telacheia.js), com o mesmo modo.
   document.querySelectorAll('[data-faixa-abre]').forEach(b => b.addEventListener('click', () => liga()));
-  if (/[?&]modo=manut(&|$)/.test(location.search)) {
+  if (!ENV && /[?&]modo=manut(&|$)/.test(location.search)) {
     const vaiM = () => setTimeout(() => { if (!ativo) liga('manut'); }, 0);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vaiM); else vaiM();
   }
-  if (/[?&]modo=faixa(&|$)/.test(location.search)) {
+  if (!ENV && /[?&]modo=faixa(&|$)/.test(location.search)) {
     const de = new URLSearchParams(location.search).get('de');   // ?modo=faixa&de=<código>: já com a faixa do ativo
     const qf = new URLSearchParams(location.search).get('faixa');   // ?modo=faixa&faixa=<id>: abre a faixa salva
     const vai = () => setTimeout(() => {
@@ -1642,7 +1654,13 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   // acha: o ativo na rede ({trecho, cod, nome}) ou null (a busca do olho só mostra o "Faixa a partir daqui" quando acha);
   // faixa: a faixa do ativo até o fim do trecho (testes)
   const resumo = A => A && { trecho: T[A.t].nome, cod: A.cod, nome: A.nome, ponto: chavePt(A.P) };
-  window.__faixa = { liga, desliga, ativo: () => ativo, sel: () => [...sel].map(i => T[i].nome), totais, marca, np, off, ferr: () => ferr, desfeitos: () => undo.length, inicio: () => ini,
+  function destroy() {
+    desliga(); _fim.forEach(f => { try { f(); } catch (e) { /* já saiu */ } });
+    [pill, dash, entrada, entrada2, ajuda, bDica, fsPainel, fsOutro, css].forEach(n => n && n.remove());
+    if (window.__rotuloFixo && String(window.__rotuloFixo).indexOf('sel.has') >= 0) delete window.__rotuloFixo;
+    if (window.__faixa && window.__faixa.destroy === destroy) delete window.__faixa;
+  }
+  window.__faixa = { destroy, liga, desliga, ativo: () => ativo, sel: () => [...sel].map(i => T[i].nome), totais, marca, np, off, ferr: () => ferr, desfeitos: () => undo.length, inicio: () => ini,
     doAtivo, acha: x => resumo(acha(x)), doAt: () => doAt, excl, partes, croquiSel, escolhaGeo, relatorio, manut: () => manut, painelManut: () => pmn, salvaFaixa, restaura: id => { const f = leFS().find(x => x.id === id); if (f) restaura(f); return !!f; }, salvas: leFS, aberta: () => aberta, listaFS,
     parte: () => Object.fromEntries([...sel].map(t => [T[t].nome, nEx[t] ? pedT[t] - nEx[t] : -1])),
     faixa: x => { const A = acha(x), F = A && faixaDe(A); return A && Object.assign(resumo(A), { m: F.m, pedacos: F.qs.length, vaos: F.segs.length }); },

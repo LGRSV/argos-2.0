@@ -122,6 +122,9 @@
     '.alm-chip[aria-current="true"]{background:rgb(255 255 255 / .18);box-shadow:inset 0 0 0 1px #fff}' +
     '.alm-chip button,.alm-mais{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:0 8px;font:600 12px/30px var(--f-mono,monospace);color:#f3f4f4}' +
     '.alm-chip button+button{padding:0 8px 0 2px;font:400 15px/30px var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}.alm-chip button+button:hover{color:#fff}' +
+    '.alm-fx{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:6px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255 / .22);cursor:pointer;font:600 12.5px/1 var(--f-body,sans-serif);color:#f3f4f4}' +
+    '.alm-fx:hover{background:rgb(255 255 255 / .08)}.alm-fx[aria-pressed=true]{background:var(--accent,#f08a5d);border-color:transparent;color:var(--on-accent,#14181b)}.alm-fx:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.alm-fx kbd{font:600 11px var(--f-mono,monospace);opacity:.75}' +
     '.alm-mais{border-radius:8px;border:1px dashed rgb(255 255 255 / .35);font-family:var(--f-body,sans-serif)}.alm-mais:hover{background:rgb(255 255 255 / .08)}' +
     '.alm-chip button:focus-visible,.alm-mais:focus-visible,.alm-add button:focus-visible,.alm-add input:focus-visible,.alm-rcb button:focus-visible,.alm-lk:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.alm-add{display:flex;gap:6px}.alm-add[hidden]{display:none}.alm-add input{flex:1;min-width:0;min-height:32px;padding:0 8px;border:1px solid rgb(255 255 255 / .18);border-radius:8px;background:rgb(0 0 0 / .3);color:inherit;font:600 12.5px var(--f-mono,monospace)}' +
@@ -715,7 +718,7 @@
       }
       const av = aviso ? `<p class="alm-loc" role="status">${esc(aviso)}</p>` : '';
       topo.innerHTML = `<div class="alm-modos" role="group" aria-label="O que o mapa mostra do alimentador">${MODOS.map(([id, nome, dica]) =>
-        `<button type="button" data-alm-modo="${id}" aria-pressed="${modo === id}" title="${esc(dica)}">${nome}</button>`).join('')}</div>${abas}${st}${mk}${av}`;
+        `<button type="button" data-alm-modo="${id}" aria-pressed="${modo === id}" title="${esc(dica)}">${nome}</button>`).join('')}</div>${abas}${st}${mk}${av}${A && !carregando && ctx.faixa ? `<button type="button" class="alm-fx" data-alm-fx="1" aria-pressed="${ctx.faixaAtiva ? ctx.faixaAtiva() : false}" title="Escolher trechos da faixa no mapa: clique nos trechos, de um ativo a outro, Leve e Pesada, croqui (${ctx.mac ? '⌘M' : 'Ctrl+M'})">Escolher trechos da faixa <kbd>${ctx.mac ? '⌘M' : 'Ctrl+M'}</kbd></button>` : ''}`;
       if (addAberto) {
         let dl = document.getElementById('alm-dl');
         if (!dl) { dl = document.createElement('datalist'); dl.id = 'alm-dl'; dl.innerHTML = (ctx.codigos ? ctx.codigos() : []).map(c => `<option value="${esc(c)}">`).join(''); document.body.append(dl); }
@@ -730,6 +733,7 @@
       if (b.dataset.almAba) { const B = AS.find(x => x.cod === b.dataset.almAba); if (B && B !== A) ativa(B); else if (B) { solta(); } return; }
       if (b.dataset.almTira) { tira(b.dataset.almTira); return; }
       if (b.dataset.almMais) { addAberto = !addAberto; pintaTopo(); return; }
+      if (b.dataset.almFx) { if (ctx.faixa) ctx.faixa(); return; }
       if (b.dataset.almRcm && marca && marca.cam) {
         const js = marca.cam, de = String(A.V[marca.js[0]][6]), ate = String(A.V[marca.js[1]][7]);
         const nomes = [...new Set(js.map(j => A.T[A.V[j][4]].nome))];
@@ -1194,7 +1198,9 @@
       caixa: () => { const b = AS.reduce((x, B) => (B.caixa ? (x ? x.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : x), null); return b ? [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]] : null; },
       adiciona, tira, tem: cod => AS.some(B => B.cod === cod) || somando.has(cod), lista: () => AS.map(B => B.cod),
       marcando: () => !!marca, esc: () => cancelaMarca() || (addAberto ? ((addAberto = false), pintaTopo(), true) : false),
-      resumo,
+      resumo, repinta: () => { if (A) pintaTopo(); },
+      // (02/12) o alimentador da aba escolhida (com os dados da página dele), para o modo Ctrl+M de faixa-no-mapa.js
+      atual: () => (A ? { cod: A.cod, D: A.D } : null),
       // (testes) um ponto da janela no meio de um vão de outro trecho, fora do painel e dos cartões
       ponto: (outro) => {
         if (!A) return null;
