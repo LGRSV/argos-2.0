@@ -887,7 +887,7 @@
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
       solEl.innerHTML = '<button type="button" class="sol-b" disabled>Solicitações…</button>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261202a'))
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261202b'))
         .then(() => {
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
             alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax() });
@@ -899,7 +899,10 @@
   function lgsMax() {
     if (!lgs || !lado) return;
     // (02/12) o painel das solicitações e o das Configurações cabem acima da legenda (no mínimo a ficha dela, ~110 px)
-    if (solEl && !solEl.hidden) solEl.style.setProperty('--sol-max', Math.round(Math.max(120, caixa.clientHeight - (lado.offsetTop + solEl.offsetTop + 44) - (lgs.hidden ? 20 : 120))) + 'px');
+    // (no celular, o painel do alimentador embaixo também: o das solicitações para acima dele)
+    const pRect = celular() && cartaoAl && !cartaoAl.hidden ? cartaoAl.getBoundingClientRect() : null, cRect = pRect ? caixa.getBoundingClientRect() : null;
+    const fundo = Math.min(caixa.clientHeight - (lgs.hidden ? 20 : 120), pRect && pRect.height ? pRect.top - cRect.top - 12 : Infinity);
+    if (solEl && !solEl.hidden) solEl.style.setProperty('--sol-max', Math.round(Math.max(110, fundo - (lado.offsetTop + solEl.offsetTop + 44))) + 'px');
     if (cfgEl && !cfgEl.hidden) cfgEl.style.maxHeight = Math.round(Math.max(160, caixa.clientHeight - (lado.offsetTop + cfgEl.offsetTop) - (lgs.hidden ? 20 : 120))) + 'px';
     const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = parseFloat(getComputedStyle(lgs).bottom) || 12;
     const m = Math.max(90, h - pe - base - 10);
@@ -3527,7 +3530,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202c'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202d'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

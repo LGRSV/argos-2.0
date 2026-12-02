@@ -134,7 +134,7 @@
         '<p>Meses entre uma limpeza e a próxima, por classe. Vale para a vista Vencimento, as cores, a legenda e o painel do alimentador.</p>' +
         `<div class="cfg-g">${['T1', 'T2', 'T3'].map(c => `<label for="cfg-${c}"><i style="--c:${COR[c]}"></i>${c}</label>` +
           `<input id="cfg-${c}" name="${c}" type="number" inputmode="numeric" min="1" max="${MAX}" step="1" value="${meses(c)}" aria-describedby="cfg-${c}-t">` +
-          `<small id="cfg-${c}-t">meses · ${texto(c)}</small>`).join('')}</div>` +
+          `<small id="cfg-${c}-t">${meses(c) % 12 ? 'meses' : 'meses · ' + texto(c)}</small>`).join('')}</div>` +
         `<p>"Vence em breve": falta até ${AVISO} meses, ou 1/3 do prazo se ele for curto (T1 agora: ${janela('T1')} ${janela('T1') === 1 ? 'mês' : 'meses'}).</p>` +
         '<div class="cfg-b"><button type="submit" class="pri">Aplicar</button><button type="button" data-cfg="padrao">Padrão (3 · 48 · 60)</button></div>' +
         '<div class="cfg-ok" role="status"></div>' +
