@@ -34,6 +34,20 @@ def prefixo_t2(R, n, al):
     return None
 
 
+OUTRO_M = 5000     # do outro lado da NA basta chegar no T1 em até 5 km, qualquer classe no meio (ex.: um T3 curto)
+
+
+def chega_t1(R, n, al, lim=OUTRO_M):
+    m = 0.0
+    for s in R.cadeia(n, al):
+        if R.tt[s] == '1':
+            return True
+        m += R.m[s]
+        if m > lim:
+            return False
+    return False
+
+
 def main():
     t0 = time.time()
     R = F.Rede(G.pasta_gpkg())
@@ -59,9 +73,12 @@ def main():
     muda, km = {}, collections.Counter()
     for (na, aa), (nb, ab) in pares:
         pa, pb = prefixo_t2(R, na, aa), prefixo_t2(R, nb, ab)
-        if pa is None or pb is None or not (pa or pb):
-            continue
-        for s in pa + pb:
+        sel = []
+        if pa and (pb is not None or chega_t1(R, nb, ab)):
+            sel += pa
+        if pb and (pa is not None or chega_t1(R, na, aa)):
+            sel += pb
+        for s in sel:
             if R.vid[s] not in muda:
                 muda[R.vid[s]] = 'T1'
                 km[R.al[s]] += R.m[s]
