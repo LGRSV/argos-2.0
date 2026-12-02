@@ -22,7 +22,7 @@
 
   // cor de cada tipo (lista da busca, marca do ponto, cartão): a da simbologia oficial (QGIS SIMBOLOS/*.qml); ponto de
   // entrega (preto no QGIS) e UC ficam verdes, para ler no tema escuro
-  const COR = { 'Poste': '#e7eaeb', 'Transformador': '#16a34a', 'Religador': '#ff0101', 'Religador (NA)': '#1aff01',
+  const COR = { 'Poste': '#e7eaeb', 'Transformador': '#16a34a', 'Religador': '#1e3a8a', 'Religador (NA)': '#1aff01',
     'Chave fusível': '#ff0101', 'Chave fusível (NA)': '#1aff01', 'Chave fusível religadora': '#ff0101', 'Chave fusível religadora (NA)': '#1aff01',
     'Chave faca': '#ff0101', 'Chave faca (NA)': '#1aff01', 'Chave tripolar': '#ff0101', 'Chave tripolar (NA)': '#1aff01', 'Chave interruptora sob carga': '#ff0101',
     'Regulador de tensão': '#ff9e17', 'Banco de capacitor': '#11caed', 'Conversor / regulação': '#cb02c6', 'Reator': '#fc47ff',
@@ -123,7 +123,7 @@
   function simbInfo(sk) {
     if (sk.startsWith('is:')) {
       const [, sub, est] = sk.split(':');
-      return { f: 'quad', mm: 2.5 * (sub === 'RL' ? 1.5 : sub === 'FR' ? 1.25 : 1.1), cor: est === 'A' ? '#e040fb' : '#7fe7ff', borda: est === 'A' ? '#6a0080' : '#006b80',
+      return { f: 'quad', mm: 2.5 * (sub === 'RL' ? 1.5 : sub === 'FR' ? 1.25 : 1.1), cor: est === 'A' ? '#e040fb' : sub === 'RL' ? '#1e3a8a' : '#7fe7ff', borda: est === 'A' ? '#6a0080' : sub === 'RL' ? '#c7d2fe' : '#006b80',
         txt: LETRA[sub] || '', vazado: false };   // (pedido do João, 02/12/2026: aberta roxa, fechada azul-clarinho)
     }
     return ({
@@ -797,7 +797,7 @@
   const LEG = [
     ['se', 'Subestação', '21_Subestacao (área) · aqui um quadrado com SE'],
     ['rg', 'Regulador de tensão', '04_Regulador · star_diamond'],
-    ['is:RL:F', 'Religador fechado (NF)', '02_Equipamento_Isolacao · quadrado azul-claro, maior, "RL"'],
+    ['is:RL:F', 'Religador fechado (NF)', '02_Equipamento_Isolacao · quadrado azul-escuro, maior, "RL"'],
     ['is:RL:A', 'Religador aberto (NA)', 'roxo = aberta'],
     ['bc', 'Banco de capacitor', '06_Equipamento_Regulacao · asterisco ciano'],
     ['cv', 'Conversor / inversor (SIGFI)', '06_Equipamento_Regulacao · asterisco magenta'],
