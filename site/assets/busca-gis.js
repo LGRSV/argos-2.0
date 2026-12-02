@@ -107,9 +107,9 @@
   // Pedido do usuário: "usar a simbologia oficial do setor elétrico (ex.: triângulo pra trafo)". Forma, cor e tamanho (mm)
   // de cada .qml; contorno oficial (#232323 fino) e, por fora, um halo escuro para ler no satélite. Onde o QGIS não separa
   // subtipos, a forma oficial fica e um detalhe discreto diferencia (documentado na legenda):
-  //   01_Transformador      equilateral_triangle 5 mm  vermelho #ff0901 Energisa · azul #0501ff particular
-  //   02_Equip._Isolação    quarter_square 5 mm com deslocamento 1,25 mm = quadrado de 2,5 mm no ponto; vermelho #ff0101
-  //                         fechada (NF) · verde #1aff01 aberta (NA). Adaptação: religador maior (×1,5), chave fusível
+  //   01_Transformador      equilateral_triangle 5 mm  verde #16a34a Energisa (o oficial é vermelho #ff0901) · azul #0501ff particular
+  //   02_Equip._Isolação    quarter_square 5 mm com deslocamento 1,25 mm = quadrado de 2,5 mm no ponto; azul-claro #7fe7ff
+  //                         fechada (NF) · roxo #e040fb aberta (NA) (pedido do João, 02/12/2026; o oficial é vermelho/verde). Adaptação: religador maior (×1,5), chave fusível
   //                         religadora ×1,25; letra RL/FR/FU/CF/CT/IS dentro de perto; NA também vazado (miolo escuro)
   //   04_Regulador          star_diamond 5 mm laranja #ff9e17
   //   06_Equip._Regulação   asterisk_fill 5 mm: banco de capacitor (MV) ciano #11caed · inversor/conversor (LV) #cb02c6 ·
@@ -123,8 +123,8 @@
   function simbInfo(sk) {
     if (sk.startsWith('is:')) {
       const [, sub, est] = sk.split(':');
-      return { f: 'quad', mm: 2.5 * (sub === 'RL' ? 1.5 : sub === 'FR' ? 1.25 : 1.1), cor: est === 'A' ? '#1aff01' : '#ff0101', borda: est === 'A' ? '#0b6b00' : '#7a0000',
-        txt: LETRA[sub] || '', vazado: est === 'A' };
+      return { f: 'quad', mm: 2.5 * (sub === 'RL' ? 1.5 : sub === 'FR' ? 1.25 : 1.1), cor: est === 'A' ? '#e040fb' : '#7fe7ff', borda: est === 'A' ? '#6a0080' : '#006b80',
+        txt: LETRA[sub] || '', vazado: false };   // (pedido do João, 02/12/2026: aberta roxa, fechada azul-clarinho)
     }
     return ({
       'tr:E': { f: 'tri', mm: 5, cor: '#16a34a' }, 'tr:P': { f: 'tri', mm: 5, cor: '#0501ff' },
@@ -797,13 +797,13 @@
   const LEG = [
     ['se', 'Subestação', '21_Subestacao (área) · aqui um quadrado com SE'],
     ['rg', 'Regulador de tensão', '04_Regulador · star_diamond'],
-    ['is:RL:F', 'Religador fechado (NF)', '02_Equipamento_Isolacao · quadrado vermelho, maior, "RL"'],
-    ['is:RL:A', 'Religador aberto (NA)', 'verde e vazado = aberta'],
+    ['is:RL:F', 'Religador fechado (NF)', '02_Equipamento_Isolacao · quadrado azul-claro, maior, "RL"'],
+    ['is:RL:A', 'Religador aberto (NA)', 'roxo = aberta'],
     ['bc', 'Banco de capacitor', '06_Equipamento_Regulacao · asterisco ciano'],
     ['cv', 'Conversor / inversor (SIGFI)', '06_Equipamento_Regulacao · asterisco magenta'],
-    ['is:FR:F', 'Chave fusível religadora (trip saver)', 'quadrado vermelho "FR"'],
-    ['is:FU:F', 'Chave fusível', '"FU" · faca "CF" · tripolar "CT" · interruptora "IS"'],
-    ['is:FU:A', 'Chave aberta (NA)', 'verde e vazado'],
+    ['is:FR:F', 'Chave fusível religadora (trip saver)', 'quadrado azul-claro "FR"'],
+    ['is:FU:F', 'Chave fechada (NF)', 'quadrado azul-claro: fusível "FU" · faca "CF" · tripolar "CT" · interruptora "IS"'],
+    ['is:FU:A', 'Chave aberta (NA)', 'quadrado roxo'],
     ['tr:E', 'Transformador Energisa', '01_Transformador · triângulo verde'],
     ['tr:P', 'Transformador particular', 'triângulo azul'],
     ['pr:PR', 'Para-raios', '05_Equipamento_Protecao · seta para baixo'],
