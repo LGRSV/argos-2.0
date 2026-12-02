@@ -125,8 +125,9 @@
     // (30/11, pedido do usuário) o T3 só a partir do zoom 9, aparecendo aos poucos: no tile "mt" (T1+T2+T3 juntos) isso já
     // vem pré-renderizado (gera_tiles.py, OP_MT), então com as três classes ligadas a página usa UMA camada de imagens em
     // todos os zooms; nas camadas separadas (uma classe desligada ou camada temática) a opacidade do t3 faz o mesmo em sinc
-    if (c === 'mt') return juntas();
-    if ((c === 't1' || c === 't2' || c === 't3') && juntas()) return false;
+    // (02/12, pedido do João) T1 e T2 só vetoriais (as linhas de mapa-sat-to.js, cor fixa, como as fronteiras): a imagem
+    // por baixo da linha não batia em todo zoom e parecia "bugada". Sobra a imagem do T3 (pesado demais em linha de longe)
+    if (c === 'mt' || c === 't1' || c === 't2') return false;
     if (c === 't3' && z < Z_T3_DE) return false;
     if (!ligadas[c]) return false;
     if (k.cls && !cls[k.cls]) return false;
