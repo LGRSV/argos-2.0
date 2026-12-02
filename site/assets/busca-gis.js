@@ -22,7 +22,7 @@
 
   // cor de cada tipo (lista da busca, marca do ponto, cartão): a da simbologia oficial (QGIS SIMBOLOS/*.qml); ponto de
   // entrega (preto no QGIS) e UC ficam verdes, para ler no tema escuro
-  const COR = { 'Poste': '#e7eaeb', 'Transformador': '#ff0901', 'Religador': '#ff0101', 'Religador (NA)': '#1aff01',
+  const COR = { 'Poste': '#e7eaeb', 'Transformador': '#16a34a', 'Religador': '#ff0101', 'Religador (NA)': '#1aff01',
     'Chave fusível': '#ff0101', 'Chave fusível (NA)': '#1aff01', 'Chave fusível religadora': '#ff0101', 'Chave fusível religadora (NA)': '#1aff01',
     'Chave faca': '#ff0101', 'Chave faca (NA)': '#1aff01', 'Chave tripolar': '#ff0101', 'Chave tripolar (NA)': '#1aff01', 'Chave interruptora sob carga': '#ff0101',
     'Regulador de tensão': '#ff9e17', 'Banco de capacitor': '#11caed', 'Conversor / regulação': '#cb02c6', 'Reator': '#fc47ff',
@@ -127,7 +127,7 @@
         txt: LETRA[sub] || '', vazado: est === 'A' };
     }
     return ({
-      'tr:E': { f: 'tri', mm: 5, cor: '#ff0901' }, 'tr:P': { f: 'tri', mm: 5, cor: '#0501ff' },
+      'tr:E': { f: 'tri', mm: 5, cor: '#16a34a' }, 'tr:P': { f: 'tri', mm: 5, cor: '#0501ff' },
       rg: { f: 'estrela4', mm: 5, cor: '#ff9e17' },
       bc: { f: 'aster', mm: 5, cor: '#11caed' }, cv: { f: 'aster', mm: 5, cor: '#cb02c6' }, re: { f: 'aster', mm: 5, cor: '#fc47ff' },
       'pr:PR': { f: 'seta', mm: 3, cor: '#b64900' }, 'pr:IF': { f: 'seta', mm: 3, cor: '#b64900', ponto: '#ffe14d' },
@@ -804,7 +804,7 @@
     ['is:FR:F', 'Chave fusível religadora (trip saver)', 'quadrado vermelho "FR"'],
     ['is:FU:F', 'Chave fusível', '"FU" · faca "CF" · tripolar "CT" · interruptora "IS"'],
     ['is:FU:A', 'Chave aberta (NA)', 'verde e vazado'],
-    ['tr:E', 'Transformador Energisa', '01_Transformador · triângulo vermelho'],
+    ['tr:E', 'Transformador Energisa', '01_Transformador · triângulo verde'],
     ['tr:P', 'Transformador particular', 'triângulo azul'],
     ['pr:PR', 'Para-raios', '05_Equipamento_Protecao · seta para baixo'],
     ['pr:IF', 'Indicador de falta', 'a mesma seta com ponto amarelo'],
