@@ -1,7 +1,7 @@
 // Limpeza de faixa (roda depois de alimentador.js e extras.js, com window.D e window.LIMPEZA).
 // Duas vistas no mapa:
 //   Por ano  — cada ano de limpeza executada com uma cor; liga/desliga por ano; a rede sem limpeza fica cinza-claro.
-//   Situação — pela regra T1 a cada 3 anos, T2 a cada 4, T3 a cada 5 (em dia / vence em 12 meses / vencida).
+//   Situação — pelo prazo de cada classe das Configurações (em meses; padrão T1 3, T2 48, T3 60: em dia / vence em breve / vencida).
 // No painel: uma linha por ano (a cor liga/desliga no mapa; a linha abre as OS do ano embaixo dela); tocar numa OS mostra e enquadra no mapa onde ela foi (com ‹ › no mapa para a próxima).
 // OS não executadas em dois grupos, cada um com liga/desliga e traço próprio no mapa: Criadas (CRIADA, tracejado) e
 // Pendentes (A REPROGRAMAR / REPROGRAMADA, pontilhado).
@@ -50,7 +50,11 @@
   const NF1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });   // criado uma vez: roda milhares de vezes
   const km = m => NF1.format(m / 1000) + ' km';
   const br = d => d ? d.split('-').reverse().join('/') : '—';
-  const REGRA = LP.regra_anos;
+  // (02/12, pedido do dono) o prazo de vencimento vem das Configurações do satélite (assets/config-faixa.js, localStorage
+  // 'argos-prazo-meses'), em MESES: padrão T1 3, T2 48, T3 60 (antes: o regra_anos do limpeza.js do gerador, T1 3 anos,
+  // T2 4, T3 5). "Vence" = falta até 12 meses, ou 1/3 do prazo se ele for curto. Mudar lá vale aqui ao recarregar
+  const REGRA = (() => { const P = { T1: 3, T2: 48, T3: 60 }; try { const o = JSON.parse(localStorage.getItem('argos-prazo-meses') || 'null'); if (o) for (const c in P) if (+o[c] >= 1 && +o[c] <= 240) P[c] = Math.round(+o[c]); } catch (e) { /* sem armazenamento: o padrão */ } return P; })();
+  const prazoTxt = c => { const n = REGRA[c] || 60; return n % 12 === 0 ? `${n / 12} ano${n === 12 ? '' : 's'}` : `${n} ${n === 1 ? 'mês' : 'meses'}`; };
   // executadas só das equipes da regra (prefixo do número da OS); pendentes aparecem de qualquer equipe
   const EQ = (LP.equipes || []).length ? ' pelas equipes ' + (LP.equipes.every(e => e.startsWith('ETO-RD-'))
     ? 'ETO-RD-' + LP.equipes.map(e => e.slice(7)).join('/') : LP.equipes.join(', ')) : '';
@@ -58,10 +62,11 @@
   // data + n anos: são poucas datas (uma por OS) para dezenas de milhares de vãos, então cada conta é feita uma vez (a
   // data devolvida é dividida por quem pede: ninguém a altera)
   const SOMA = new Map();
+  // data + n MESES (o dia que não existe no mês de chegada vira o último dia dele)
   const somaAnos = (d, n) => {
     const ch = n + '|' + d;
     let x = SOMA.get(ch);
-    if (!x) { x = new Date(d + 'T00:00:00'); x.setFullYear(x.getFullYear() + n); SOMA.set(ch, x); }
+    if (!x) { x = new Date(d + 'T00:00:00'); const dia = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(dia, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); SOMA.set(ch, x); }
     return x;
   };
   const iso = x => x.toISOString().slice(0, 10);
@@ -90,7 +95,7 @@
   // sem OS de faixa = situação desconhecida, tratada como pendente (regra aprovada): cor própria, nunca o cinza neutro
   const SEMCOR = '#d946ef';
   const FUNDOCOR = '#cbd5e1';     // vista Por ano: vão sem OS fica neutro no mapa (a cor é do ano da limpeza); na vista Vencimento ele é pendência (SEMCOR)
-  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em até 12 meses', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro (pendente)', SEMCOR] };
+  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro (pendente)', SEMCOR] };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];      // ordem de gravidade
   const CURTO = { dia: 'em dia', vence: 'vence', vencida: 'vencida', sem: 'sem registro' };
   // a base de OS de faixa quase não tem registro antes de 2022 (31 OS no estado de 2016 a 2021): o "sem registro" vem daí
@@ -98,7 +103,7 @@
   const kmm = m => m < 1000 ? Math.round(m) + ' m' : km(m);   // pedaço pequeno do trecho em metros (não vira "0,0 km")
   const pct = (m, t) => t ? Math.round(100 * m / t).toLocaleString('pt-BR') + '%' : '—';
   const km1 = m => NF1.format(m / 1000);   // sem a unidade: "0,2 de 35,7 km"
-  const DAQUI_A_1_ANO = new Date(HOJE); DAQUI_A_1_ANO.setFullYear(DAQUI_A_1_ANO.getFullYear() + 1);
+  const JANELA = c => { const j = Math.min(12, Math.max(1, Math.round((REGRA[c] || 60) / 3))), x = new Date(HOJE); x.setMonth(x.getMonth() + j); return x; };
   const SITU = new Map();                               // situação por data e classe (a mesma conta para milhares de vãos)
   function situacao(data, classe) {
     if (!data) return 'sem';
@@ -106,7 +111,7 @@
     let s = SITU.get(ch);
     if (!s) {
       const v = somaAnos(data, REGRA[classe]);
-      s = v < HOJE ? 'vencida' : v < DAQUI_A_1_ANO ? 'vence' : 'dia';
+      s = v < HOJE ? 'vencida' : v < JANELA(classe) ? 'vence' : 'dia';
       SITU.set(ch, s);
     }
     return s;
@@ -428,7 +433,7 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
       const txt = o.data ? `${rot} ${br(o.data)}` : g === 'cri' ? `Criada em ${br(o.criada)}` : `Pendente (${esc(o.sit.toLowerCase())})`;
       return `<div class="lb-l${g ? ' ' + g : ''}" style="--c:${o.data ? corAno(anoDe(o)) : CINZA}"><b>${txt}</b> · <a href="#" data-k="${k}">OS ${esc(o.os)}</a></div>`;
     };
-    const html = `<div class="limp-pop"><div class="t">Trecho ${esc(nome)} <small>${classe} · a cada ${REGRA[classe]} anos</small></div>` +
+    const html = `<div class="limp-pop"><div class="t">Trecho ${esc(nome)} <small>${classe} · a cada ${prazoTxt(classe)}</small></div>` +
       (exec.length ? linha(exec[0], 'Limpo em') + exec.slice(1).map(k => linha(k, 'Antes:')).join('') +
         `<div class="sit" style="--c:${SIT[sit][1]}">${SIT[sit][0]} · próxima até ${br(iso(somaAnos(ult, REGRA[classe])))}</div>`
         : '<div class="nada">Sem registro de limpeza aqui: situação desconhecida, tratar como pendente</div>') +
@@ -863,7 +868,7 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
     const sub = `${exec} OS executada${exec === 1 ? '' : 's'}${KM_LIMPO ? ` · ${km(KM_LIMPO)} estimados de ${km(KM_REDE)}` : ''}` +
       GRUPOS_NEXE.map(([, x]) => ' · ' + plural(x.ks.length, x.um)).join('');
     // "vencida 22,0 km (1%) · sem registro …", só as situações com extensão
-    const ROT = { vencida: 'vencida', sem: 'sem registro', vence: 'vence em até 12 meses', dia: 'em dia' };
+    const ROT = { vencida: 'vencida', sem: 'sem registro', vence: 'vence em breve', dia: 'em dia' };
     const parte = (ks, antes) => { const t = ks.filter(k => TOT_SIT[k]).map(k => `${ROT[k]} ${km(TOT_SIT[k])} (${pct(TOT_SIT[k], KM_REDE)})`).join(' · '); return t ? antes + t : ''; };
     // pendência do alimentador nas duas vistas: vencida e sem registro (desconhecida = pendente), com o % da rede
     const pend = `<div class="limp-bar" role="img" aria-label="Situação da rede">${['dia', 'vence', 'vencida', 'sem'].map(k => TOT_SIT[k] ? `<span style="width:${100 * TOT_SIT[k] / KM_REDE}%;background:${SIT[k][1]}" title="${SIT[k][0]}: ${km(TOT_SIT[k])}"></span>` : '').join('')}</div>
@@ -911,14 +916,14 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
 
   // ---------- detalhe do trecho ----------
   function secTrecho(nome) {
-    const r = resumo(nome), anos = REGRA[r.classe];
+    const r = resumo(nome), anos = prazoTxt(r.classe);
     const s = sitTrecho(r);
     const ks4 = ['dia', 'vence', 'vencida', 'sem'];
     // próxima: o vencimento mais cedo entre os vãos com OS; vão sem registro conta como já vencido
     const prox = (r.m.sem ? `<b>já</b>: ${kmm(r.m.sem)} sem registro (tratar como vencido)` : '') +
       (r.ven ? `${r.m.sem ? ' · nos vãos com OS, ' : ''}${r.ven < HOJE ? 'vencida desde ' : ''}${br(iso(r.ven))} <small>(o vencimento mais cedo entre os vãos)</small>` : '');
     const ks = r.ks.slice().sort((a, b) => (LP.os[b].data || LP.os[b].criada || '').localeCompare(LP.os[a].data || LP.os[a].criada || ''));
-    return `<section class="limp-sec" aria-live="off"><h3>Limpeza de faixa · ${esc(r.classe)} a cada ${anos} anos</h3>
+    return `<section class="limp-sec" aria-live="off"><h3>Limpeza de faixa · ${esc(r.classe)} a cada ${anos}</h3>
       <div class="limp-bar">${ks4.map(k => r.m[k] ? `<span style="width:${100 * r.m[k] / (r.ext || 1)}%;background:${SIT[k][1]}" title="${SIT[k][0]}: ${km(r.m[k])}"></span>` : '').join('')}</div>
       <dl><dt>Situação</dt><dd><b>${SIT[s][0]}</b> · ${PIOR.filter(k => r.m[k]).map(k => `${CURTO[k]} ${kmm(r.m[k])} (${pct(r.m[k], r.ext)})`).join(' · ')} <small>· vale a pior com mais de 10% ou 300 m do trecho</small></dd>
       <dt>Última</dt><dd>${r.ult ? `${br(r.ult)} · com OS ${km1(r.limpo)} de ${km(r.ext)} <small>(km estimados)</small>` : 'nenhuma OS executada encontrada neste trecho'}</dd>

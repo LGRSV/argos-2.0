@@ -10,7 +10,7 @@
 //   Modos (os botões do painel, ligados às camadas do mapa principal: a legenda é a dele, sem duplicar):
 //     rede  — T1 azul, T2 verde, T3 amarelo (as cores de COR do satélite);
 //     faixa — cada vão na cor do ano da última limpeza (COR_ANO / corAno), o vão sem OS neutro; na vista Vencimento da
-//             legenda, a cor da situação (em dia / vence em 12 meses / vencida / sem registro), a regra de limpeza.js;
+//             legenda, a cor da situação (em dia / vence em breve / vencida / sem registro), a regra de limpeza.js;
 //     nae   — cada trecho na cor da NAE dele (a rampa e as faixas da camada NAE do satélite).
 // - Rótulos por trecho (nome · data da última limpeza · km limpos de km total, como as etiquetas do modo faixa do mapa do
 //   alimentador; no modo NAE, a NAE): T1 e T2 sempre; T3 só com limpeza (Faixa) ou NAE (NAE), de perto (Z_T3), ou o
@@ -57,7 +57,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // situação da faixa: as cores e os nomes de limpeza.js e da camada Faixa do satélite
-  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em até 12 meses', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
+  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
   const CURTO = { dia: 'em dia', vence: 'vence', vencida: 'vencida', sem: 'sem registro' };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];
   const FUNDOCOR = '#cbd5e1';
