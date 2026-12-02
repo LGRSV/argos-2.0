@@ -357,7 +357,8 @@
         cor = corNae(r.nae) || FUNDOCOR;
         corpo = `${r.nae ? NF0.format(r.nae) + ' NAE' : 'sem NAE'}<small>${kmm(r.ext)}</small>`;
       } else {
-        cor = modo === 'faixa' ? (r.ult ? (vistaSit() ? SIT[r.sit][1] : corAno(+r.ult.slice(0, 4))) : FUNDOCOR) : corCls(c);
+        // (vista Vencimento: a situação do trecho, também o sem limpeza, que é pendência; Por ano: o ano da última, ou neutro)
+        cor = modo === 'faixa' ? (vistaSit() ? SIT[r.sit][1] : r.ult ? corAno(+r.ult.slice(0, 4)) : FUNDOCOR) : corCls(c);
         corpo = r.ult ? `${br(r.ult)}<small>${deKm(r.limpo, r.ext)}</small>` : `sem limpeza<small>${kmm(r.ext)}</small>`;
       }
       return `<div class="st-alr${c === 'T3' ? ' t3' : ''}${i === sel ? ' sel' : ''}" style="--c:${cor};--t:${texto(cor)}" title="${esc(r.nome)}: ${esc(SIT[r.sit][0].toLowerCase())}"><em>${esc(r.nome)}</em>${corpo}</div>`;

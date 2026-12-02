@@ -447,7 +447,10 @@
   }
 
   pedeDados.de = {};
-  function aoChegar(tipo) { if (tipo === 'nae') naeFx = null; if (estado === 'on') poeAviso(legenda()); pontos.pede(); if (cartaoCod) enchCartao(); }
+  function aoChegar(tipo) {
+    if (tipo === 'nae') { naeFx = null; if (alInt && ALM) ALM.restiliza(); }   // (a rampa da NAE mudou: o alimentador aberto no modo NAE também)
+    if (estado === 'on') poeAviso(legenda()); pontos.pede(); if (cartaoCod) enchCartao();
+  }
   // liga ou desliga uma camada (a fileira, ou os testes): a visão do mapa dos municípios vai junto (ligar: a dela; desligar a
   // da visão aberta: a da última ligada que ficou, ou a NAE)
   const visId = () => { const v = vis(); return v ? v.id : 'nae'; };
