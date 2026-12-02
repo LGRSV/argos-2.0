@@ -276,6 +276,23 @@ function vigiaCheia(d) {                               // o mapa entrou ou saiu 
   sinc();
 }
 
+// Atalhos do mapa (Ctrl+M / ⌘M escolhe os trechos da faixa, Ctrl+S liga e desliga o satélite) com o foco na casca (fora do quadro):
+// encaminhados ao mapa e sem a função do navegador (Salvar página; no Edge o Ctrl+M é dele). Quando o quadro é da mesma origem a
+// chamada é direta; senão, postMessage. O mapa deduplica o evento (já escutava a casca): vale uma vez só.
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || ativo !== 'mapa' || frame.dataset.page !== 'mapa') return;
+  const k = (e.key || '').toLowerCase(), c = e.code;
+  const t = k === 'm' || c === 'KeyM' ? 'm' : k === 's' || c === 'KeyS' ? 's' : '';
+  if (!t) return;
+  e.preventDefault();
+  let ok = false;
+  try {
+    const A = frame.contentWindow && frame.contentWindow.ARGOS_SATMAP;
+    if (A && A.atalho) { A.atalho(e); ok = true; }
+  } catch (er) { /* quadro de outra origem */ }
+  if (!ok) { try { frame.contentWindow.postMessage({ argos: 'atalho', tecla: t, ctrl: e.ctrlKey, meta: e.metaKey, repeat: e.repeat }, '*'); } catch (er) { /* sem quadro */ } }
+}, true);
+
 // Night shift na casca: Shift+K fora dos campos de texto troca claro/escuro (mesma escolha "tema" do menu ☰ das páginas).
 // Com o foco dentro do módulo, quem troca é o menu.js do módulo e o observador acima traz o tema para a casca.
 document.addEventListener('keydown', e => {

@@ -124,6 +124,7 @@
     '.alm-chip button+button{padding:0 8px 0 2px;font:400 15px/30px var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}.alm-chip button+button:hover{color:#fff}' +
     '.alm-fx{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:6px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255 / .22);cursor:pointer;font:600 12.5px/1 var(--f-body,sans-serif);color:#f3f4f4}' +
     '.alm-fx:hover{background:rgb(255 255 255 / .08)}.alm-fx[aria-pressed=true]{background:var(--accent,#f08a5d);border-color:transparent;color:var(--on-accent,#14181b)}.alm-fx:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.alm-fx:not([aria-pressed=true]){min-height:40px;font-size:13px;font-weight:700;border:1.5px solid var(--accent,#f08a5d);background:rgb(240 138 93 / .16)}' +
     '.alm-fx kbd{font:600 11px var(--f-mono,monospace);opacity:.75}' +
     '.alm-mais{border-radius:8px;border:1px dashed rgb(255 255 255 / .35);font-family:var(--f-body,sans-serif)}.alm-mais:hover{background:rgb(255 255 255 / .08)}' +
     '.alm-chip button:focus-visible,.alm-mais:focus-visible,.alm-add button:focus-visible,.alm-add input:focus-visible,.alm-rcb button:focus-visible,.alm-lk:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -1201,6 +1202,23 @@
       resumo, repinta: () => { if (A) pintaTopo(); },
       // (02/12) o alimentador da aba escolhida (com os dados da página dele), para o modo Ctrl+M de faixa-no-mapa.js
       atual: () => (A ? { cod: A.cod, D: A.D } : null),
+      // (02/12) reclassificar a seleção do modo Ctrl+M (faixa-no-mapa.js): os mesmos vãos, a mesma chave (ARGOS_RECLASS) e o
+      // mesmo formato de exportação do detalhe do trecho. js: índices dos vãos (D.vaos) do alimentador aberto
+      // reclassVaos → {ok, n, km, msg}; kmClasses → {T1, T2, T3: metros, n}; rcStatus → {n itens, vaos, cod}; rcExporta; rcDesfaz
+      reclassVaos: (js, classe, info) => {
+        if (!A || !RC() || !js || !js.length) return { ok: false, n: 0, km: 0, msg: 'Nada para reclassificar.' };
+        const muda = js.filter(j => A.VC[j] !== classe), km = kmJs(A, muda);
+        const ok = reclassifica(A, js, classe, info || {});
+        return { ok, n: muda.length, km, msg: aviso };
+      },
+      kmClasses: js => {
+        const r = { T1: 0, T2: 0, T3: 0, n: 0 };
+        if (A) for (const j of js || []) { r[A.VC[j]] += A.V[j][8]; r.n++; }
+        return r;
+      },
+      rcStatus: () => { const l = A && RC() ? RC().doAl(A.cod) : []; return { n: l.length, vaos: A ? A.nRc : 0, cod: A ? A.cod : null }; },
+      rcExporta: () => (RC() ? RC().baixa() : null),
+      rcDesfaz: () => { const l = A && RC() ? RC().doAl(A.cod) : []; if (!l.length) return false; RC().tira(l[l.length - 1].id); return true; },
       // (testes) um ponto da janela no meio de um vão de outro trecho, fora do painel e dos cartões
       ponto: (outro) => {
         if (!A) return null;

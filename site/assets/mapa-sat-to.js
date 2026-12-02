@@ -3530,7 +3530,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202e'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202g'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -3559,7 +3559,7 @@
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
   // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
   let FXM = null, fxmP = null;
-  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261202a'))
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261202c'))
     .then(() => {
       if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
       FXM = window.ARGOS_FAIXAMAPA.cria({
@@ -3568,6 +3568,14 @@
         modo: () => modoDasCams(), pedeModo: m => alModo(m),
         repinta: () => { if (ALM) ALM.repinta(); },
         abreAl: cod => abreAl(cod),
+        // reclassificar a seleção (alimentador-no-mapa.js: a mesma chave e o mesmo formato do detalhe do trecho)
+        rc: {
+          reclassifica: (js, c, info) => (ALM ? ALM.reclassVaos(js, c, info) : { ok: false, n: 0, km: 0, msg: 'O alimentador não está aberto.' }),
+          classes: js => (ALM ? ALM.kmClasses(js) : null),
+          status: () => (ALM ? ALM.rcStatus() : { n: 0, vaos: 0, cod: null }),
+          exporta: () => (ALM ? ALM.rcExporta() : null),
+          desfaz: () => (ALM ? ALM.rcDesfaz() : false),
+        },
         aviso: t => { avisoSob(t); setTimeout(() => avisoSob(null), 3200); },
       });
       return FXM;
@@ -3687,6 +3695,8 @@
     });
     return true;
   }
+  let tAvFx = 0;
+  function avisoFx(txt) { avisoSob(txt); clearTimeout(tAvFx); tAvFx = setTimeout(() => { if (!alInt) avisoSob(null); }, 3200); }
   function avisoSob(txt) {
     let a = caixa.querySelector('.st-abrindo');
     if (!txt) { if (a) a.hidden = true; return; }
@@ -4743,25 +4753,34 @@
       if (SOL && SOL.esc && SOL.esc()) { e.preventDefault(); e.stopPropagation(); return; }
       if (alInt && ALM && ALM.esc && ALM.esc()) { e.preventDefault(); e.stopPropagation(); return; }
     }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
+    // (02/12) o mesmo evento chega por mais de um caminho (o do quadro, o da casca central/ e o postMessage): vale uma vez só
+    const ctrlS = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS');
+    const ctrlM = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M');
+    // "M" sozinho (fora de campo de texto e de caixa aberta): o mesmo que Ctrl+M, para o navegador (o Edge) que guarda o Ctrl+M
+    const ed = e.target, soM = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === 'm' || e.key === 'M') && !e.isComposing
+      && !(ed && (ed.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ed.tagName))) && !document.querySelector('dialog[open]');
+    if ((ctrlS || ctrlM || soM) && e.__satTratado) return;
+    if (ctrlS) {
       if (!visivel()) return;
+      e.__satTratado = true;
       e.preventDefault();                                  // sem o "Salvar página" do navegador
       if (e.repeat) return;
       alterna();
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
-      // (02/12, pedido do dono: "Ctrl+M pra selecionar os trechos parou de funcionar") Ctrl+M (⌘M): a seleção de faixa da
+    } else if (ctrlM || soM) {
+      // (02/12, pedido do dono: "Ctrl+M pra selecionar os trechos parou de funcionar") Ctrl+M (⌘M) ou M: a seleção de faixa da
       // página antiga (faixa-no-mapa.js, modo-faixa-rascunho.js) no alimentador aberto: clicar nos trechos, de um ativo a
-      // outro, Leve e Pesada, croqui, faixas salvas. De novo desliga; Esc sai. Com um alimentador escolhido (o cartão, ou o
-      // mouse em cima da linha), abre ele e liga. Rede/Faixa/NAE ficam nos botões do painel
-      if (!visivel() || estado !== 'on') return;
-      e.preventDefault();
+      // outro, Leve e Pesada, reclassificar, croqui, faixas salvas. De novo desliga; Esc sai. Com um alimentador escolhido (o
+      // cartão, ou o mouse em cima da linha), abre ele e liga. Rede/Faixa/NAE ficam nos botões do painel
+      if (!visivel()) return;
+      e.__satTratado = true;
+      e.preventDefault(); e.stopPropagation();
       if (e.repeat) return;
+      if (estado !== 'on') { avisoFx('O mapa de satélite ainda não abriu. Espere abrir e abra um alimentador: clique numa linha.'); return; }
       if (FXM && FXM.ativo()) { FXM.sai(); return; }
       if (alInt) { ligaFaixa(); return; }
       const cod = (cartaoAl && !cartaoAl.hidden && cartaoCod) || sobre;
       if (cod) { abreAl(cod); ligaFaixa(); return; }
-      avisoSob(`Clique num alimentador e use ${MAC ? '⌘M' : 'Ctrl+M'} para escolher os trechos da faixa`);
-      setTimeout(() => { if (!alInt) avisoSob(null); }, 2600);
+      avisoFx('Abra um alimentador primeiro: clique numa linha.');
     } else if (e.key === 'Escape' && alInt && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))
       && !(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('alm-q') && document.activeElement.value)) {
       e.preventDefault(); e.stopPropagation(); voltar();    // o alimentador aberto: solta o trecho escolhido e, de novo, fecha
@@ -4792,7 +4811,7 @@
   // (02/12) cls() também diz a BT (o botão BT: os ativos só de BT somem com ela, busca-gis.js); linhasT12(): a promessa das
   // linhas T1/T2 do estado.txt já lidas aqui ([{cod, T1, T2}]: a classe dos ativos do site sem servidor, busca-gis.js);
   // configuracoes(bool) abre/fecha o painel; alAdiciona(cod) / alTira(cod): mais alimentadores no aberto
-  window.ARGOS_SATMAP = { abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On, BT: btOn }),
+  window.ARGOS_SATMAP = { atalho: e => { tecla(e); return !!e.__satTratado; }, abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On, BT: btOn }),
     linhasT12: () => carregaLinhas(), configuracoes: sim => configuracoes(sim), sol: () => SOL,
     alFaixa: on => (on === false ? (FXM ? FXM.sai() : false) : ligaFaixa()), alFaixaTeste: () => (FXM ? FXM.teste() : null), alFaixaObj: () => FXM,
     alAdiciona: cod => !!(alInt && ALM && ALM.adiciona(cod)), alTira: cod => !!(alInt && ALM && ALM.tira(cod)), alLista: () => (alInt && ALM ? ALM.lista() : []),
@@ -4850,6 +4869,14 @@
     };
     setTimeout(tenta, 300);
   }
+  // (02/12) a casca central/ avisa por postMessage quando não alcança o quadro direto (outra origem)
+  addEventListener('message', m => {
+    const d = m.data;
+    if (!d || d.argos !== 'atalho' || window.parent === window || m.source !== window.parent) return;
+    const k = String(d.tecla || '').toLowerCase();
+    if (k !== 'm' && k !== 's') return;
+    tecla({ key: k, code: 'Key' + k.toUpperCase(), ctrlKey: !!d.ctrl, metaKey: !!d.meta, altKey: false, shiftKey: false, repeat: !!d.repeat, target: null, preventDefault() {}, stopPropagation() {} });
+  });
   // tela nova (central/): o mapa fica num quadro; com o foco na casca (dock, topo), o atalho chega lá
   try {
     const P = window.parent, fr = window.frameElement;

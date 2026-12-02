@@ -22,7 +22,7 @@
   'use strict';
   if (window.ARGOS_FAIXAMAPA) return;
   const eu = document.currentScript;
-  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261202a';
+  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261202c';
   const script = src => new Promise((ok, erro) => {
     const s = document.createElement('script');
     s.src = src; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); erro(new Error(src)); };
@@ -69,6 +69,7 @@
         saiu: () => saiu(),
         carregaCroqui: () => carregaCroqui(),
         abreOutro: (cod, id) => abreOutro(cod, id),
+        rc: ctx.rc || null,
       };
       try { await script(AST + 'modo-faixa-rascunho.js?v=' + VER); } catch (e) { /* abaixo */ }
       delete window.__faixaEnv;

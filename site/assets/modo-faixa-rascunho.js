@@ -666,6 +666,16 @@
 .fx-t[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .fx-barra{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--hover)}.fx-barra span{display:block;height:100%}
 .fx-dica-p{margin:0;font-size:11.5px;color:var(--muted);min-height:1.3em}
+.fx-rc{display:grid;gap:6px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px}
+.fx-rc[hidden]{display:none}
+.fx-rc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fx-rc-h b{font-size:13px}.fx-rc-h small{color:var(--muted);font-size:11px;text-align:right}
+.fx-rc-b{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fx-rc-b button{min-height:36px;border:1.5px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 12%,transparent);font:700 13px var(--f-mono)}
+.fx-rc-b button:hover:not(:disabled){background:color-mix(in srgb,var(--c) 28%,transparent)}.fx-rc-b button:disabled{opacity:.45;cursor:default}
+.fx-rc-msg{margin:0;font-size:11.5px;color:var(--muted)}
+.fx-rc-loc{margin:0;font-size:11.5px;line-height:1.5}.fx-rc-loc[hidden]{display:none}
+.fx-rc-loc button{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;font-weight:700;cursor:pointer}
+.fx-manut .fx-rc{display:none!important}
 .fx-croqui{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent)!important;font-weight:700!important}
 .fx-croqui:disabled{opacity:.6;cursor:default}
 .fx-croqui svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -778,6 +788,11 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
 <div class="fx-barra" id="fx-barra" aria-hidden="true"></div>
 <p class="fx-dica-p" id="fx-dica-p"></p>
 <div class="fx-mn" id="fx-mn" aria-label="Relatório de manutenção"></div>
+${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclassificar a seleção">
+  <div class="fx-rc-h"><b>Reclassificar seleção</b><small id="fx-rc-km"></small></div>
+  <div class="fx-rc-b"><button type="button" data-rc="T1" style="--c:#3b82f6" title="Os trechos e pedaços escolhidos passam a T1">T1</button><button type="button" data-rc="T2" style="--c:#22c55e" title="Os trechos e pedaços escolhidos passam a T2">T2</button><button type="button" data-rc="T3" style="--c:#facc15" title="Os trechos e pedaços escolhidos passam a T3">T3</button></div>
+  <p class="fx-rc-msg" id="fx-rc-msg" role="status"></p>
+  <p class="fx-rc-loc" id="fx-rc-loc" hidden></p></div>` : ''}
 <button type="button" class="fx-croqui" id="fx-croqui">${SVG.baixa}Baixar croqui</button>
 <button type="button" class="fx-rel" id="fx-rel" title="Manutenções executadas e ocorrências no que foi escolhido, num período (Excel e PDF)">${SVG.rel}Relatório de manutenção</button>`;
   // sem teclado (celular) não há Ctrl+M: um botão pequeno, embaixo do olho, só em tela de toque
@@ -823,6 +838,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     pill.querySelector('#fx-parte2').setAttribute('aria-pressed', String(pa));
     $('fx-parte').setAttribute('aria-pressed', String(pa));
     if (!n && !doAt && !pa) return;
+    rcUi();
     $('fx-info').innerHTML = n ? `<b>${manut ? 'Manutenção · ' : ''}${n} trecho${n > 1 ? 's' : ''}</b>${nP ? ` (${nP === n ? (n > 1 ? 'em parte' : 'parte') : nP + ' em parte'})` : ''} · ${km(tot)} km` + (manut ? '' : `<br>falta marcar ${km(t.falta)} km`) :
       pa ? '<b>Nenhum trecho</b><br>a parte escolhida entra sozinha' : '<b>Nenhum trecho</b><br>o do ativo entra sozinho';
     $('fx-L').innerHTML = `${km(t.leve)} <small>km</small>`; $('fx-P').innerHTML = `${km(t.pesada)} <small>km</small>`;
@@ -845,6 +861,44 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
       (manut ? `${cq} em outro trecho para somar, S para só uma parte ou A para do ativo até o fim do trecho.` :
       `${cq} em outro trecho para somar, ou ligue Leve ou Pesada.` + (temMarca ? ' Arraste as bolinhas nas pontas para ajustar.' : ''));
   }
+  // ---------- reclassificar a seleção (02/12): T1/T2/T3 nos trechos e pedaços escolhidos (os vãos que têm algum pedaço dentro da
+  // escolha, inclusive "Parte" e "Do ativo"); alimentador-no-mapa.js guarda na mesma chave (ARGOS_RECLASS) do detalhe do trecho
+  let rcTxt = '';
+  const rcMsg = t => { rcTxt = t || ''; const m = $('fx-rc-msg'); if (m) m.textContent = rcTxt; };
+  // os vãos da reclassificação: de cada trecho escolhido, os vãos com algum pedaço dentro da escolha ("Parte" tira os pedaços de
+  // fora); no trecho com Leve/Pesada marcado (o "Do ativo", as marcas à mão), só os vãos que têm marca. O dado guarda a classe
+  // por vão (D.vaos), então o vão que a escolha só toca por um pedaço muda inteiro
+  function rcVaos() {
+    const r = []; let soMarcado = false;
+    const ok = i => { for (let q = off[i]; q < off[i + 1]; q++) if (!excl[q]) return true; return false; };
+    const marc = i => { for (let q = off[i]; q < off[i + 1]; q++) if (!excl[q] && marca[q]) return true; return false; };
+    for (const t of [...sel].sort((a, b) => a - b)) {
+      const tem = vaosDe[t].some(marc);
+      if (tem) soMarcado = true;
+      for (const i of vaosDe[t]) if (tem ? marc(i) : ok(i)) r.push(i);
+    }
+    return { js: r, soMarcado };
+  }
+  function rcUi() {
+    const bx = $('fx-rc'); if (!bx || !ENV || !ENV.rc) return;
+    const { js, soMarcado } = rcVaos(), cl = ENV.rc.classes(js), st = ENV.rc.status(), parte = [...sel].some(t => nEx[t]);
+    bx.querySelectorAll('button[data-rc]').forEach(b => { b.disabled = !js.length; });
+    $('fx-rc-km').textContent = js.length ? `${js.length} vão${js.length > 1 ? 's' : ''} · ` + ['T1', 'T2', 'T3'].filter(k => cl && cl[k] > 0).map(k => `${k} ${km(cl[k])} km`).join(' · ') : 'escolha trechos';
+    const m = $('fx-rc-msg');
+    if (m) m.textContent = rcTxt || (!js.length ? '' : soMarcado ? 'Com Leve/Pesada marcado, vale só para o marcado.' : parte ? 'A classe vale para o vão inteiro (a rede guarda por vão).' : 'Vale para os trechos e pedaços escolhidos.');
+    const lo = $('fx-rc-loc');
+    lo.hidden = !st.n;
+    if (st.n) lo.innerHTML = `↻ ${st.n} reclassificaç${st.n === 1 ? 'ão' : 'ões'} (${st.vaos} vãos) <b>só neste navegador</b> até exportar · <button type="button" id="fx-rc-exp">Exportar reclassificações</button> · <button type="button" id="fx-rc-desf">Desfazer a última</button>`;
+  }
+  function reclassSel(c) {
+    if (!ENV || !ENV.rc) return;
+    const { js } = rcVaos(); if (!js.length) return;
+    const nomes = [...sel].sort((a, b) => a - b).map(i => T[i].nome);
+    const r = ENV.rc.reclassifica(js, c, { trecho: nomes.slice(0, 6).join(', ') + (nomes.length > 6 ? '…' : ''), de: 'seleção (Ctrl+M)' });
+    rcMsg(r.ok ? `${r.n} vão${r.n === 1 ? '' : 's'} (${km(r.km)} km) agora ${c}: só neste navegador até exportar.` : (r.msg || 'Nada mudou.'));
+    rcUi();
+  }
+  naJanela(document, 'argos-reclass', () => { if (ativo) rcUi(); });
   function aviso(t, cor) {
     const p = $('fx-dica-p'); p.textContent = t; p.style.color = cor || '#f59e0b';
     clearTimeout(tAviso); tAviso = setTimeout(() => { tAviso = 0; p.style.color = ''; ui(); }, 2800);
@@ -1150,6 +1204,9 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     if (b.id === 'fx-ativo') return setAt(!doAt);
     if (b.id === 'fx-desfaz') return desfaz();
     if (b.id === 'fx-refaz') return refaz();
+    if (b.dataset.rc) return reclassSel(b.dataset.rc);
+    if (b.id === 'fx-rc-exp') return ENV.rc.exporta();
+    if (b.id === 'fx-rc-desf') { const ok = ENV.rc.desfaz(); rcMsg(ok ? 'Desfeita a última reclassificação.' : 'Nada a desfazer.'); return rcUi(); }
     if (b.id === 'fx-croqui') return croqui();
     if (b.id === 'fx-rel') return relatorio();
     if (b.id === 'fx-salva') return salvaFaixa();
