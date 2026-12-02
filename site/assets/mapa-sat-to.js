@@ -535,6 +535,9 @@
       'cursor:pointer;min-width:40px;min-height:40px;box-shadow:inset 0 -3px 0 var(--c)}' +
       '.st-cls button:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}.st-cls button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
       '.st-cls button[aria-pressed="false"]{opacity:.6;text-decoration:line-through;box-shadow:inset 0 -3px 0 #5a636a}' +
+      // T3 ligado mas ainda sem desenho (de longe, avisoT3): o filete tracejado e o "+" de aproximar
+      '.st-cls button.st-longe[aria-pressed="true"]{box-shadow:none;background-image:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 9px);background-size:100% 3px;background-repeat:no-repeat;background-position:0 100%;color:rgb(243 244 244 / .7)}' +
+      '.st-cls button.st-longe[aria-pressed="true"]::after{content:"+";margin-left:2px;font-size:10px;vertical-align:super;opacity:.8}' +
       '.st-cls button[aria-disabled="true"]{opacity:.35;cursor:not-allowed;box-shadow:inset 0 -3px 0 #5a636a}.st-cls button[aria-disabled="true"]:hover{background:transparent}' +
       '.st-lado[hidden]{display:none}.st-lado>*{pointer-events:auto}#mapa-to:not(.sat-to) .st-mun{display:none}' +
       // no alto: o aviso e, ao lado (embaixo, se não couber), o botão Fronteira (o card e o botão NAE do mapa do alimentador,
@@ -665,6 +668,18 @@
   // ---------- telas: coluna (aviso e município), balão e trilha ----------
   let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null;
   let btOn = lsGet('st-bt') !== '0';                          // o botão BT (rede-raster.js: camada 'bt', do zoom 14)
+  // (pedido do usuário: "um usuário novo acha que não tem T3") o T3 só é desenhado do zoom Z_T3_VIS em diante (rede-raster.js
+  // e rede-t3.js): de longe, o botão T3 ligado fica com o filete tracejado e o aviso no title (o mais leve: nenhum quadro a
+  // mais para baixar de longe)
+  const Z_T3_VIS = 9;
+  function avisoT3() {
+    const b = clsCard && clsCard.querySelector('button[data-c="T3"]');
+    if (!b || !map) return;
+    const longe = t3On && map.getZoom() < Z_T3_VIS;
+    b.classList.toggle('st-longe', longe);
+    b.title = longe ? 'T3 ligado: aparece ao aproximar o mapa (a partir do zoom 9). Clique para desligar' : 'Mostrar ou esconder o T3 (os ramais)';
+    b.setAttribute('aria-label', longe ? 'T3 (aparece ao aproximar)' : 'T3');
+  }
   let t3On = true;                                           // o botão T3 (o desenho do T3 é de rede-t3.js: evento 'argos-cls')
   function poeLado() {
     if (lado) return;
@@ -715,6 +730,7 @@
       if (c === 'T3') {
         t3On = !t3On;
         b.setAttribute('aria-pressed', String(t3On));
+        avisoT3();
         document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'T3', on: t3On } }));
         poeAviso(legenda());                               // (o cartão Rede diz as classes ligadas)
         return;
@@ -3122,6 +3138,11 @@
     '@media (max-width:640px){.st-olho>.st-volta{width:44px;height:44px;min-height:44px}}' +
     // o alimentador aberto aqui (abreAl): o aviso curto embaixo; o cartão vira o painel dele, mais largo e mais alto
     '.st-alc.alc-int{width:min(400px,calc(100% - 24px));max-height:calc(100% - 76px)}' +
+    // a tabela de classes do alimentador aberto (a do painel antigo)
+    '.alc-tab{width:100%;border-collapse:collapse;font:500 12.5px/1.3 var(--f-body,sans-serif);font-variant-numeric:tabular-nums}' +
+    '.alc-tab th,.alc-tab td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--vidro-borda,rgba(255,255,255,.1))}.alc-tab th:first-child,.alc-tab td:first-child{text-align:left}' +
+    '.alc-tab th{font:600 10.5px/1.3 var(--f-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:rgb(243 244 244 / .6)}.alc-tab tr:last-child th{color:#f3f4f4;border-bottom:0;font:600 12.5px/1.3 var(--f-body,sans-serif);letter-spacing:0;text-transform:none}' +
+    '.alc-tab td i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--c)}.alc-r small{color:rgb(243 244 244 / .7)}' +
     '.alc-antiga{justify-self:start;font:500 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .55);text-decoration:underline dotted;text-underline-offset:3px}' +
     '.alc-antiga:hover{color:rgb(243 244 244 / .85)}.alc-antiga:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '@media (max-width:640px){.st-alc.alc-int{max-height:55%}}' +
@@ -3239,13 +3260,22 @@
     // ARGOS dos trechos, a mesma da lista, dos rótulos e do mapa dele); sem isso, os arquivos do estado (GIS, nae.txt, faixa.txt)
     const R0 = alInt && alInt.cod === cod && ALM && ALM.aberto() === cod ? ALM.resumo() : null;
     // km de T1/T2/T3 (GIS; aberto aqui, os da página dele)
-    const km = R0 ? [R0.km.T1, R0.km.T2, R0.km.T3] : P ? [P[0], P[1], P[2]] : null;
-    const kmH = `<div class="alc-km"${R0 ? ' title="km dos trechos do alimentador (classificação ARGOS: T1 intermunicipal, T2 ramal, T3 depois de chave fusível ou faca)"' : ''}>` +
-      `${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`;
+    // (aberto: a tabela de classes do painel antigo, trechos e km de T1/T2/T3 e o total)
+    const km = P ? [P[0], P[1], P[2]] : null;
+    const kmH = R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
+      '<tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>' +
+      ['T1', 'T2', 'T3'].map(c => `<tr><td><i style="--c:${COR[c]}"></i>${c}</td><td>${NF0.format(R0.classes[c][0])}</td><td>${kmTxt(R0.classes[c][1])}</td></tr>`).join('') +
+      `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
+      : `<div class="alc-km">${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`;
     const linhas = [];
     // NAE (Crítica, 12 meses: o nae.txt; aberto aqui, a Crítica da página dele, todos os trechos)
     const N = DADOS.nae, an = N && N.als.find(x => x.cod === cod);
-    if (R0) linhas.push(['NAE', R0.nae ? `<span class="alc-sel">${NF0.format(R0.nae)}</span>em ${NF0.format(R0.naeTr)} trecho${R0.naeTr === 1 ? '' : 's'} <em>· ${esc(mesesTxt(R0.meses))}</em>` : '<em>sem NAE no período</em>']);
+    // (aberto: o detalhe do painel antigo, resumoNae: o total no alimentador, por tipo, e por que a soma dos trechos dá outro número)
+    if (R0) linhas.push(['NAE', !R0.naeAl.temNae ? '<em>sem a Crítica neste alimentador</em>' : (() => {
+      const a = R0.naeAl, tp = [a.tipos.mt ? `${NF0.format(a.tipos.mt)} rede MT` : '', a.tipos.tr ? `${NF0.format(a.tipos.tr)} trafo` : '', a.tipos.djrl ? `${NF0.format(a.tipos.djrl)} de disjuntor/religador` : ''].filter(Boolean).join(' · ');
+      return `<span class="alc-sel">${NF0.format(a.total)}</span>no alimentador <em>· ${esc(mesesTxt(R0.meses))}</em>` + (tp ? `<br><small>${tp}</small>` : '') +
+        (a.semTr || a.deOutro ? `<br><small>${a.semTr ? `${NF0.format(a.semTr)} sem trecho (ativo fora do mapa deste alimentador)` : ''}${a.semTr && a.deOutro ? ' · ' : ''}${a.deOutro ? `+${NF0.format(a.deOutro)} de outro alimentador em trechos daqui` : ''}: os trechos somam ${NF0.format(a.soma)} (${NF0.format(R0.naeTr)} trecho${R0.naeTr === 1 ? '' : 's'})</small>` : '');
+    })()]);
     else linhas.push(['NAE', !N ? espera(ERRO.nae === 'falhou' ? 'não carregou' : 'carregando…') : an ? (() => {
       let t = 0, t3 = 0; for (const tr of an.tr) { t += tr.n; t3 += tr.n3; }
       return `<span class="alc-sel">${NF0.format(t)}</span>no T1/T2${t3 ? ` <em>· +${NF0.format(t3)} nos ramais</em>` : ''} <em>· ${esc(mesesTxt(N.meses))}</em>`;
@@ -3256,7 +3286,10 @@
       const k = R0.faixa.m, tot = SIT.reduce((t, x) => t + k[x], 0) || 1;
       const bar = `<div class="alc-bar">${SIT_LEG.map(x => (k[x] ? `<i style="width:${(100 * k[x] / tot).toFixed(1)}%;background:${SIT_COR[x]}" title="${SIT_NOME[x]}: ${kmTxt(k[x])}"></i>` : '')).join('')}</div>`;
       const p = SIT_LEG.filter(x => k[x] >= 50).map(x => `<span style="color:${SIT_COR[x]}">●</span> ${SIT_CURTO[x]} ${kmMini(k[x])}`).join(' &nbsp;');
-      linhas.push(['Faixa', `${p || '<em>sem trechos</em>'}${bar}<em>${R0.faixa.ult ? 'última limpeza ' + dataBr(R0.faixa.ult) : 'sem limpeza registrada'} · situação hoje, T1/T2/T3 (km)</em>`]);
+      // (o resumo da Limpeza de faixa do painel antigo: OS executadas, km estimados, criadas e pendentes)
+      const o = R0.os, pl = (n, um) => `${NF0.format(n)} ${um}${n === 1 ? '' : 's'}`;
+      const osTxt = o.tem ? `${pl(o.exec, 'OS executada')}${o.kmLimpo ? ` · ${kmTxt(o.kmLimpo)} estimados de ${kmTxt(o.kmRede)}` : ''}${o.cri ? ' · ' + pl(o.cri, 'criada') : ''}${o.pend ? ' · ' + pl(o.pend, 'pendente') : ''}` : 'sem o arquivo de OS de faixa';
+      linhas.push(['Faixa', `<b>${osTxt}</b><br>${p || '<em>sem trechos</em>'}${bar}<em>${R0.faixa.ult ? 'última limpeza ' + dataBr(R0.faixa.ult) : 'sem limpeza registrada'} · situação hoje, T1/T2/T3 (km)</em>`]);
     } else if (!F) linhas.push(['Faixa', espera('carregando…')]);
     else {
       const fa = F.als.find(x => x.cod === cod);
@@ -3338,7 +3371,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202a'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202b'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -3579,15 +3612,20 @@
   // balão, Ctrl+M e o clique abrem o dele). Sem vão perto, solta.
   let sobreT3 = false, t3T = 0, t3Seq = 0, t3Ult = null;
   const API_VAO = new URL('/api/vao/perto', location.href).href;
+  // sem o servidor da /api/vao/ (o site publicado no github.io, ?estatico=1, ou um 404 dela antes nesta página): não pede
+  // mais (eram 404 no console a cada parada do mouse); com o servidor.py no PC, segue igual
+  const semApiVao = () => window.__argosSemVao === true || /\.github\.io$/i.test(location.hostname) || /[?&]estatico=1\b/.test(location.search);
+  const vaoFalhou = r => { if (!r || r.status === 404) window.__argosSemVao = true; return r; };
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
-    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch') { if (sobreT3) { sobreT3 = false; realca(null); } return; }
+    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || semApiVao()) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
       fetch(`${API_VAO}?leve=1&cams=mt&px=8&lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}&z=${z.toFixed(2)}`)
-        .then(r => r.ok ? r.json() : null).then(j => {
+        .catch(() => null)                                  // (sem resposta: vaoFalhou marca sem servidor)
+        .then(r => (vaoFalhou(r) && r.ok ? r.json() : null)).then(j => {
           if (n !== t3Seq || estado !== 'on' || !map) return;
           const al = j && j.vao && j.vao.al;
           if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
@@ -4056,6 +4094,8 @@
     // a espessura das linhas muda com o zoom: só as opções, sem pedir redesenho (o moveend que vem logo depois redesenha todas)
     { let tE = 0; const estilos = () => grupos.forEach(g => g.forEach(pl => { if (pl._stCls !== 'PT') L.setOptions(pl, estiloDe(pl, false)); }));
       map.on('zoomend', () => { clearTimeout(tE); if (window.__argosGirando && window.__argosGirando()) tE = setTimeout(estilos, 260); else estilos(); }); }
+    map.on('zoomend', avisoT3);
+    avisoT3();
     // o realce da linha: some no zoom e volta com as partes da vista nova (no fim de cada movimento)
     map.on('zoomanim zoom', () => { if (rlCv) rlCv.style.display = 'none'; });
     // a legenda das OS de faixa: os números da vista (e o "aproxime" de longe)

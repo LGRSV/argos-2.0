@@ -30,6 +30,10 @@
   const RAIZ = new URL('../', eu.src).href;
   const BASE = RAIZ + 'dados/tiles/';
   const API = new URL('/api/vao/', location.href).href;
+  // sem o servidor da /api/vao/ (o site publicado no github.io, ?estatico=1, ou um 404 dela antes nesta página): não pede
+  // mais (eram 404 no console a cada parada do mouse); com o servidor.py no PC, segue igual
+  const semApiVao = () => window.__argosSemVao === true || /\.github\.io$/i.test(location.hostname) || /[?&]estatico=1\b/.test(location.search);
+  const vaoFalhou = r => { if (!r || r.status === 404) window.__argosSemVao = true; return r; };
   // id, pane, z-index, zoom nativo (de, até), zoom em que aparece (de, até: Leaflet arredonda o zoom do mapa), opacidade
   const CFG = {
     bt: { pane: 'rr-bt', zi: 300, nat: [13, 16], vis: [14, 22], op: 0.85, cls: null, idle: true },
@@ -242,7 +246,7 @@
     const cams = ['mt'].concat(ligadas.bt ? ['bs', 'bv'] : []).join(',');
     const px = tipo === 'touch' ? 18 : 9;
     let j = null;
-    try { j = await fetch(`${API}perto?lat=${ll.lat.toFixed(7)}&lon=${ll.lng.toFixed(7)}&z=${z.toFixed(2)}&px=${px}&cams=${cams}`).then(r => r.json()); } catch (e) { j = null; }
+    try { j = await fetch(`${API}perto?lat=${ll.lat.toFixed(7)}&lon=${ll.lng.toFixed(7)}&z=${z.toFixed(2)}&px=${px}&cams=${cams}`).then(r => vaoFalhou(r).json()); } catch (e) { j = null; }
     if (meu !== pedido || !map) return;
     if (!j || !j.ok || !j.vao) { if (j && j.ok) fecha(); return; }
     const v = j.vao, a = j.al, el = caixaCartao();
@@ -268,7 +272,7 @@
     let livre = false;
     map.on('click', () => { livre = true; });
     map.on('preclick', e => {
-      if (map.getZoom() < Z_CLIQUE || !ind) return;
+      if (map.getZoom() < Z_CLIQUE || !ind || semApiVao()) return;
       const oe = e.originalEvent;
       if (desce && oe && Math.hypot(oe.clientX - desce.x, oe.clientY - desce.y) > 8) return;   // foi arrasto
       livre = false;
