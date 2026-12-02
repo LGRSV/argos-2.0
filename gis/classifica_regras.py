@@ -125,20 +125,40 @@ def main():
                 raizes[R.al[s]].append(s)
         else:
             filhos[p].append(s)
+    # fusível de tronco (João, 02/12/2026; caso LD01414027: chave fusível a 1,3 km do DJ antes do 1º RL): proteção com
+    # religador a jusante está em série no tronco e não muda a classe; só vira T3 o que vem depois da proteção de derivação
+    ef = [efeito(s) for s in range(N)]
+    tem_rl = [False] * N
+    ordem, pil = [], [s for rs in raizes.values() for s in rs]
+    while pil:
+        s = pil.pop()
+        ordem.append(s)
+        pil.extend(filhos[s])
+    sub = [0.0] * N                            # km a jusante de cada vão (ele incluído)
+    for s in reversed(ordem):
+        tem_rl[s] = any(ef[f] == 'RL' or tem_rl[f] for f in filhos[s])
+        sub[s] = R.m[s] + sum(sub[f] for f in filhos[s])
+    n_tronco = [0]
     cls = [3] * N
     cont = collections.Counter()
     for al, rs in raizes.items():
-        pilha = [(s, 1) for s in rs]
+        z0 = sum(sub[s] for s in rs)
+        pilha = [(s, 1, z0) for s in rs]       # (vão, classe, km da zona: a jusante do DJ ou do RL que abriu o T2)
         while pilha:
-            s, c = pilha.pop()
-            e = efeito(s)
+            s, c, z = pilha.pop()
+            e = ef[s]
+            # fusível de tronco: em série no caminho principal (com RL a jusante e carregando mais da metade da zona)
+            if e == 'FU' and c < 3 and tem_rl[s] and sub[s] >= 0.5 * z:
+                e = None
+                n_tronco[0] += 1
             if e == 'RL' and c < 3:
-                c = 2
+                c, z = 2, sub[s]
             elif e == 'FU':
                 c = 3
             cls[s] = c
             for f in filhos[s]:
-                pilha.append((f, c))
+                pilha.append((f, c, z))
+    print('proteções em série no tronco, ignoradas: %d' % n_tronco[0], flush=True)
     # regra máxima: caminho do DJ até a área urbana de outra cidade vira T1
     km_t1 = collections.Counter()
     for al, rs in raizes.items():
