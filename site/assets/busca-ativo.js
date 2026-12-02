@@ -383,7 +383,7 @@
     if (o) { escolhe(+o.dataset.i); return; }
     if (e.target.closest('.sug-lote')) { const t = q.value; fechaCampo(); window.ARGOS_LOTE.abre(t && window.ARGOS_LOTE.conta(t) > 1 ? t : ''); return; }
     const b = e.target.closest('.ir-mapa');
-    if (b) { fechaCampo(); zoomAl(b.dataset.al); return; }
+    if (b) { fechaCampo(); abreAl(b.dataset.al); return; }
     const r = e.target.closest('.res-ponto');
     if (r && r.dataset.p !== undefined) { const o = pontos[+r.dataset.p]; if (o) vaiPonto(o.al, o.lat, o.lon, o.titulo, o.sub); return; }
     const h = r && listaAtivos[+r.dataset.i];
@@ -418,8 +418,9 @@
     if (s.os) { buscaOS(s.os); return; }
     if (s.uc) { buscaUC(s.uc); return; }
     if (s.gis) { vaiGis(s.gis); return; }
-    // alimentador: só o zoom na rede dele (sem abrir outra página; passar o mouse ou marcar com as setas acende a rede)
-    if (s.almun || s.al) { fechaCampo(); zoomAl(s.almun || s.al); return; }
+    // alimentador: aberto no próprio satélite (abreAl: a rede dele em destaque, os trechos e o painel; sem outra página);
+    // sem o satélite, o zoom na rede dele (passar o mouse ou marcar com as setas acende a rede)
+    if (s.almun || s.al) { fechaCampo(); abreAl(s.almun || s.al); return; }
     if (s.ativo) {
       q.value = s.ativo;
       fechaSug();
@@ -444,6 +445,11 @@
   // sem o satélite, o mapa dos municípios
   const sat = () => window.ARGOS_SATMAP || null;
   const satOn = () => !!(sat() && sat().estado() === 'on');
+  // escolher um alimentador na busca: com o satélite aberto, o alimentador aberto nele (ARGOS_SATMAP.abreAl); senão o zoom
+  function abreAl(cod) {
+    if (satOn() && sat().abreAl && sat().abreAl(cod)) return;
+    zoomAl(cod);
+  }
   function zoomAl(cod) {
     const noMun = () => { if (mapa() && AL[cod]) vaiNoMapa({ al: cod }); };
     if (window.ARGOS_GIS && window.ARGOS_GIS.pronto_ok()) { window.ARGOS_GIS.vaiAl(cod).then(ok => { if (!ok && !(satOn() && sat().zoomAl(cod))) noMun(); }); return; }

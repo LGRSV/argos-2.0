@@ -19,7 +19,8 @@
 // - Clique (ou toque) na rede a partir do zoom 15: o vão mais perto (/api/vao/perto, gis/api_vao.py) num cartão com TODOS os
 //   atributos da camada no QGIS e o resumo do alimentador; o vão fica realçado. O clique num ponto de ativo (busca-gis.js)
 //   não chega aqui (os pontos não deixam o clique passar); o clique numa linha T1/T2 vetorial chega (preclick + a marca
-//   _stLinha que mapa-sat-to.js põe no evento).
+//   _stLinha que mapa-sat-to.js põe no evento). O clique que abriu um alimentador ou escolheu um trecho do alimentador
+//   aberto (a marca _stAl, window.__argosAlClique) não abre o cartão do vão.
 // - window.ARGOS_RASTER = {liga(camada, bool), ligado(camada), zMax, medidas()}; camada: 't1', 't2', 't3', 'bt', 'ativos'
 //   ('mt' é interno: as três juntas).
 (function () {
@@ -272,7 +273,12 @@
       if (desce && oe && Math.hypot(oe.clientX - desce.x, oe.clientY - desce.y) > 8) return;   // foi arrasto
       livre = false;
       const tipo = (desce && desce.t) || 'mouse', ll = e.latlng;
-      setTimeout(() => { if (livre || (oe && oe._stLinha)) abre(ll, tipo); }, 0);
+      // (o clique foi do alimentador aberto no satélite, mapa-sat-to.js: abriu ele ou escolheu um trecho dele, a marca _stAl
+      // ou a hora em __argosAlClique; o painel dele já mostra o trecho, sem o cartão do vão por cima)
+      setTimeout(() => {
+        if ((oe && oe._stAl) || (window.__argosAlClique && performance.now() - window.__argosAlClique < 500)) return;
+        if (livre || (oe && oe._stLinha)) abre(ll, tipo);
+      }, 0);
     });
   }
 
