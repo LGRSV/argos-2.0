@@ -236,6 +236,15 @@ def main():
         if k not in par or c < par[k][0]:
             par[k] = (c, x, y, s)
     km_zu, n_par = 0.0, 0
+    if os.environ.get('ARGOS_DIAG'):
+        areas = {p[0] for p in URB.p}
+        nos_area = collections.Counter(lab[n] for n in lab if dd.get(n) == 0)
+        em_par = {x for k in par for x in k}
+        longe = {x for k, v in par.items() if v[0] > MAX_ENTRE_URB for x in k}
+        print('DIAG áreas', len(areas), 'com nó', len(nos_area), 'em algum par', len(em_par), 'pares', len(par),
+              'pares longos', sum(1 for v in par.values() if v[0] > MAX_ENTRE_URB))
+        print('DIAG sem par:', sorted(areas - em_par)[:30])
+        print('DIAG ARAGUANA', [(k, round(v[0])) for k, v in par.items() if 'ARAGUANA' in k])
     for k, (c, x0, y0, s) in par.items():
         if c > MAX_ENTRE_URB:
             continue

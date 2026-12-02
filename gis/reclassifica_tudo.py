@@ -4,7 +4,7 @@
 # A classe de cada vão (T1/T2/T3) sai das regras de gis/reclass_v2/gera_reclass_v2.py (parâmetros no topo dele e no
 # REGRAS_RECLASSIFICACAO_ARGOS.md) e vai para gis/classes_vao.json, que todos os geradores leem (gis_lib.classe_vao).
 # Depois refaz, um de cada vez (pouca memória):
-#   1. gis/classes_vao.json                 (classes_reclass_gis.py: casa os vãos do GIS com os do ARGOS 2.0)
+#   1. gis/classes_vao.json                 (classifica_regras.py + coerencia_classes.py)
 #   2. %LOCALAPPDATA%/ARGOS/vaos_np          (gera_vaos_idx.py: índice dos vãos com a classe nova)
 #   3. imagens da rede t1, t2, t3, mt        (gera_tiles.py) -> copiadas para site/dados/tiles
 #   4. site/dados/vizinhos/estado.txt        (gera_rede_gis.py: as linhas T1/T2 do estado)
@@ -42,7 +42,8 @@ def main():
     tmp = os.path.join(os.path.dirname(G.arquivo_indice()), 'reclass_tmp')
     os.makedirs(tmp, exist_ok=True)
     if de <= 1:
-        roda(os.path.join(AQUI, 'classes_reclass_gis.py'), G.CLASSES_VAO)
+        roda(os.path.join(AQUI, 'classifica_regras.py'))      # (02/12/2026: as regras do João direto da base GIS)
+        roda(os.path.join(AQUI, 'coerencia_classes.py'))      # a classe nunca volta do DJ para a ponta
     if de <= 2:
         roda(os.path.join(AQUI, 'gera_vaos_idx.py'))
     if de <= 3:
