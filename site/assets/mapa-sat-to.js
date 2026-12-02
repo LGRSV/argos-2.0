@@ -112,7 +112,7 @@
   // Fronteira agora só liga/desliga as divisas municipais tracejadas com o nome (poeDivisas); a navegação antiga por
   // regionais/polos/municípios (véu, cartões, níveis, animação) fica sempre desligada
   let fronteira = false;
-  let divisasOn = lsGet('st-divisas') === '1', divL = null, divRend = null;
+  let divisasOn = lsGet('st-divisas') === '1', divL = null, divRend = null, divNomes = null;
   const anosOff = new Set(), nexeOn = new Set();             // anos desligados; criadas ('c') e pendentes ('p') ligadas
   // camadas (pedido do usuário: "a mesma faixa de opção de quando eu selecionava um alimentador"): a fileira NAE | Faixa |
   // Inspeção | Insp→manut | Manutenção | Queimadas do mapa do alimentador (lupa-painel.js, .lp-cams), no alto do cartão da
@@ -952,7 +952,7 @@
     if (!ja) { if (on === divisasOn && (!on || divL)) return; divisasOn = on; lsSet('st-divisas', on ? '1' : '0'); }
     if (frBt) frBt.setAttribute('aria-pressed', String(divisasOn));
     if (!map) return;
-    if (!on) { if (divL) { divL.remove(); divL = null; } return; }
+    if (!on) { if (divL) { divL.remove(); divL = null; } if (divNomes) { map.off('moveend', divNomes); divNomes = null; } return; }
     if (divL) return;
     divL = L.layerGroup();                                  // (marca: já está sendo feita)
     const t0 = performance.now();
@@ -981,11 +981,64 @@
     const op = { pane: 'st-divisas', renderer: divRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#000', weight: 3.2, opacity: 0.35 }, op)));
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#fff', weight: 1.6, opacity: 0.95, dashArray: '6 5' }, op)));
+    const nomes = [];                                       // [{a, mk}]: o marcador de cada nome (segue a tela: nomesNaTela)
     for (const a of Object.values(Dv.mun)) {
       const r = a.rot; if (!r) continue;
-      divL.addLayer(L.marker(r, { pane: 'st-divisas', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: '', iconSize: null, html: `<div class="st-divn">${esc(a.nome)}</div>` }) }));
+      const mk = L.marker(r, { pane: 'st-divisas', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: '', iconSize: null, html: `<div class="st-divn">${esc(a.nome)}</div>` }) });
+      divL.addLayer(mk);
+      nomes.push({ a, mk, r0: null });
     }
+    // (02/12, pedido do dono) O nome do município acompanha a tela: com o centro dele fora da vista (zoom, arrasto), vai para o
+    // centro da parte dele que está visível (amostras numa grade dentro da vista, só as que caem no município; o ponto mais
+    // perto do centro delas se o centro cai fora, num recorte). Cada nome fica no pedaço do próprio município: sem sobrepor.
+    // Só no fim do movimento (moveend/zoomend), um cálculo leve.
+    const nomesNaTela = () => {
+      if (!divL || !map || estado !== 'on') return;
+      const z = map.getZoom(), k = Math.pow(2, z), pb = map.getPixelBounds();
+      const mx = 44 / k, my = 14 / k;                       // (folga: o nome, centrado, não sai pela beira)
+      const vx0 = pb.min.x / k + mx, vx1 = pb.max.x / k - mx, vy0 = pb.min.y / k + my, vy1 = pb.max.y / k - my;
+      if (vx1 <= vx0 || vy1 <= vy0) return;
+      const dentroW = (a, x, y) => {
+        let d = false;
+        for (const { w } of a.aneis) for (let i = 0, j = w.length / 2 - 1; i < w.length / 2; j = i++) {
+          const xi = w[2 * i], yi = w[2 * i + 1], xj = w[2 * j], yj = w[2 * j + 1];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+        }
+        return d;
+      };
+      const mapa0 = map.project.bind(map), dez = map.unproject.bind(map);
+      for (const n of nomes) {
+        const a = n.a;
+        if (!a.wb) {                                        // (a caixa do município em px do zoom 0, uma vez)
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          for (const { w } of a.aneis) for (let i = 0; i < w.length; i += 2) { if (w[i] < x0) x0 = w[i]; if (w[i] > x1) x1 = w[i]; if (w[i + 1] < y0) y0 = w[i + 1]; if (w[i + 1] > y1) y1 = w[i + 1]; }
+          a.wb = [x0, y0, x1, y1];
+        }
+        const r = mapa0(L.latLng(a.rot), 0);
+        if (r.x >= vx0 && r.x <= vx1 && r.y >= vy0 && r.y <= vy1) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (o centro à vista: onde sempre)
+        const x0 = Math.max(a.wb[0], vx0), x1 = Math.min(a.wb[2], vx1), y0 = Math.max(a.wb[1], vy0), y1 = Math.min(a.wb[3], vy1);
+        if (x1 <= x0 || y1 <= y0) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (nada dele na tela)
+        let sx = 0, sy = 0, c = 0, pts = [];
+        const G = 14;
+        for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+          const x = x0 + (i + 0.5) * (x1 - x0) / G, y = y0 + (j + 0.5) * (y1 - y0) / G;
+          if (dentroW(a, x, y)) { sx += x; sy += y; c++; pts.push([x, y]); }
+        }
+        if (!c) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (só uma fresta: sem nome na tela)
+        let cx = sx / c, cy = sy / c;
+        if (!dentroW(a, cx, cy)) {                          // (o centro das amostras caiu fora do município: a amostra mais perto dele)
+          let m = Infinity;
+          for (const [x, y] of pts) { const d = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (d < m) { m = d; cx = x; cy = y; } }
+        }
+        n.mk.setLatLng(dez(L.point(cx, cy), 0));
+        n.fora = true;
+      }
+    };
+    if (divNomes) map.off('moveend', divNomes);
+    divNomes = nomesNaTela;
+    map.on('moveend', divNomes);
+    nomesNaTela();
     const zoomNomes = () => { const pn = map.getPane('st-divisas'); if (pn) pn.classList.toggle('st-divs-z', map.getZoom() < 9); };
     map.off('zoomend', zoomNomes); map.on('zoomend', zoomNomes); zoomNomes();
     divL.addTo(map);
@@ -3958,18 +4011,34 @@
   // mais (eram 404 no console a cada parada do mouse); com o servidor.py no PC, segue igual
   const semApiVao = () => window.__argosSemVao === true || /\.github\.io$/i.test(location.hostname) || /[?&]estatico=1\b/.test(location.search);
   const vaoFalhou = r => { if (!r || r.status === 404) window.__argosSemVao = true; return r; };
+  // o alimentador do vão T3 mais perto de ll (a até px pixels): com o servidor local, /api/vao/perto; sem ele (github.io,
+  // ?estatico=1), o vetorial do T3 (rede-t3.js: ARGOS_T3.perto, no navegador, sem servidor)
+  function t3Perto(ll, z, px) {
+    if (semApiVao()) return window.ARGOS_T3 && ARGOS_T3.perto ? ARGOS_T3.perto(ll.lat, ll.lng, z, px).then(r => (r && r.al) || null) : Promise.resolve(null);
+    return fetch(`${API_VAO}?leve=1&cams=mt&px=${px}&lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}&z=${z.toFixed(2)}`)
+      .catch(() => null)                                  // (sem resposta: vaoFalhou marca sem servidor)
+      .then(r => (vaoFalhou(r) && r.ok ? r.json() : null)).then(j => (j && j.vao && j.vao.al) || null).catch(() => null);
+  }
+  // clique (ou toque) no T3 sem o servidor da /api/vao/: o alimentador do vão mais perto (até 10 px; 24 no toque) abre como o da
+  // linha T1/T2 (cliqueLinha). Com o servidor local, o clique segue o caminho de antes (sobreT3, rede-raster.js)
+  function cliqueT3(e) {
+    if (!semApiVao() || !t3On || !map || map.getZoom() < 9 || !e.latlng || voandoN || estado !== 'on') return;
+    const z = map.getZoom(), toque = ponteiro === 'touch', ll = e.latlng;
+    t3Perto(ll, z, toque ? 24 : 10).then(al => {
+      if (!al || estado !== 'on' || !map || alInt || sob || !grupos.has(al)) return;
+      cliqueLinha(al, e);
+    });
+  }
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
-    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || semApiVao()) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
+    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
-      fetch(`${API_VAO}?leve=1&cams=mt&px=8&lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}&z=${z.toFixed(2)}`)
-        .catch(() => null)                                  // (sem resposta: vaoFalhou marca sem servidor)
-        .then(r => (vaoFalhou(r) && r.ok ? r.json() : null)).then(j => {
+      t3Perto(ll, z, 8)
+        .then(al => {
           if (n !== t3Seq || estado !== 'on' || !map) return;
-          const al = j && j.vao && j.vao.al;
           if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
           if (al && grupos.has(al)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
           else if (sobreT3) { sobreT3 = false; realca(null); map.getContainer().style.cursor = ''; }
@@ -4418,7 +4487,8 @@
       if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, ponteiro === 'touch' ? 24 : 12) >= 0) { cliqueDoAl(e.originalEvent); return; }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
-      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && map.getZoom() < 15 && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && !sob && !sobre && !pontos.em(e.containerPoint) && !(ponteiro === 'touch' && fronteira && !niv.mun)) cliqueT3(e);   // (o T3 sem a /api/vao/: o vão mais perto, no navegador)
       if (ponteiro === 'touch' && !naLinha) { if (rotAl) { rotAl = null; pedeRotulos(); } realca(null); if (balao) balao.hidden = true; }
       // um ponto (losango, foco, número da NAE): no toque, o balão dele (o mouse já o mostra ao passar); não abre nada
       const pt = !naLinha && pontos.em(e.containerPoint);
