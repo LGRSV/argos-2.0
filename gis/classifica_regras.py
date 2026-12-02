@@ -22,6 +22,7 @@ os.environ['ARGOS_SEM_CLASSES'] = '1'
 import gis_lib as G  # noqa: E402
 import gera_faixa_gis as F  # noqa: E402
 
+MAX_ENTRE_URB = 150000.0   # ligação entre duas áreas urbanas de no máximo 150 km de rede
 URB_MIN_M = 200.0      # a área urbana de outra cidade conta com pelo menos 200 m de rede do alimentador dentro dela
 RL = {'RD'}                        # religador de linha (Style Subcode "RD - Religador de Linha")
 # Proteção (João, 02/12/2026): chave fusível, fusível religadora, interruptora sob carga e faca, todas COM elo cadastrado
@@ -191,6 +192,67 @@ def main():
                     km_t1[al] += R.m[s]
                     cls[s] = 1
                 s = R.span_pai[s]
+    # T1 entre as zonas urbanas (pedido do João, 02/12/2026: os T1 têm que se interligar entre as zonas urbanas municipais):
+    # na rede inteira (todos os alimentadores, ligados no mesmo nó ou pela chave NA até 15 m), o caminho mais curto entre
+    # cada par de áreas urbanas vizinhas (Dijkstra a partir de todas as áreas ao mesmo tempo) vira T1, de borda a borda
+    import heapq
+    lab, dd, pred = {}, {}, {}
+    for n in list(R.adj.keys()):
+        u = URB.onde(*pll(n))
+        if u:
+            lab[n], dd[n] = u, 0.0
+    extra = collections.defaultdict(list)
+    for (s, lado) in R.T.na_ends:
+        n = R.n1[s] if lado == 0 else R.n2[s]
+        if n not in R.xy:
+            continue
+        alx = R.al[s]
+        m, d = R.gnos.perto(*R.xy[n], 15.0, filtro=lambda k: k != n and any(R.al[v] != alx for v in R.adj.get(k, ())))
+        if m is not None:
+            extra[n].append(m)
+            extra[m].append(n)
+    hp = [(0.0, n) for n in lab]
+    heapq.heapify(hp)
+    while hp:
+        d, n = heapq.heappop(hp)
+        if d > dd.get(n, 1e18):
+            continue
+        viz = [(R.n2[s] if R.n1[s] == n else R.n1[s], R.m[s], s) for s in R.adj.get(n, ())]
+        viz += [(m, 0.0, None) for m in extra.get(n, ())]
+        for m, w, s in viz:
+            nd = d + w
+            if nd < dd.get(m, 1e18):
+                dd[m], lab[m], pred[m] = nd, lab[n], (n, s)
+                heapq.heappush(hp, (nd, m))
+    par = {}
+    arestas = [(R.n1[s], R.n2[s], R.m[s], s) for s in range(N)]
+    arestas += [(x, y, 0.0, None) for x, ys in extra.items() for y in ys]
+    for x, y, w, s in arestas:
+        lx, ly = lab.get(x), lab.get(y)
+        if not lx or not ly or lx == ly:
+            continue
+        k = tuple(sorted((lx, ly)))
+        c = dd[x] + w + dd[y]
+        if k not in par or c < par[k][0]:
+            par[k] = (c, x, y, s)
+    km_zu, n_par = 0.0, 0
+    for k, (c, x0, y0, s) in par.items():
+        if c > MAX_ENTRE_URB:
+            continue
+        n_par += 1
+        cam = [s] if s is not None else []
+        for x in (x0, y0):
+            vis = set()
+            while x in pred and x not in vis:
+                vis.add(x)
+                x, sv = pred[x]
+                if sv is not None:
+                    cam.append(sv)
+        for v in cam:
+            if cls[v] != 1:
+                km_zu += R.m[v]
+                cls[v] = 1
+    print('T1 entre zonas urbanas: %d ligações (até %.0f km), %.0f km viraram T1' % (n_par, MAX_ENTRE_URB / 1000, km_zu / 1000), flush=True)
     for s in range(N):
         cont[cls[s]] += R.m[s]
     out = {R.vid[s]: 'T%d' % cls[s] for s in range(N)}
