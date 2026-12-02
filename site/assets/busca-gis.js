@@ -95,6 +95,9 @@
     botaoVis.addEventListener('click', e => { if (e.target.closest('.gis-leg-b')) { legenda(); return; } const b = e.target.closest('button[data-v]'); if (b) { visao(b.dataset.v); } });
     ['pointerdown', 'dblclick', 'wheel', 'click'].forEach(ev => botaoVis.addEventListener(ev, e => e.stopPropagation()));
     c.parentNode.append(botaoVis);
+    // (02/12, pedido do João) o botão de tela cheia (.mt-tc de mapa-municipios.js) fica à direita do "?", no mesmo grupo
+    const moveTc = () => { const tc = c.parentNode.querySelector('.mt-tc') || document.querySelector('.mt-tc'); if (tc && tc.parentNode !== botaoVis) { botaoVis.append(tc); return true; } return !!tc; };
+    if (!moveTc()) { let n = 0; const iv = setInterval(() => { if (moveTc() || ++n > 40) clearInterval(iv); }, 250); }
   }
   function visao(v) {
     if (!map) return;
@@ -981,6 +984,8 @@
 .gis-simb{position:absolute;left:0;top:0}
 .gis-vis .gis-leg-b{min-width:30px;padding:8px 9px;margin-left:2px;border-left:1px solid rgb(255 255 255/.14);border-radius:0 7px 7px 0;font-weight:700}
 .gis-vis .gis-leg-b[aria-expanded=true]{background:rgb(255 255 255/.14);color:#fff}
+.gis-vis .mt-tc{position:static;width:auto;height:auto;min-width:34px;margin-left:2px;padding:6px 8px;border:0;border-left:1px solid rgb(255 255 255/.14);border-radius:0 7px 7px 0;background:transparent;box-shadow:none}
+.gis-vis .gis-leg-b{border-radius:0}
 .gis-leg{position:absolute;right:0;bottom:calc(100% + 8px);z-index:11;width:min(330px,calc(100vw - 24px));max-height:min(62vh,560px);overflow:auto;padding:10px 12px 8px;
   background:var(--paper,#111314);color:var(--fg,#e7eaeb);border:1px solid var(--line,#2a2f33);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0/.45);
   font:13px/1.35 var(--f-body,system-ui);overscroll-behavior:contain}
