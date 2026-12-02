@@ -898,6 +898,9 @@
   // a altura da legenda: o que sobra embaixo da coluna de cima (no celular, no máximo 40% da caixa)
   function lgsMax() {
     if (!lgs || !lado) return;
+    // (02/12) o painel das solicitações e o das Configurações cabem acima da legenda (no mínimo a ficha dela, ~110 px)
+    if (solEl && !solEl.hidden) solEl.style.setProperty('--sol-max', Math.round(Math.max(120, caixa.clientHeight - (lado.offsetTop + solEl.offsetTop + 44) - (lgs.hidden ? 20 : 120))) + 'px');
+    if (cfgEl && !cfgEl.hidden) cfgEl.style.maxHeight = Math.round(Math.max(160, caixa.clientHeight - (lado.offsetTop + cfgEl.offsetTop) - (lgs.hidden ? 20 : 120))) + 'px';
     const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = parseFloat(getComputedStyle(lgs).bottom) || 12;
     const m = Math.max(90, h - pe - base - 10);
     lgs.style.setProperty('--st-lgs-max', Math.round(celular() ? Math.min(m, Math.max(140, h * 0.4)) : m) + 'px');

@@ -978,7 +978,7 @@
       _updatePath() {
         L.CircleMarker.prototype._updatePath.call(this);
         const t = this.options.n, R = this._renderer, x = R && R._ctx;
-        if (!t || !x || !this._map || this._map.getZoom() < 12 || this._empty()) return;
+        if (!t || !x || !R._drawing || !this._map || this._map.getZoom() < 12 || this._empty()) return;
         x.save(); x.globalAlpha = 1; x.font = '700 10px ui-monospace,Menlo,Consolas,monospace'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(t, this._point.x, this._point.y + 0.5); x.restore();
       },
