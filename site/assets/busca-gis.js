@@ -20,6 +20,44 @@
   let ok = null, info = null;
   const pronto = fetch(API + 'status').then(r => r.json()).then(j => { ok = !!j.ok; info = j; return ok; }).catch(() => { ok = false; return false; });
 
+  // ---------- tipo de proteção das chaves e religadores (pedido do dono, 02/12/2026) ----------
+  // dados/gis/protecao.json.gz (gis/gera_protecao.py): { chave: [tipo, elo, 'NA'|'NF', papel] }, carregado UMA vez e só quando
+  // preciso (DecompressionStream, como o gis-estatico.js). O papel é o da classificação T1/T2/T3 (gis/classifica_regras.py).
+  const PROT_URL = (function () { try { return new URL('../dados/gis/protecao.json.gz', AQUI).href; } catch (e) { return '/dados/gis/protecao.json.gz'; } })();
+  let PROT = null, protP = null;
+  const chaveN = s => { let k = String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (/^\d+$/.test(k)) k = k.replace(/^0+/, '') || '0'; return k; };
+  function carregaProt() {
+    if (protP) return protP;
+    protP = (async () => {
+      try {
+        const r = await fetch(PROT_URL);
+        if (!r.ok) return null;
+        const r2 = r.clone();
+        try {
+          if (typeof DecompressionStream === 'undefined') throw new Error('sem DecompressionStream');
+          PROT = JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text());
+        } catch (e) { PROT = await r2.json(); }       // (servidor que já entrega descompactado)
+      } catch (e) { PROT = null; }
+      if (PROT && typeof camada !== 'undefined' && camada.ultimo) camada.desenha(camada.ultimo.gs, camada.ultimo.modo);   // símbolos de manobra
+      if (PROT && typeof cartao !== 'undefined' && cartao && grupoAtual) poeAtributos();
+      return PROT;
+    })();
+    return protP;
+  }
+  const TIPO_PROT = { RD: 'Religador de linha', FU: 'Chave fusível', FR: 'Chave fusível religadora', IS: 'Chave interruptora sob carga', CF: 'Chave faca', CT: 'Chave tripolar' };
+  const PAPEL_PROT = { religador: 'Religador — abre T2', protecao: 'Proteção — abre T3', manobra: 'Manobra — não muda a classe' };
+  // { tipo, elo, est, papel, txt, papelTxt } do equipamento de número operativo rot (null se não for chave/religador da base)
+  function infoProt(rot) {
+    const p = PROT && PROT[chaveN(rot)];
+    if (!p) return null;
+    const [t, cap, est, papel] = p, na = est === 'NA';
+    const elo = t === 'RD' ? '' : cap === 'LAM' ? 'lâmina (LAM)' : cap ? 'elo ' + cap : 'sem elo';
+    return { papel: na ? 'manobra' : papel, na,
+      txt: [TIPO_PROT[t] || t, elo, na ? 'NA (normalmente aberta)' : 'NF'].filter(Boolean).join(' · '),
+      papelTxt: na ? 'Aberta (NA) — não muda a classe' : PAPEL_PROT[papel] };
+  }
+  const protEhChave = (cam, tipo) => cam === 'is' || /^(Religador|Chave)/.test(tipo || '');
+
   // cor de cada tipo (lista da busca, marca do ponto, cartão): a da simbologia oficial (QGIS SIMBOLOS/*.qml); ponto de
   // entrega (preto no QGIS) e UC ficam verdes, para ler no tema escuro
   const COR = { 'Poste': '#e7eaeb', 'Transformador': '#16a34a', 'Religador': '#1e3a8a', 'Religador (NA)': '#1aff01',
@@ -125,9 +163,9 @@
   const LETRA = { RL: 'RL', FR: 'FR', FU: 'FU', CF: 'CF', CT: 'CT', IS: 'IS', EQ: '' };
   function simbInfo(sk) {
     if (sk.startsWith('is:')) {
-      const [, sub, est] = sk.split(':');
+      const [, sub, est, man] = sk.split(':');
       return { f: 'quad', mm: 2.5 * (sub === 'RL' ? 1.5 : sub === 'FR' ? 1.25 : 1.1), cor: est === 'A' ? '#e040fb' : sub === 'RL' ? '#1e3a8a' : '#7fe7ff', borda: est === 'A' ? '#6a0080' : sub === 'RL' ? '#c7d2fe' : '#006b80',
-        txt: LETRA[sub] || '', vazado: false };   // (pedido do João, 02/12/2026: aberta roxa, fechada azul-clarinho)
+        txt: LETRA[sub] || '', vazado: false, tracejada: man === 'M' };   // (pedido do João, 02/12/2026: aberta roxa, fechada azul-clarinho)
     }
     return ({
       'tr:E': { f: 'tri', mm: 5, cor: '#16a34a' }, 'tr:P': { f: 'tri', mm: 5, cor: '#0501ff' },
@@ -196,6 +234,9 @@
     forma(I.f); if (I.dupla) forma('estrela5b');
     const pinta = f => { caminho(c, f, r); c.fillStyle = I.cor; c.fill(); c.strokeStyle = I.borda || '#232323'; c.lineWidth = I.borda && I.f === 'circ' ? Math.max(1, px * 0.1) : I.dupla ? Math.max(0.5, px * 0.05) : 1; c.stroke(); };
     pinta(I.f); if (I.dupla) pinta('estrela5b');
+    if (I.tracejada) {                                // chave de manobra (sem elo / LAM): contorno interno tracejado
+      caminho(c, I.f, r * 0.72); c.setLineDash([Math.max(1.2, px * 0.13), Math.max(1.2, px * 0.13)]); c.strokeStyle = '#0b2f3a'; c.lineWidth = Math.max(1, px * 0.09); c.stroke(); c.setLineDash([]);
+    }
     if (I.vazado) { c.fillStyle = 'rgba(8,12,10,.78)'; c.fillRect(-r * 0.52, -r * 0.52, r * 1.04, r * 1.04); }
     if (I.ponto) { c.beginPath(); c.arc(0, -r * 0.35, Math.max(1.2, r * 0.3), 0, 2 * Math.PI); c.fillStyle = I.ponto; c.fill(); }
     if (comTxt && I.txt && px >= 11) {
@@ -454,6 +495,13 @@
   // Dois canvas (o da tela e o de trás): o desenho novo é feito no de trás em fatias de ~8 ms por quadro (na máquina fraca,
   // milhares de símbolos de uma vez travavam o fim do movimento) e só então troca; no meio de um zoom a fatia para.
   const PAD = 0.25, FATIA_MS = 8;
+  // chave fechada sem elo ou com lâmina: símbolo com borda tracejada (os dados de proteção carregam sob demanda)
+  const ehManobra = g => {
+    if (!g.s || !g.s.startsWith('is:') || g.s.startsWith('is:RL') || g.s.endsWith(':A')) return false;
+    if (!PROT) { carregaProt(); return false; }
+    const p = PROT[chaveN(g.r)];
+    return !!p && p[3] === 'manobra';
+  };
   const camada = {
     cvs: null, cv: null, d: null, pos: [], grade: null, ultimo: null, job: null, ms: 0,
     cria() {
@@ -514,7 +562,7 @@
         if (filtro && g.pri > 6) continue;
         const x = g.x0 * k - ox, y = g.y0 * k - oy;   // (projetado uma vez no zoom 0, na chegada do bloco)
         if (x < -20 || y < -20 || x > D.W + 20 || y > D.H + 20) continue;
-        const px = job.tam[g.s] || (job.tam[g.s] = pxDe(g.s, z)), s = sprite(g.s, px, txt);
+        const sk = ehManobra(g) ? g.s + ':M' : g.s, px = job.tam[sk] || (job.tam[sk] = pxDe(sk, z)), s = sprite(sk, px, txt);
         c.drawImage(s.cv, Math.round(x * d - s.ax), Math.round(y * d - s.ay));
         if (comSelo && g.n > 0) {
           const b = selo(g.n);
@@ -565,7 +613,11 @@
     if (!g) { if (dicaL && map) map.closeTooltip(dicaL); return; }
     if (!dicaL) dicaL = L.tooltip({ direction: 'top', offset: [0, -8], className: 'gis-dica', opacity: 1 });
     const r = resumoMembros(g.m), poste = g.m.some(x => x[1] === 'po');
-    dicaL.setLatLng([g.la, g.lo]).setContent(`<b>${esc(g.t)}</b> ${esc(g.r)}${g.a ? ' · ' + esc(g.a) : ''}` +
+    const eq = [protEhChave(g.c, g.t) && { rot: g.r }, ...g.m.filter(x => x[1] === 'is').map(x => ({ rot: x[3] }))].filter(Boolean);
+    if (eq.length && !PROT) carregaProt().then(v => { if (v && dicaG === g) { dicaG = null; dica(g); } });
+    const pt = eq.map(e => infoProt(e.rot)).filter(Boolean).map(i => `<br><span class="gis-dica-p" data-p="${i.papel}">` +
+      `${esc(i.txt)}<br><b>${esc(i.papelTxt)}</b></span>`).join('');
+    dicaL.setLatLng([g.la, g.lo]).setContent(`<b>${esc(g.t)}</b> ${esc(g.r)}${g.a ? ' · ' + esc(g.a) : ''}` + pt +
       (r ? `<br><span class="gis-dica-m">+ ${esc(r)}${poste ? ' (mesmo poste)' : ''}</span>` : ''));
     map.openTooltip(dicaL);
   }
@@ -829,7 +881,7 @@
     grupoAtual = { membros, sel: it.id, itens: { [it.id]: j }, hist: null, meu };
     histEstado.todos = false;
     const corpo = el.querySelector('.gis-corpo');
-    corpo.innerHTML = abasHtml() + '<section class="gis-hist"><p class="gis-carrega">Carregando o histórico (OS e SS)…</p></section><div class="gis-attr"></div>';
+    corpo.innerHTML = abasHtml() + '<div class="gis-protx"></div><section class="gis-hist"><p class="gis-carrega">Carregando o histórico (OS e SS)…</p></section><div class="gis-attr"></div>';
     poeAtributos();
     const h = await pegaJson(`${API}historico?ids=${membros.map(m => m.id).join(',')}`);
     if (meu !== pedidoItem || !el.isConnected || !grupoAtual) return;
@@ -871,7 +923,20 @@
     poeAtributos();
     poeHist();
   }
+  // bloco "proteção" no alto do cartão (tipo, elo, NA/NF e o papel na classificação T1/T2/T3) das chaves e religadores
+  function poeProt() {
+    const G = grupoAtual, el = cartao && cartao.querySelector('.gis-protx');
+    if (!G || !el) return;
+    const it = G.membros.find(m => m.id === G.sel) || {};
+    el.innerHTML = '';
+    if (!protEhChave(it.cam, it.tipo)) return;
+    if (!PROT) { carregaProt(); return; }
+    const i = infoProt(it.rot);
+    if (i) el.innerHTML = `<div class="gis-prot" data-p="${i.papel}"><b>${esc(i.papelTxt)}</b><span>${esc(i.txt)}</span>` +
+      (i.papel === 'protecao' ? '<small>Fusível em série no tronco (religador a jusante carregando mais da metade da zona) também não muda a classe.</small>' : '') + '</div>';
+  }
   function poeAtributos() {
+    poeProt();
     const G = grupoAtual, el = cartao && cartao.querySelector('.gis-attr');
     if (!G || !el) return;
     const j = G.itens[G.sel], it = G.membros.find(m => m.id === G.sel) || {};
@@ -928,7 +993,8 @@
     ['bc', 'Banco de capacitor', '06_Equipamento_Regulacao · asterisco ciano'],
     ['cv', 'Conversor / inversor (SIGFI)', '06_Equipamento_Regulacao · asterisco magenta'],
     ['is:FR:F', 'Chave fusível religadora (trip saver)', 'quadrado azul-claro "FR"'],
-    ['is:FU:F', 'Chave fechada (NF)', 'quadrado azul-claro: fusível "FU" · faca "CF" · tripolar "CT" · interruptora "IS"'],
+    ['is:FU:F', 'Chave fechada (NF) com elo = proteção', 'quadrado azul-claro: fusível "FU" · faca "CF" · tripolar "CT" · interruptora "IS"; abre T3'],
+    ['is:FU:F:M', 'Chave de manobra (sem elo ou lâmina)', 'contorno interno tracejado; não muda a classe. Passe o mouse ou clique para ver o elo'],
     ['is:FU:A', 'Chave aberta (NA)', 'quadrado roxo'],
     ['tr:E', 'Transformador Energisa', '01_Transformador · triângulo verde'],
     ['tr:P', 'Transformador particular', 'triângulo azul'],
@@ -981,6 +1047,16 @@
 @media (prefers-reduced-motion:reduce){.gis-mk i{animation:none}}
 .gis-dica{font:12px var(--f-body,system-ui)}
 .gis-dica .gis-dica-m{color:#5a636a;font-size:11.5px}
+.gis-dica .gis-dica-p{font-size:11.5px;color:#3f484e}
+.gis-dica .gis-dica-p b{font-weight:700;color:#5a636a}
+.gis-dica .gis-dica-p[data-p=protecao] b{color:#b45309}
+.gis-dica .gis-dica-p[data-p=religador] b{color:#1e3a8a}
+.gis-prot{margin:10px 14px 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--pc,#7b868d);background:rgb(255 255 255/.05)}
+.gis-prot[data-p=protecao]{--pc:#ff9f1c}
+.gis-prot[data-p=religador]{--pc:#7fa6ff}
+.gis-prot b{display:block;font-size:13px;color:var(--pc,#cfd6db)}
+.gis-prot span{display:block;font-size:12px;color:var(--muted,#9aa4ab)}
+.gis-cartao .gis-prot small{text-transform:none;letter-spacing:0;display:block;margin-top:3px;font-size:11px;color:var(--muted,#9aa4ab)}
 .gis-simb{position:absolute;left:0;top:0}
 .gis-vis .gis-leg-b{min-width:30px;padding:8px 9px;margin-left:2px;border-left:1px solid rgb(255 255 255/.14);border-radius:0 7px 7px 0;font-weight:700}
 .gis-vis .gis-leg-b[aria-expanded=true]{background:rgb(255 255 255/.14);color:#fff}
