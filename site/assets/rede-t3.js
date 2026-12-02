@@ -208,6 +208,31 @@
       return pr;
     }
     let vez = 0;
+    // o vão T3 mais perto de um ponto (lat, lon), até px pixels do zoom z (02/12, sem /api/vao/perto no github.io): baixa as
+    // células em volta e mede a distância do ponto a cada segmento; devolve o alimentador (ind.als) e a distância em px
+    async function perto(m) {
+      const zi = Math.max(ind.niveis[0].z[0], Math.min(ind.niveis[ind.niveis.length - 1].z[1], Math.round(m.z)));
+      const N = ind.niveis.find(n => zi >= n.z[0] && zi <= n.z[1]);
+      if (!N) return { t: 'perto', id: m.id, al: null };
+      const K = 256 * Math.pow(2, m.z), r = m.px / K, wx = X(m.lon), wy = Y(m.lat);
+      const ds = await Promise.all(nomesDe(N, wx - r, wy - r, 2 * r, 0).map(n => celula(N, n, ++vez)));
+      let best = r * r, ai = -1;
+      for (const d of ds) {
+        const { xs, ys, ini, bb, al } = d, np = ini.length - 1;
+        for (let i = 0; i < np; i++) {
+          const q = i * 4;
+          if (bb[q] > wx + r || bb[q + 2] < wx - r || bb[q + 1] > wy + r || bb[q + 3] < wy - r) continue;
+          for (let j = ini[i]; j < ini[i + 1] - 1; j++) {
+            const ax = xs[j], ay = ys[j], dx = xs[j + 1] - ax, dy = ys[j + 1] - ay, l2 = dx * dx + dy * dy;
+            let t = l2 ? ((wx - ax) * dx + (wy - ay) * dy) / l2 : 0;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const ex = ax + t * dx - wx, ey = ay + t * dy - wy, d2 = ex * ex + ey * ey;
+            if (d2 < best) { best = d2; ai = al[i]; }
+          }
+        }
+      }
+      return { t: 'perto', id: m.id, al: ai >= 0 ? ind.als[ai] : null, px: ai >= 0 ? Math.sqrt(best) * K : null };
+    }
     // as células que o quadro (z, x, y) toca, com a margem mg (em coordenadas do mundo)
     function nomesDe(N, X0, Y0, sp, mg) {
       const lo0 = (X0 - mg) * 360 - 180, lo1 = (X0 + sp + mg) * 360 - 180, la1 = LAT(Y0 - mg), la0 = LAT(Y0 + sp + mg);
@@ -281,6 +306,7 @@
         for (const c of m.cods) { const i = iAl.get(c); if (i !== undefined) foraAl[i] = 0; }
         return;
       }
+      if (m.t === 'perto') { let r; try { r = await perto(m); } catch (er) { r = { t: 'perto', id: m.id, al: null, erro: 1 }; } porta.postMessage(r); return; }
       if (m.t === 'x') { if (desiste.size > 5000) desiste.clear(); desiste.add(m.id); return; }
       if (m.t === 'pre') { pre(m); return; }
       if (m.t === 'mem') { porta.postMessage({ t: 'mem', celulas: cache.size, bytes, baixadas: nBaixadas, bytesBaixados }); return; }
@@ -324,8 +350,18 @@
   }
   const envia = (m, tr) => { if (porta) porta.postMessage(m, tr || []); };
   let memResp = null;
+  const pertoEsp = new Map();
+  // o vão T3 mais perto de lat/lon (até px pixels no zoom z): {al, px} ou null (sem vão perto, ou o índice ainda não veio)
+  const perto = (lat, lon, z, px) => new Promise(ok => {
+    if (!porta || !indice) { ok(null); return; }
+    const id = ++nId;
+    pertoEsp.set(id, ok);
+    setTimeout(() => { if (pertoEsp.delete(id)) ok(null); }, 6000);
+    envia({ t: 'perto', id, lat, lon, z, px: px || 10 });
+  });
   function recebe(e) {
     const m = e.data;
+    if (m.t === 'perto') { const f = pertoEsp.get(m.id); pertoEsp.delete(m.id); if (f) f(m.al ? { al: m.al, px: m.px } : null); return; }
     if (m.t === 'mem') { if (memResp) { memResp(m); memResp = null; } return; }
     if (m.t !== 'q') return;
     const cv = espera.get(m.id);
@@ -608,6 +644,7 @@
 
   window.ARGOS_T3 = {
     liga: on => liga(on === undefined ? true : on), ligado: () => ligado,
+    perto: (lat, lon, z, px) => perto(lat, lon, z, px),
     // medidas: quadros desenhados, o tempo médio (total e só o desenho) e o maior, as células na memória e os bytes
     medidas: () => new Promise(ok => {
       const base = { modo, quadros: med.n, vazios: med.vazios, refeitos: med.refeitos, erros: med.erros, msMedio: med.n ? +(med.ms / med.n).toFixed(2) : 0,

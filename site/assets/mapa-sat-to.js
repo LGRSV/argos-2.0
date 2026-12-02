@@ -112,7 +112,7 @@
   // Fronteira agora só liga/desliga as divisas municipais tracejadas com o nome (poeDivisas); a navegação antiga por
   // regionais/polos/municípios (véu, cartões, níveis, animação) fica sempre desligada
   let fronteira = false;
-  let divisasOn = lsGet('st-divisas') === '1', divL = null, divRend = null;
+  let divisasOn = lsGet('st-divisas') === '1', divL = null, divRend = null, divNomes = null;
   const anosOff = new Set(), nexeOn = new Set();             // anos desligados; criadas ('c') e pendentes ('p') ligadas
   // camadas (pedido do usuário: "a mesma faixa de opção de quando eu selecionava um alimentador"): a fileira NAE | Faixa |
   // Inspeção | Insp→manut | Manutenção | Queimadas do mapa do alimentador (lupa-painel.js, .lp-cams), no alto do cartão da
@@ -860,6 +860,7 @@
     '.st-pop[hidden]{display:none}.st-pop-h{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 8px;font:700 13px var(--f-body,sans-serif)}' +
     '.st-pop-h button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:6px;font:400 18px/28px var(--f-body,sans-serif)}.st-pop-h button:hover{background:rgba(255,255,255,.1)}' +
     '.st-pop-h button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
+    '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
     '.st-fr .st-eng{min-width:40px;padding:0 10px}.st-fr .st-eng svg{width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
     '.st-fr .st-eng[aria-expanded="true"]{background-color:var(--vidro-hover,rgba(255,255,255,.14))}';
   function configuracoes(abrir) {
@@ -870,6 +871,14 @@
     cfgEl.innerHTML = '<div class="st-pop-h"><span>Configurações</span><button type="button" aria-label="Fechar as configurações">×</button></div>';
     cfgEl.firstChild.lastChild.addEventListener('click', () => configuracoes(false));
     cfgEl.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel() : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
+    // (02/12) Abrir alimentador: a pagina completa (padrao) ou no mapa (alimentador-no-mapa.js)
+    const ab = document.createElement('div');
+    ab.className = 'st-cfg-ab';
+    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="pagina">Página completa (padrão)</option><option value="mapa">No mapa</option></select></label>';
+    const sel = ab.querySelector('select');
+    sel.value = alAbrir();
+    sel.addEventListener('change', () => { lsSet('st-al-abrir', sel.value); });
+    cfgEl.append(ab);
     cfgEl.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); configuracoes(false); } };
     cfgEl.hidden = false;
     if (b) b.setAttribute('aria-expanded', 'true');
@@ -943,7 +952,7 @@
     if (!ja) { if (on === divisasOn && (!on || divL)) return; divisasOn = on; lsSet('st-divisas', on ? '1' : '0'); }
     if (frBt) frBt.setAttribute('aria-pressed', String(divisasOn));
     if (!map) return;
-    if (!on) { if (divL) { divL.remove(); divL = null; } return; }
+    if (!on) { if (divL) { divL.remove(); divL = null; } if (divNomes) { map.off('moveend', divNomes); divNomes = null; } return; }
     if (divL) return;
     divL = L.layerGroup();                                  // (marca: já está sendo feita)
     const t0 = performance.now();
@@ -972,11 +981,64 @@
     const op = { pane: 'st-divisas', renderer: divRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#000', weight: 3.2, opacity: 0.35 }, op)));
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#fff', weight: 1.6, opacity: 0.95, dashArray: '6 5' }, op)));
+    const nomes = [];                                       // [{a, mk}]: o marcador de cada nome (segue a tela: nomesNaTela)
     for (const a of Object.values(Dv.mun)) {
       const r = a.rot; if (!r) continue;
-      divL.addLayer(L.marker(r, { pane: 'st-divisas', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: '', iconSize: null, html: `<div class="st-divn">${esc(a.nome)}</div>` }) }));
+      const mk = L.marker(r, { pane: 'st-divisas', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: '', iconSize: null, html: `<div class="st-divn">${esc(a.nome)}</div>` }) });
+      divL.addLayer(mk);
+      nomes.push({ a, mk, r0: null });
     }
+    // (02/12, pedido do dono) O nome do município acompanha a tela: com o centro dele fora da vista (zoom, arrasto), vai para o
+    // centro da parte dele que está visível (amostras numa grade dentro da vista, só as que caem no município; o ponto mais
+    // perto do centro delas se o centro cai fora, num recorte). Cada nome fica no pedaço do próprio município: sem sobrepor.
+    // Só no fim do movimento (moveend/zoomend), um cálculo leve.
+    const nomesNaTela = () => {
+      if (!divL || !map || estado !== 'on') return;
+      const z = map.getZoom(), k = Math.pow(2, z), pb = map.getPixelBounds();
+      const mx = 44 / k, my = 14 / k;                       // (folga: o nome, centrado, não sai pela beira)
+      const vx0 = pb.min.x / k + mx, vx1 = pb.max.x / k - mx, vy0 = pb.min.y / k + my, vy1 = pb.max.y / k - my;
+      if (vx1 <= vx0 || vy1 <= vy0) return;
+      const dentroW = (a, x, y) => {
+        let d = false;
+        for (const { w } of a.aneis) for (let i = 0, j = w.length / 2 - 1; i < w.length / 2; j = i++) {
+          const xi = w[2 * i], yi = w[2 * i + 1], xj = w[2 * j], yj = w[2 * j + 1];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+        }
+        return d;
+      };
+      const mapa0 = map.project.bind(map), dez = map.unproject.bind(map);
+      for (const n of nomes) {
+        const a = n.a;
+        if (!a.wb) {                                        // (a caixa do município em px do zoom 0, uma vez)
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          for (const { w } of a.aneis) for (let i = 0; i < w.length; i += 2) { if (w[i] < x0) x0 = w[i]; if (w[i] > x1) x1 = w[i]; if (w[i + 1] < y0) y0 = w[i + 1]; if (w[i + 1] > y1) y1 = w[i + 1]; }
+          a.wb = [x0, y0, x1, y1];
+        }
+        const r = mapa0(L.latLng(a.rot), 0);
+        if (r.x >= vx0 && r.x <= vx1 && r.y >= vy0 && r.y <= vy1) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (o centro à vista: onde sempre)
+        const x0 = Math.max(a.wb[0], vx0), x1 = Math.min(a.wb[2], vx1), y0 = Math.max(a.wb[1], vy0), y1 = Math.min(a.wb[3], vy1);
+        if (x1 <= x0 || y1 <= y0) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (nada dele na tela)
+        let sx = 0, sy = 0, c = 0, pts = [];
+        const G = 14;
+        for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+          const x = x0 + (i + 0.5) * (x1 - x0) / G, y = y0 + (j + 0.5) * (y1 - y0) / G;
+          if (dentroW(a, x, y)) { sx += x; sy += y; c++; pts.push([x, y]); }
+        }
+        if (!c) { if (n.fora) { n.mk.setLatLng(a.rot); n.fora = false; } continue; }   // (só uma fresta: sem nome na tela)
+        let cx = sx / c, cy = sy / c;
+        if (!dentroW(a, cx, cy)) {                          // (o centro das amostras caiu fora do município: a amostra mais perto dele)
+          let m = Infinity;
+          for (const [x, y] of pts) { const d = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (d < m) { m = d; cx = x; cy = y; } }
+        }
+        n.mk.setLatLng(dez(L.point(cx, cy), 0));
+        n.fora = true;
+      }
+    };
+    if (divNomes) map.off('moveend', divNomes);
+    divNomes = nomesNaTela;
+    map.on('moveend', divNomes);
+    nomesNaTela();
     const zoomNomes = () => { const pn = map.getPane('st-divisas'); if (pn) pn.classList.toggle('st-divs-z', map.getZoom() < 9); };
     map.off('zoomend', zoomNomes); map.on('zoomend', zoomNomes); zoomNomes();
     divL.addTo(map);
@@ -3313,6 +3375,9 @@
     'font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif);white-space:nowrap;box-shadow:0 10px 24px -8px rgb(0 0 0 / .6);pointer-events:none}.st-abrindo[hidden]{display:none}' +
     '.st-abrindo i{flex:none;width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--accent,#fde047);animation:st-gira .8s linear infinite}' +
     '@keyframes st-gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.st-abrindo i{animation:none}}' +
+    'iframe.st-alfr{position:fixed;inset:0;z-index:2147483000;width:100%;height:100%;border:0;margin:0;padding:0;opacity:0;pointer-events:none;background:transparent;color-scheme:normal}' +
+    'iframe.st-alfr.on{opacity:1;pointer-events:auto}' +
+    '@media (prefers-reduced-motion:no-preference){iframe.st-alfr{transition:opacity .18s ease-out}}' +
     // a nota da regra das OS de faixa na legenda (o "i")
     '.lg-i{all:unset;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font:700 10.5px/1 var(--f-body,sans-serif);font-style:italic;cursor:help;opacity:.8}' +
     '.lg-i:hover,.lg-i:focus-visible{opacity:1;outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -3328,7 +3393,7 @@
   const IC_FX = svgI('<path d="M4 20 20 4M7 20h13M4 17V4"/>');
   function abreCartao(cod, ll) {
     if (!cod || !map) return;
-    if (alInt && alInt.cod !== cod) { abreAl(cod); return; }   // (com um alimentador aberto, o cartão é o dele)
+    if (alInt && alInt.cod !== cod) { abreAlMapa(cod); return; }   // (com um alimentador aberto, o cartão é o dele)
     poeAlcEstilo();
     const g = document.querySelector('.gis-cartao'); if (g) g.remove();   // (um cartão por vez no canto)
     if (!cartaoAl) {
@@ -3634,7 +3699,7 @@
     if (ALM) ALM.modo(m);
     return m;
   }
-  function abreAl(cod, modo) {
+  function abreAlMapa(cod, modo) {
     if (!cod || !map || estado !== 'on') return false;
     if (alInt && alInt.cod === cod) { if (modo) alModo(modo); return true; }   // (clique repetido não recomeça)
     if (!alInt) {
@@ -3707,7 +3772,7 @@
   }
   // fecha o alimentador aberto: o desenho, o painel e o esmaecido saem; a vista e as camadas voltam como estavam antes de
   // abrir (semVista: o satélite fechando, nada de voo)
-  function fechaAl(foco, semVista) {
+  function fechaAlMapa(foco, semVista) {
     if (!alInt) return false;
     const a = alInt;
     alInt = null;
@@ -3727,6 +3792,115 @@
     pedeRotulos();
     return true;
   }
+
+  // ---------- o mapa do alimentador completo por cima (a página antiga num quadro; o abreAl de antes) ----------
+  let sob = null;                                          // { cod, fr, t0, on, aviso, cargas }
+  const urlAlP = (cod, extra) => `alimentadores/${encodeURIComponent(cod)}/?cheia=1${extra || ''}`;
+  function abreAlPag(cod, modo) {
+    poeAlcEstilo();
+    if (sob && sob.cod === cod && !modo) return true;     // clique repetido não recomeça
+    if (sob) tiraSob(sob, false);
+    const r = caixaSat.getBoundingClientRect(), c = map.containerPointToLatLng([-r.left, -r.top]);
+    const vista = `&vista=${c.lat.toFixed(6)},${c.lng.toFixed(6)},${map.getZoom().toFixed(4)}` + (modo ? '&modo=' + modo : '');
+    const fr = document.createElement('iframe');
+    fr.className = 'st-alfr';
+    fr.title = `Mapa do alimentador ${cod}`;
+    fr.setAttribute('allow', 'fullscreen; clipboard-write');
+    fr.setAttribute('aria-hidden', 'true');
+    const s = sob = { cod, fr, t0: performance.now(), on: false, aviso: 0, cargas: 0, modo: modo || '' };
+    tempos.alClique = s.t0; tempos.alPronto = tempos.alVisivel = null;
+    fr.addEventListener('st-al', e => recebeSob(s, e.detail || {}));
+    fr.addEventListener('load', () => carregouSob(s));
+    fr.src = RAIZ + urlAlP(cod, vista);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).append(fr);
+    caixaSat.style.cursor = 'progress';
+    s.aviso = setTimeout(() => { if (sob === s && !s.on) avisoSob(`Abrindo ${cod}${modo === 'faixa' ? ' no modo Limpeza de faixa' : ''}…`); }, 250);
+    return true;
+  }
+  function recebeSob(s, d) {
+    if (sob !== s) return;
+    if (d.tipo === 'pronto' && !s.on) {
+      s.on = true;
+      clearTimeout(s.aviso); avisoSob(null);
+      tempos.alPronto = performance.now() - s.t0;
+      s.fr.removeAttribute('aria-hidden');
+      s.fr.classList.add('on');
+      caixaSat.style.cursor = '';
+      realca(null); balao.hidden = true;
+      const fim = () => {
+        if (sob !== s) return;
+        tempos.alVisivel = performance.now() - s.t0;
+        try { s.fr.contentWindow.focus(); s.fr.contentDocument.dispatchEvent(new Event('st-al-visivel')); } catch (e) { /* já saiu */ }
+      };
+      if (calmo()) fim(); else setTimeout(fim, 200);
+    } else if (d.tipo === 'sai') fechaAl();
+    else if (d.tipo === 'limpa') limpaAl(d.vista);
+  }
+  // o ✕ do aberto no menu Alimentadores dele (selecionados.js): fecha o quadro e o satélite fica na vista em que estava o
+  // mapa dele, sem alimentador realçado
+  function limpaAl(v) {
+    fechaAl();
+    fechaCartao();
+    realca(null);
+    if (balao) balao.hidden = true;
+    if (!map || !Array.isArray(v) || !v.every(Number.isFinite)) return;
+    const r = caixaSat.getBoundingClientRect(), z = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), v[2]));
+    map.setView(map.unproject(map.project([v[0], v[1]], z).add(map.getSize().divideBy(2)).add([r.left, r.top]), z), z, { animate: false });
+  }
+  function carregouSob(s) {
+    if (sob !== s) return;
+    let w = null;
+    try { w = s.fr.contentWindow; void w.location.pathname; } catch (e) { w = null; }
+    s.cargas++;
+    const ok = w && /\/alimentadores\/[^/]+\/$/.test(w.location.pathname) && w.document.querySelector('.mapbox');
+    if (ok) {                                             // (a página avisa 'pronto' sozinha)
+      // vigia: a página chegou mas os scripts dela não (servidor ocupado recusando conexões): sem o mapa dela em 20 s, sai
+      clearTimeout(s.vigia);
+      s.vigia = setTimeout(() => {
+        if (sob !== s || s.on) return;
+        let m = false; try { m = !!s.fr.contentWindow.__map; } catch (e) { /* saiu */ }
+        if (m) return;
+        fechaAl();
+        avisoSob(`O mapa de ${s.cod} não abriu (o servidor não respondeu): tente de novo`);
+        setTimeout(() => { if (!sob) avisoSob(null); }, 4000);
+      }, 20000);
+      return;
+    }
+    if (s.cargas === 1 || !w) {                            // não abriu (sem rede, página que não existe)
+      fechaAl();
+      avisoSob(`O mapa de ${s.cod} não abriu`);
+      setTimeout(() => { if (!sob) avisoSob(null); }, 3000);
+      return;
+    }
+    const href = w.location.href, u = new URL(href);
+    if (u.pathname === location.pathname || u.pathname === new URL(RAIZ).pathname) { fechaAl(); return; }   // de volta à página inicial: só fecha
+    fechaAl(); location.href = href;                       // outra página (um link dele): no lugar desta
+  }
+  function tiraSob(s, suave) {
+    clearTimeout(s.aviso); clearTimeout(s.vigia);
+    if (sob === s) { sob = null; avisoSob(null); caixaSat.style.cursor = ''; }
+    const fr = s.fr, foco = fr.contains(document.activeElement) || document.activeElement === fr;
+    fr.classList.remove('on');
+    fr.setAttribute('aria-hidden', 'true');
+    if (foco || document.activeElement === document.body) {
+      const v = cartaoAl && !cartaoAl.hidden && cartaoAl.querySelector('[data-acao="abre"]');
+      (v || caixaSat).focus({ preventScroll: true });
+    }
+    if (suave && s.on && !calmo()) setTimeout(() => fr.remove(), 200); else fr.remove();
+  }
+  function fechaAlPag() { const s = sob; if (!s) return false; tiraSob(s, true); return true; }
+
+  // (02/12, pedido do dono: "restaura aquele painel do alimentador anterior") Abrir alimentador: pagina completa (padrao: o
+  // mapa e o painel de sempre da pagina dele, num quadro por cima do satelite) ou no mapa (alimentador-no-mapa.js, a opcao
+  // das Configuracoes), guardado em localStorage ('st-al-abrir')
+  const alAbrir = () => (lsGet('st-al-abrir') === 'mapa' ? 'mapa' : 'pagina');
+  function abreAl(cod, modo) {
+    if (!cod || !map || estado !== 'on') return false;
+    if (alAbrir() === 'mapa') { if (sob) tiraSob(sob, false); return abreAlMapa(cod, modo); }
+    if (alInt) fechaAlMapa(false, true);
+    return abreAlPag(cod, modo);
+  }
+  function fechaAl(foco, semVista) { const a = fechaAlPag(), b = fechaAlMapa(foco, semVista); return a || b; }
 
   // ---------- Voltar (o botão à esquerda do olho e o Esc): um passo de cada vez ----------
   // o trecho escolhido do alimentador aberto → o alimentador aberto → o cartão do alimentador → o ponto marcado pela busca
@@ -3837,18 +4011,34 @@
   // mais (eram 404 no console a cada parada do mouse); com o servidor.py no PC, segue igual
   const semApiVao = () => window.__argosSemVao === true || /\.github\.io$/i.test(location.hostname) || /[?&]estatico=1\b/.test(location.search);
   const vaoFalhou = r => { if (!r || r.status === 404) window.__argosSemVao = true; return r; };
+  // o alimentador do vão T3 mais perto de ll (a até px pixels): com o servidor local, /api/vao/perto; sem ele (github.io,
+  // ?estatico=1), o vetorial do T3 (rede-t3.js: ARGOS_T3.perto, no navegador, sem servidor)
+  function t3Perto(ll, z, px) {
+    if (semApiVao()) return window.ARGOS_T3 && ARGOS_T3.perto ? ARGOS_T3.perto(ll.lat, ll.lng, z, px).then(r => (r && r.al) || null) : Promise.resolve(null);
+    return fetch(`${API_VAO}?leve=1&cams=mt&px=${px}&lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}&z=${z.toFixed(2)}`)
+      .catch(() => null)                                  // (sem resposta: vaoFalhou marca sem servidor)
+      .then(r => (vaoFalhou(r) && r.ok ? r.json() : null)).then(j => (j && j.vao && j.vao.al) || null).catch(() => null);
+  }
+  // clique (ou toque) no T3 sem o servidor da /api/vao/: o alimentador do vão mais perto (até 10 px; 24 no toque) abre como o da
+  // linha T1/T2 (cliqueLinha). Com o servidor local, o clique segue o caminho de antes (sobreT3, rede-raster.js)
+  function cliqueT3(e) {
+    if (!semApiVao() || !t3On || !map || map.getZoom() < 9 || !e.latlng || voandoN || estado !== 'on') return;
+    const z = map.getZoom(), toque = ponteiro === 'touch', ll = e.latlng;
+    t3Perto(ll, z, toque ? 24 : 10).then(al => {
+      if (!al || estado !== 'on' || !map || alInt || sob || !grupos.has(al)) return;
+      cliqueLinha(al, e);
+    });
+  }
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
-    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || semApiVao()) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
+    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
-      fetch(`${API_VAO}?leve=1&cams=mt&px=8&lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}&z=${z.toFixed(2)}`)
-        .catch(() => null)                                  // (sem resposta: vaoFalhou marca sem servidor)
-        .then(r => (vaoFalhou(r) && r.ok ? r.json() : null)).then(j => {
+      t3Perto(ll, z, 8)
+        .then(al => {
           if (n !== t3Seq || estado !== 'on' || !map) return;
-          const al = j && j.vao && j.vao.al;
           if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
           if (al && grupos.has(al)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
           else if (sobreT3) { sobreT3 = false; realca(null); map.getContainer().style.cursor = ''; }
@@ -4297,7 +4487,8 @@
       if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, ponteiro === 'touch' ? 24 : 12) >= 0) { cliqueDoAl(e.originalEvent); return; }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
-      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && map.getZoom() < 15 && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && !sob && !sobre && !pontos.em(e.containerPoint) && !(ponteiro === 'touch' && fronteira && !niv.mun)) cliqueT3(e);   // (o T3 sem a /api/vao/: o vão mais perto, no navegador)
       if (ponteiro === 'touch' && !naLinha) { if (rotAl) { rotAl = null; pedeRotulos(); } realca(null); if (balao) balao.hidden = true; }
       // um ponto (losango, foco, número da NAE): no toque, o balão dele (o mouse já o mostra ao passar); não abre nada
       const pt = !naLinha && pontos.em(e.containerPoint);
@@ -4776,11 +4967,17 @@
       e.preventDefault(); e.stopPropagation();
       if (e.repeat) return;
       if (estado !== 'on') { avisoFx('O mapa de satélite ainda não abriu. Espere abrir e abra um alimentador: clique numa linha.'); return; }
+      if (sob) {                                           // (a pagina do alimentador aberta por cima: o Ctrl+M e dela)
+        try { const w = sob.fr.contentWindow; w.focus(); w.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', ctrlKey: true, bubbles: true, cancelable: true })); } catch (er) { /* quadro saiu */ }
+        return;
+      }
       if (FXM && FXM.ativo()) { FXM.sai(); return; }
       if (alInt) { ligaFaixa(); return; }
       const cod = (cartaoAl && !cartaoAl.hidden && cartaoCod) || sobre;
       if (cod) { abreAl(cod); ligaFaixa(); return; }
       avisoFx('Abra um alimentador primeiro: clique numa linha.');
+    } else if (e.key === 'Escape' && sob && !e.defaultPrevented) {
+      e.preventDefault(); e.stopPropagation(); fechaAl();   // a pagina do alimentador aberta (ou abrindo) por cima: volta ao satelite
     } else if (e.key === 'Escape' && alInt && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))
       && !(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('alm-q') && document.activeElement.value)) {
       e.preventDefault(); e.stopPropagation(); voltar();    // o alimentador aberto: solta o trecho escolhido e, de novo, fecha
@@ -4935,7 +5132,7 @@
       }
       return null;
     },
-    alAberto: () => (alInt ? Object.assign({ cod: alInt.cod, on: !!(ALM && ALM.aberto() === alInt.cod), modo: modoDasCams() }, ALM ? { al: ALM.teste() } : {}) : null), osf: () => OSF, osSel: () => osSel,
+    alAberto: () => (sob ? { cod: sob.cod, on: sob.on, modo: sob.modo, src: sob.fr.getAttribute('src'), pagina: true } : alInt ? Object.assign({ cod: alInt.cod, on: !!(ALM && ALM.aberto() === alInt.cod), modo: modoDasCams() }, ALM ? { al: ALM.teste() } : {}) : null), osf: () => OSF, osSel: () => osSel,
     // botão Fronteira: pede true/false (como o clique no botão, com o satélite aberto); devolve a escolha
     fronteira: v => { if (v !== undefined && estado === 'on') poeFronteira(v); return fronteira; },
     // visão Limpeza: o conjunto na tela ('rede' ou 'faixa'), os km de cada situação no nível (ordem de SIT), o total do
