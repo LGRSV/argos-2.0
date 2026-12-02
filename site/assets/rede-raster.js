@@ -41,7 +41,10 @@
   const TEMAS = ['faixa', 'nae', 'insp', 'imn', 'man'];
   const Z_CLIQUE = 15;
   const Z_T3_DE = 9, Z_MT = 12;                             // T3 aparece do zoom 9 (some de longe); "mt" do 12
-  const ligadas = { t1: true, t2: true, t3: true, mt: true, bt: true, ativos: false };   // (raster de ativos desligado: tinha pontos de entrega e círculos antigos)
+  const ligadas = { t1: true, t2: true, t3: true, mt: true, bt: true, ativos: false };
+  // (02/12) a BT começa como o botão BT de mapa-sat-to.js a deixou (localStorage 'st-bt'): este arquivo carrega depois
+  // (defer) e antes a camada vinha ligada com o botão desligado
+  try { if (localStorage.getItem('st-bt') === '0') ligadas.bt = false; } catch (e) { /* sem localStorage: ligada */ }   // (raster de ativos desligado: tinha pontos de entrega e círculos antigos)
   let map = null, L = null, ind = null, tema = false, cls = { T1: true, T2: true, T3: true }, opL = 1;
   const est = {};                                           // por camada: {ex, layer, carregando}
   const med = { t0: performance.now(), primeiro: {}, carregados: 0, vazios: 0, erros: 0, novas: 0 };
