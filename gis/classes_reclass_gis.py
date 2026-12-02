@@ -20,10 +20,32 @@ TOL = 15.0   # m
 
 
 MODO = 'reclass'
+LAM_PAI = False
+_LAMS = None
+
+
+def lam_set():
+    global _LAMS
+    if _LAMS is None:
+        import sqlite3
+        con = sqlite3.connect('file:%s?mode=ro' % os.path.join(G.pasta_gpkg(), 'rede_gsa_eto.gpkg').replace(os.sep, '/'), uri=True)
+        _LAMS = {r[0] for r in con.execute("select Name from equipamentos_isolacao where \"Cap. do dispositivo de Proteção E S\" = 'LAM'")}
+        con.close()
+    return _LAMS
 
 
 def main(saida):
     global MODO
+    if '--protecao' in sys.argv:
+        # Pedido do João (02/12/2026): a classificação pela proteção do ARGOS 1.0 (scripts/gera_trechos.py, a "original
+        # mesmo": T1 do DJ ao 1º religador, T2 depois de RL, T3 depois de fusível, ramificação sem ativo mantém a classe)
+        # + chave LAM (lâmina) não abre T3: o trecho dela fica com a classe de onde saiu (T2 depois de RL; T1 antes)
+        # + T1 até a área urbana de outra cidade (só T2 vira T1, sem passar fusível). Lê os alimentadores do 1.0.
+        sys.argv.append('--original-t1')
+        RC.DA = os.environ.get('ARGOS_DA_1') or os.path.join(os.path.expanduser('~'), 'Documents', 'ARGOS-projeto', 'ARGOS',
+                                                                 'site', 'dados', 'alimentadores')
+        global LAM_PAI
+        LAM_PAI = True
     if '--original-t1' in sys.argv:
         # Pedido do João (02/12/2026): a classificação original do ARGOS 2.0 é a mais certa; só o T1 "furado" entre as
         # cidades (o tronco que segue como T2 depois do religador) vira T1 até a área urbana de outra cidade, sem passar
@@ -39,6 +61,19 @@ def main(saida):
             continue
         with open(os.path.join(RC.DA, f), encoding='utf-8') as fh:
             d = json.load(fh)
+        if LAM_PAI:
+            lam = lam_set()
+            por_nome = {x['nome']: x for x in d['trechos']}
+            mudou = True
+            while mudou:                               # (a classe do pai pode ter mudado também: repete até parar)
+                mudou = False
+                for x in d['trechos']:
+                    if x['classe'] == 'T3' and (x.get('inicio') or {}).get('chave') in lam:
+                        pai = por_nome.get(x.get('pai'))
+                        c = pai['classe'] if pai else 'T2'
+                        if c != 'T3' and c != x['classe']:
+                            x['classe'] = c
+                            mudou = True
         try:
             _, _, ctx = RC.reclassifica(d, urb)
         except Exception as e:
