@@ -699,6 +699,9 @@ def data_exec(ini, fim, criada=None):
     return fim.date().isoformat()
 
 
+ANO_MIN_FAIXA = 2022
+
+
 def le_os():
     import duckdb
     arq = os.path.join(OS_DIR, '*.parquet').replace(os.sep, '/')
@@ -710,6 +713,9 @@ def le_os():
     import pandas as pd
     for c in ('DATA_CRIACAO', 'INICIO_EXEC', 'FIM_EXEC'):
         df[c] = pd.to_datetime(df[c], errors='coerce')
+    # (02/12/2026, pedido do João) registros de faixa de 2021 para trás saem (a data da OS: fim, início ou criação)
+    dref = df['FIM_EXEC'].fillna(df['INICIO_EXEC']).fillna(df['DATA_CRIACAO'])
+    df = df[dref.isna() | (dref.dt.year >= ANO_MIN_FAIXA)].copy()
     return df
 
 
@@ -1539,6 +1545,8 @@ def main(R=None):
         det['crit'] = crit
         data = data_exec(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO) if r.SITUACAO == 'EXECUTADA' else None
         if r.SITUACAO == 'EXECUTADA' and not data:
+            continue
+        if data and int(str(data)[:4]) < ANO_MIN_FAIXA:   # (02/12/2026) limpeza de 2021 para trás sai
             continue
         textos[re.sub(r'\s+', ' ', str(r.NUMERO_OS))] = (desc.strip(), str(r.NUM_OBRA).strip() if isinstance(r.NUM_OBRA, str) else '')
         regs.append({
