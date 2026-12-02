@@ -276,7 +276,10 @@
       if (r.status === 404) { apiGrupos = false; return pede(); }
       return r.json().then(j => (j && j.ok ? j.g.map(prepGrupo) : null));
     }) : fetch(`${API}perto?bbox=${bb}&n=6000${so}`).then(r => r.json()).then(j => (j && j.ok ? j.itens.map(deItem).map(prepGrupo) : null));
-    const pr = pede().then(v => { if (v) { blocos.set(k, v); while (blocos.size > 400) blocos.delete(blocos.keys().next().value); } return v; })
+    // (02/12) sem a classe do servidor: calculada aqui antes de entrar no cache (classifica)
+    const cx = () => [t2lat(y + 1, z), t2lon(x, z), t2lat(y, z), t2lon(x + 1, z)];
+    const pr = pede().then(v => (semClasse(v) ? classifica(v, ...cx()).then(() => v, () => v) : v))
+      .then(v => { if (v) { blocos.set(k, v); while (blocos.size > 400) blocos.delete(blocos.keys().next().value); } return v; })
       .catch(() => null).finally(() => pedindo.delete(k));
     pedindo.set(k, pr);
     return pr;
@@ -307,9 +310,129 @@
     // bloco que não veio (o servidor reiniciando): tenta de novo daqui a pouco, sem esperar o próximo movimento
     if (res.some(v => !v)) { clearTimeout(tPerto); tPerto = setTimeout(plotaPerto, 2500); }
   }
-  // (30/11) os botões T1/T2/T3 também escondem os ativos da classe (g.k do servidor: 1, 2, 3; 0 = só BT, vai junto com o T3)
-  const clsLig = () => { try { const o = S() && S().cls && S().cls(); return o || { T1: true, T2: true, T3: true }; } catch (e) { return { T1: true, T2: true, T3: true }; } };
-  const passaCls = (g, c) => g.k == null || (g.k === 1 ? c.T1 : g.k === 2 ? c.T2 : c.T3);
+  // (30/11) os botões T1/T2/T3 também escondem os ativos da classe (g.k: 1, 2, 3; 0 = só BT). (02/12, pedido do dono) o
+  // ativo só de BT (nenhum vão de MT a poucos metros) segue o botão BT; no site sem servidor (github.io) a classe é
+  // calculada aqui (classifica, mais abaixo); sem como saber (g.k null), fica sempre
+  const clsLig = () => { try { const o = S() && S().cls && S().cls(); return o || { T1: true, T2: true, T3: true, BT: true }; } catch (e) { return { T1: true, T2: true, T3: true, BT: true }; } };
+  const passaCls = (g, c) => g.k == null || (g.k === 0 ? c.BT !== false : g.k === 1 ? c.T1 : g.k === 2 ? c.T2 : c.T3);
+
+  // ---------- a classe dos ativos sem o servidor (02/12) ----------
+  // O servidor (gis/api_grupos.py, _classes) dá a cada grupo a menor classe dos vãos MT do GIS a até ~3 m. Sem ele (a base
+  // estática do github.io), o mesmo teste é feito aqui, contra as linhas que o mapa já usa: o T1 e o T2 do estado.txt
+  // (ARGOS_SATMAP.linhasT12(), já lido pelo satélite) e o T3 do rede-t3.js de perto (dados/t3, nível c: células de 0,125°,
+  // 1e-6 grau, as mesmas que o T3 desenha; o navegador já as tem em cache). Por bloco que chega (os blocos z15/z17 da
+  // plotagem, ~1 km): os segmentos que passam na caixa do bloco, numa grade fina, e cada grupo testado só contra os da
+  // célula dele. Distância: até TOL_T12 m do T1/T2 (o estado.txt é simplificado) e TOL_T3 m do T3; nenhum = 0 (só BT).
+  // Feito uma vez por bloco (o resultado fica no grupo, g.k), fora do desenho.
+  const TOL_T12 = 9, TOL_T3 = 5, GR = 0.02;              // m, m e a grade grossa do T1/T2 (graus, ~2 km)
+  const classifica = (() => {
+    let t12 = null, t3ind = null;
+    const t3cel = new Map();
+    // T1/T2: os segmentos em Float64Array (la1, lo1, la2, lo2) e a classe; a grade grossa (célula → índices)
+    function montaT12(lista) {
+      const t0 = performance.now();
+      let n = 0;
+      for (const a of lista) for (const c of ['T1', 'T2']) for (const l of a[c] || []) n += Math.max(0, l.length - 1);
+      const sg = new Float64Array(n * 4), cl = new Uint8Array(n), grade = new Map();
+      let i = 0;
+      for (const a of lista) for (const c of ['T1', 'T2']) for (const l of a[c] || []) for (let k = 1; k < l.length; k++, i++) {
+        sg[4 * i] = l[k - 1][0]; sg[4 * i + 1] = l[k - 1][1]; sg[4 * i + 2] = l[k][0]; sg[4 * i + 3] = l[k][1]; cl[i] = c === 'T1' ? 1 : 2;
+        const x0 = Math.floor(Math.min(l[k - 1][1], l[k][1]) / GR), x1 = Math.floor(Math.max(l[k - 1][1], l[k][1]) / GR);
+        const y0 = Math.floor(Math.min(l[k - 1][0], l[k][0]) / GR), y1 = Math.floor(Math.max(l[k - 1][0], l[k][0]) / GR);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const kk = x * 100000 + y; let g = grade.get(kk); if (!g) grade.set(kk, g = []); g.push(i); }
+      }
+      classifica.t12ms = Math.round(performance.now() - t0); classifica.t12n = n;
+      return { sg, cl, grade };
+    }
+    const prontoT12 = () => t12 || (t12 = (S() && S().linhasT12 ? S().linhasT12() : Promise.resolve([])).then(montaT12).catch(() => montaT12([])));
+    const indT3 = () => t3ind || (t3ind = fetch(new URL('../dados/t3/indice.json', AQUI).href, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null))
+      .then(j => (j && j.niveis ? j.niveis.find(n => n.id === 'c') : null)).catch(() => null));
+    // uma célula do T3 (o le() de rede-t3.js, em graus): Float64Array de segmentos
+    function celT3(N, nome) {
+      if (t3cel.has(nome)) return t3cel.get(nome);
+      const info = N.cels[nome];
+      const p = !info ? Promise.resolve(null) : fetch(new URL(`../dados/t3/c/${nome}.txt?v=${info[0]}`, AQUI).href).then(r => (r.ok ? r.text() : '')).then(txt => {
+        const [ci, cj] = nome.split('_').map(Number), esc = N.esc, out = [];
+        let la = Math.round(cj * N.cel * esc), lo = Math.round(ci * N.cel * esc), p0 = 0;
+        const n = txt.length;
+        while (p0 < n) {
+          let t = txt.indexOf('\t', p0); if (t < 0) break;
+          t = txt.indexOf('\t', t + 1); if (t < 0) break;
+          p0 = t + 1;
+          let ant = null;
+          for (;;) {
+            const c = txt.charCodeAt(p0);
+            if (c === 10 || c === 13 || c === 32 || p0 >= n) { ant = null; p0++; if (c === 32) continue; if (c === 13 && txt.charCodeAt(p0) === 10) p0++; break; }
+            let v = 0, sh = 0, b;
+            do { b = txt.charCodeAt(p0++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+            la += v & 1 ? ~(v >> 1) : v >> 1;
+            v = 0; sh = 0;
+            do { b = txt.charCodeAt(p0++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+            lo += v & 1 ? ~(v >> 1) : v >> 1;
+            const q = [la / esc, lo / esc];
+            if (ant) out.push(ant[0], ant[1], q[0], q[1]);
+            ant = q;
+          }
+        }
+        return Float64Array.from(out);
+      }).catch(() => null);
+      t3cel.set(nome, p);
+      if (t3cel.size > 24) t3cel.delete(t3cel.keys().next().value);   // (as mais antigas saem: a memória não cresce)
+      return p;
+    }
+    // distância (m) do ponto ao segmento, numa projeção local
+    const dSeg = (la, lo, a, b, c, d, kx) => {
+      const ax = (b - lo) * kx, ay = (a - la) * 111320, bx = (d - lo) * kx, by = (c - la) * 111320, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      return Math.hypot(ax + t * dx, ay + t * dy);
+    };
+    return async function (gs, s, w, n, e) {
+      const ms = performance.now();
+      const T = await prontoT12(), N = await indT3();
+      const kx = 111320 * Math.cos(((s + n) / 2) * Math.PI / 180), mg = 0.0002;
+      // T1/T2 da caixa do bloco
+      const seg12 = new Set();
+      for (let x = Math.floor((w - mg) / GR); x <= Math.floor((e + mg) / GR); x++) for (let y = Math.floor((s - mg) / GR); y <= Math.floor((n + mg) / GR); y++) for (const i of T.grade.get(x * 100000 + y) || []) seg12.add(i);
+      // T3 das células da caixa (nível c)
+      const s3 = [];
+      if (N) {
+        const nomes = [];
+        for (let i = Math.floor((w - mg) / N.cel); i <= Math.floor((e + mg) / N.cel); i++) for (let j = Math.floor((s - mg) / N.cel); j <= Math.floor((n + mg) / N.cel); j++) if (N.cels[i + '_' + j]) nomes.push(i + '_' + j);
+        for (const f of await Promise.all(nomes.map(nm => celT3(N, nm)))) {
+          if (!f) continue;
+          for (let k = 0; k < f.length; k += 4) {
+            if (Math.max(f[k], f[k + 2]) < s - mg || Math.min(f[k], f[k + 2]) > n + mg || Math.max(f[k + 1], f[k + 3]) < w - mg || Math.min(f[k + 1], f[k + 3]) > e + mg) continue;
+            s3.push(f[k], f[k + 1], f[k + 2], f[k + 3]);
+          }
+        }
+      }
+      const cpu0 = performance.now();
+      // grade fina (~55 m) da caixa: cada segmento nas células que a caixa dele toca
+      const FG = 0.0005, fina = new Map(), poe = (la1, lo1, la2, lo2, v) => {
+        for (let x = Math.floor((Math.min(lo1, lo2) - 0.0001) / FG); x <= Math.floor((Math.max(lo1, lo2) + 0.0001) / FG); x++)
+          for (let y = Math.floor((Math.min(la1, la2) - 0.0001) / FG); y <= Math.floor((Math.max(la1, la2) + 0.0001) / FG); y++) {
+            if (x < Math.floor(w / FG) - 1 || x > Math.floor(e / FG) + 1 || y < Math.floor(s / FG) - 1 || y > Math.floor(n / FG) + 1) continue;
+            const kk = x * 1000000 + y; let l = fina.get(kk); if (!l) fina.set(kk, l = []); l.push(v);
+          }
+      };
+      for (const i of seg12) poe(T.sg[4 * i], T.sg[4 * i + 1], T.sg[4 * i + 2], T.sg[4 * i + 3], i);
+      for (let k = 0; k < s3.length; k += 4) poe(s3[k], s3[k + 1], s3[k + 2], s3[k + 3], -1 - k);
+      for (const g of gs) {
+        if (g.k != null) continue;
+        let k = 0;
+        const x = Math.floor(g.lo / FG), y = Math.floor(g.la / FG);
+        for (let dx = -1; dx <= 1 && k !== 1; dx++) for (let dy = -1; dy <= 1 && k !== 1; dy++) for (const v of fina.get((x + dx) * 1000000 + y + dy) || []) {
+          if (v >= 0) { const c = T.cl[v]; if ((!k || c < k) && dSeg(g.la, g.lo, T.sg[4 * v], T.sg[4 * v + 1], T.sg[4 * v + 2], T.sg[4 * v + 3], kx) <= TOL_T12) { k = c; if (k === 1) break; } }
+          else if (!k) { const q = -1 - v; if (dSeg(g.la, g.lo, s3[q], s3[q + 1], s3[q + 2], s3[q + 3], kx) <= TOL_T3) k = 3; }
+        }
+        g.k = k;
+      }
+      classifica.ms += performance.now() - ms; classifica.cpu += performance.now() - cpu0; classifica.n += gs.length;
+    };
+  })();
+  classifica.ms = 0; classifica.cpu = 0; classifica.n = 0;
+  // só no site sem servidor (a base estática não traz a classe); o servidor já manda g.k
+  const semClasse = gs => gs && gs.length && gs.some(g => g.k == null);
   document.addEventListener('argos-cls', () => setTimeout(plotaPerto, 0));
   document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('.st-cls')) setTimeout(plotaPerto, 0); }, true);
   function juntaGrupos(listas) {
@@ -950,7 +1073,10 @@
   window.ARGOS_GIS = { pronto, disponivel: () => ok !== false, pronto_ok: () => ok === true, sugere, vai, vaiAl, vaiSS, fechaCartao, cor, info: () => info,
     pedeSS, soSS, simbolo: (tipo, px) => imgSimb(skDe(tipo), px || 14), legenda: on => (map ? legenda(on) : null) };
   // (testes: o que está desenhado)
-  window.ARGOS_GIS_DBG = () => camada.d ? { z: camada.d.z, modo: camada.d.modo, soEquip: camada.d.soEquip, n: camada.pos.length, ms: +(camada.ms || 0).toFixed(1), vis: camada.cv.style.display !== 'none' } : null;
+  window.ARGOS_GIS_DBG = () => camada.d ? { z: camada.d.z, modo: camada.d.modo, soEquip: camada.d.soEquip, n: camada.pos.length, ms: +(camada.ms || 0).toFixed(1), vis: camada.cv.style.display !== 'none',
+    // (02/12) a classe dos ativos: o tempo total do cálculo aqui, quantos grupos e, dos desenhados, quantos de cada classe
+    classe: { ms: +classifica.ms.toFixed(1), cpu: +classifica.cpu.toFixed(1), t12ms: classifica.t12ms, t12n: classifica.t12n, n: classifica.n, desenhados: camada.pos.reduce((o, p) => { const k = p.g.k == null ? '?' : 'k' + p.g.k; o[k] = (o[k] || 0) + 1; return o; }, {}),
+      cache: [...blocos.values()].reduce((o, l) => { (l || []).forEach(g => { const k = g.k == null ? '?' : 'k' + g.k; o[k] = (o[k] || 0) + 1; }); return o; }, {}) } } : null;
   // o satélite foi criado (abre sozinho no início): liga o botão de visualização e a plotagem
   // (o satélite pode abrir bem depois: com ?sat=0 e Ctrl+S, ou internet lenta) — confere de vez em quando, sem prazo
   const liga = setInterval(() => { if (S() && S().map()) { prepara(); if (map) clearInterval(liga); } }, 700);

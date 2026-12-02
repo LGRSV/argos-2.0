@@ -94,9 +94,9 @@
   // aparecia "sem registro" e um limpo em 2025 "vencido"; no estado eram 14.943 km sem registro e 1.012 km em dia contra
   // 11.652 km sem registro e 8.199 km limpos de 2024 a 2026 na vista Por ano, do mesmo arquivo. Agora as duas vistas batem.)
   const SIT = ['dia', 'vence', 'vencida', 'sem'];
-  const PRAZO_PADRAO = { T1: 3, T2: 4 };
+  const PRAZO_PADRAO = { T1: 3, T2: 48, T3: 60 };          // (meses; só sem config-faixa.js: o normal é ARGOS_PRAZO, mais abaixo)
   const SIT_COR = { dia: '#22c55e', vence: '#facc15', vencida: '#ef4444', sem: '#d946ef' };
-  const SIT_NOME = { dia: 'Em dia', vence: 'Vence em até 12 meses', vencida: 'Vencida', sem: 'Sem registro (pendente)' };
+  const SIT_NOME = { dia: 'Em dia', vence: 'Vence em breve (até 12 meses, ou 1/3 do prazo curto)', vencida: 'Vencida', sem: 'Sem registro (pendente)' };
   const SIT_LEG = ['vencida', 'sem', 'vence', 'dia'];    // a ordem da lista da camada Faixa (a mais grave em cima)
   const SIT_DESENHO = ['sem', 'dia', 'vence', 'vencida'];   // a mais grave por cima
   const FAIXA_V = eu.dataset.faixa || '';                   // a versão do faixa.txt (?v=)
@@ -202,7 +202,7 @@
   function decodifica(txt, esc = 1e4) {
     const out = [];
     let la = 0, lo = 0;
-    for (const ln of txt.split('\n')) {
+    for (const ln of txt.split(/\r?\n/)) {   // (\r: o arquivo com CRLF, no checkout do Windows)
       if (!ln) continue;
       const cl = ln.split('\t'), r = { cod: cl[0], T1: [], T2: [] };
       ['T1', 'T2'].forEach((c, j) => {
@@ -263,7 +263,7 @@
       }
       return out;
     };
-    for (const ln of txt.split('\n')) {
+    for (const ln of txt.split(/\r?\n/)) {   // (\r: o arquivo com CRLF, no checkout do Windows)
       if (!ln) continue;
       if (ln[0] === '#') { try { const h = JSON.parse(ln.slice(1)); F.hoje = h.hoje || ''; F.anos = h.anos || []; esc = +h.prec || 1e4; } catch (e) { /* cabeçalho estranho: sem a data */ } continue; }
       const cl = ln.split('\t');
@@ -296,10 +296,16 @@
   // antiga possível), pc.dataMax (a mais recente possível), pc.est (as duas diferem), pc.vence/venceMax e pc.sit/sitMax;
   // no trecho sem pedaços, a do trecho inteiro (t.sitV, pela última limpeza dele); F.sitTot: m de cada situação (na ordem
   // de SIT) no estado inteiro
-  const somaAnos = (d, n) => (d ? `${+d.slice(0, 4) + n}${d.slice(4, 10)}` : '');
+  // (02/12, pedido do dono) o prazo de cada classe vem das Configurações (config-faixa.js, ARGOS_PRAZO: em meses, T1 3,
+  // T2 48, T3 60 no padrão), não mais do faixa.txt (t.prazo, em anos) nem do PRAZO_PADRAO; mudar o prazo refaz tudo
+  // (novoPrazo). "Vence" = falta até a janela da classe (12 meses, ou 1/3 do prazo curto: ARGOS_PRAZO.janela)
+  const PZ = () => window.ARGOS_PRAZO || null;
+  const somaMeses = (d, n) => (!d ? '' : PZ() ? PZ().somaMeses(d, n) : `${+d.slice(0, 4) + Math.floor(n / 12)}${d.slice(4, 10)}`);
+  const prazoMeses = c => (PZ() ? PZ().meses(c) : PRAZO_PADRAO[c] || 60);
+  const prazoTxt = c => (PZ() ? PZ().texto(c) : `${prazoMeses(c)} meses`);
   function sitPedacos(F) {
-    const hoje = F.hoje || new Date().toISOString().slice(0, 10), lim = somaAnos(hoje, 1);
-    const sitDe = venc => (!venc ? 'sem' : venc < hoje ? 'vencida' : venc <= lim ? 'vence' : 'dia');
+    const hoje = F.hoje || new Date().toISOString().slice(0, 10), lims = {};
+    const sitDe = (venc, c) => { if (!venc) return 'sem'; if (venc < hoje) return 'vencida'; const l = lims[c] || (lims[c] = somaMeses(hoje, PZ() ? PZ().janela(c) : 12)); return venc <= l ? 'vence' : 'dia'; };
     F.sitTot = [0, 0, 0, 0];
     for (const a of F.als) {
       // as datas das OS do alimentador em cada ano e de cada trecho em cada ano: [a mais antiga, a mais recente] (a linha O
@@ -315,10 +321,10 @@
         }
       }
       for (const t of a.tr) {
-        const pz = t.prazo || PRAZO_PADRAO[t.cls] || 4;
+        const pz = prazoMeses(t.cls);
         t.prazo = pz;
-        t.venc = t.ult ? somaAnos(t.ult.slice(0, 10), pz) : '';
-        t.sitV = sitDe(t.venc);
+        t.venc = t.ult ? somaMeses(t.ult.slice(0, 10), pz) : '';
+        t.sitV = sitDe(t.venc, t.cls);
         if (!t.pec.length) { F.sitTot[SIT.indexOf(t.sitV)] += t.m; continue; }
         for (const pc of t.pec) {
           const y = pc.anos[0];
@@ -330,8 +336,8 @@
             const r = (pc.dia ? [pc.dia, pc.dia] : null) || doTr[t.nome + '|' + y] || (u ? [u, u] : null) || doAno[y] || [`${y}-01-01`, `${y}-12-31`];
             pc.data = r[0]; pc.dataMax = r[1];
             pc.est = r[0] !== r[1];
-            pc.vence = somaAnos(pc.data, pz); pc.venceMax = somaAnos(pc.dataMax, pz);
-            pc.sit = sitDe(pc.vence); pc.sitMax = sitDe(pc.venceMax);
+            pc.vence = somaMeses(pc.data, pz); pc.venceMax = somaMeses(pc.dataMax, pz);
+            pc.sit = sitDe(pc.vence, t.cls); pc.sitMax = sitDe(pc.venceMax, t.cls);
           }
           F.sitTot[SIT.indexOf(pc.sit)] += pc.m;
         }
@@ -371,7 +377,7 @@
     };
     const linhas = g => { const ls = []; for (const x of (g || '').split(' ')) if (x) { const q = pontos(x); if (q.length > 1) ls.push(q); } return ls; };
     const als = [], cods = [], pla = [], plo = [], pal = [], ini = [0], ys = [], ns = [];
-    for (const ln of txt.split('\n')) {
+    for (const ln of txt.split(/\r?\n/)) {   // (\r: o arquivo com CRLF, no checkout do Windows)
       if (!ln) continue;
       if (ln[0] === '#') { try { cab = JSON.parse(ln.slice(1)); if (+cab.prec) esc = +cab.prec; } catch (e) { /* cabeçalho estranho */ } continue; }
       const c = ln.split('\t');
@@ -666,6 +672,7 @@
   }
 
   // ---------- telas: coluna (aviso e município), balão e trilha ----------
+  let cfgEl = null, solEl = null, SOL = null, solP = null;   // (Configurações e solicitações: poeLado, configuracoes, sincSol)
   let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null;
   let btOn = lsGet('st-bt') !== '0';                          // o botão BT (rede-raster.js: camada 'bt', do zoom 14)
   // (pedido do usuário: "um usuário novo acha que não tem T3") o T3 só é desenhado do zoom Z_T3_VIS em diante (rede-raster.js
@@ -816,9 +823,14 @@
     frCard = document.createElement('div');
     frCard.className = 'st-fr';
     frCard.hidden = true;
-    frCard.innerHTML = '<button type="button" class="st-fr-b" aria-pressed="false" title="Mostrar ou esconder as divisas dos municípios (tracejadas, com o nome)">Fronteira</button>';
+    frCard.innerHTML = '<button type="button" class="st-fr-b" aria-pressed="false" title="Mostrar ou esconder as divisas dos municípios (tracejadas, com o nome)">Fronteira</button>' +
+      // (02/12, pedido do dono) Configurações: a engrenagem discreta ao lado da Fronteira (o prazo de vencimento por classe)
+      '<button type="button" class="st-eng" aria-expanded="false" aria-controls="st-cfg" aria-label="Configurações" title="Configurações: prazo de vencimento da faixa por classe e reclassificações">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px!important;height:18px!important;min-height:0!important;max-height:18px!important"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
     frBt = frCard.firstChild;
     frBt.addEventListener('click', () => { if (estado === 'on') poeDivisas(!divisasOn); });
+    frCard.querySelector('.st-eng').addEventListener('click', e => { e.stopPropagation(); configuracoes(); });
+    if (!document.getElementById('st-pop-css')) { const s = document.createElement('style'); s.id = 'st-pop-css'; s.textContent = POP_CSS; document.head.append(s); }
     const topo = document.createElement('div');
     topo.className = 'st-topo';
     topo.append(clsCard, frCard);
@@ -826,13 +838,72 @@
     const linha1 = document.createElement('div');
     linha1.className = 'st-l1';
     linha1.append(olhoEl, topo);
-    lado.append(linha1, camsEl, cartaoMun);
+    // (02/12) o painel Configurações (aberto pela engrenagem) e o botão das solicitações de limpeza (visão Faixa)
+    cfgEl = document.createElement('div');
+    cfgEl.className = 'st-pop';
+    cfgEl.id = 'st-cfg';
+    cfgEl.setAttribute('role', 'dialog');
+    cfgEl.setAttribute('aria-label', 'Configurações');
+    cfgEl.hidden = true;
+    solEl = document.createElement('div');
+    solEl.className = 'st-solw';
+    solEl.hidden = true;
+    ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => { cfgEl.addEventListener(ev, e => e.stopPropagation()); solEl.addEventListener(ev, e => e.stopPropagation()); });
+    lado.append(linha1, cfgEl, camsEl, solEl, cartaoMun);
     lgs.append(aviso);
     caixa.append(lado, lgs);
+  }
+  // ---------- Configurações (02/12, pedido do dono: "prazo de vencimento por classe, ajustável") ----------
+  // a engrenagem abre e fecha o cartão; o conteúdo é de config-faixa.js (ARGOS_PRAZO.painel); Esc ou × fecha
+  const POP_CSS = '.st-pop{width:min(320px,calc(100vw - 40px));padding:12px;border-radius:var(--r2,10px);color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.9));' +
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--vidro-borda,rgba(255,255,255,.12));box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));max-height:60vh;overflow:auto;box-sizing:border-box}' +
+    '.st-pop[hidden]{display:none}.st-pop-h{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 8px;font:700 13px var(--f-body,sans-serif)}' +
+    '.st-pop-h button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:6px;font:400 18px/28px var(--f-body,sans-serif)}.st-pop-h button:hover{background:rgba(255,255,255,.1)}' +
+    '.st-pop-h button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
+    '.st-fr .st-eng{min-width:40px;padding:0 10px}.st-fr .st-eng svg{width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
+    '.st-fr .st-eng[aria-expanded="true"]{background-color:var(--vidro-hover,rgba(255,255,255,.14))}';
+  function configuracoes(abrir) {
+    if (!cfgEl) return;
+    if (!document.getElementById('st-pop-css')) { const s = document.createElement('style'); s.id = 'st-pop-css'; s.textContent = POP_CSS; document.head.append(s); }
+    const quer = abrir === undefined ? cfgEl.hidden : !!abrir, b = frCard && frCard.querySelector('.st-eng');
+    if (!quer) { if (!cfgEl.hidden) { cfgEl.hidden = true; cfgEl.innerHTML = ''; if (b) { b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); } } lgsMax(); return; }
+    cfgEl.innerHTML = '<div class="st-pop-h"><span>Configurações</span><button type="button" aria-label="Fechar as configurações">×</button></div>';
+    cfgEl.firstChild.lastChild.addEventListener('click', () => configuracoes(false));
+    cfgEl.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel() : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
+    cfgEl.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); configuracoes(false); } };
+    cfgEl.hidden = false;
+    if (b) b.setAttribute('aria-expanded', 'true');
+    const f = cfgEl.querySelector('input'); if (f) f.focus({ preventScroll: true });
+    lgsMax();
+  }
+  // ---------- solicitações de limpeza de faixa (02/12, pedido do dono: "na visão Faixa") ----------
+  // o botão aparece com a camada Faixa ligada (no satélite e no alimentador aberto no modo Faixa, o Ctrl+M); o resto
+  // (dados, marcadores, cartão, improcedentes e CSV) é de solicitacoes-app.js, baixado no 1º uso
+  function sincSol() {
+    if (!solEl) return;
+    const quer = !!map && estado === 'on' && cams.has('faixa');
+    solEl.hidden = !quer;
+    if (!quer) { if (SOL) SOL.mostra(false); return; }
+    if (SOL) { SOL.mostra(true); return; }
+    if (!solP) {
+      solEl.innerHTML = '<button type="button" class="sol-b" disabled>Solicitações…</button>';
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261202b'))
+        .then(() => {
+          SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
+            alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax() });
+          sincSol();
+        }).catch(() => { solP = null; solEl.innerHTML = '<span class="sol-b">Solicitações não carregaram</span>'; });
+    }
   }
   // a altura da legenda: o que sobra embaixo da coluna de cima (no celular, no máximo 40% da caixa)
   function lgsMax() {
     if (!lgs || !lado) return;
+    // (02/12) o painel das solicitações e o das Configurações cabem acima da legenda (no mínimo a ficha dela, ~110 px)
+    // (no celular, o painel do alimentador embaixo também: o das solicitações para acima dele)
+    const pRect = celular() && cartaoAl && !cartaoAl.hidden ? cartaoAl.getBoundingClientRect() : null, cRect = pRect ? caixa.getBoundingClientRect() : null;
+    const fundo = Math.min(caixa.clientHeight - (lgs.hidden ? 20 : 120), pRect && pRect.height ? pRect.top - cRect.top - 12 : Infinity);
+    if (solEl && !solEl.hidden) solEl.style.setProperty('--sol-max', Math.round(Math.max(110, fundo - (lado.offsetTop + solEl.offsetTop + 44))) + 'px');
+    if (cfgEl && !cfgEl.hidden) cfgEl.style.maxHeight = Math.round(Math.max(160, caixa.clientHeight - (lado.offsetTop + cfgEl.offsetTop) - (lgs.hidden ? 20 : 120))) + 'px';
     const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = parseFloat(getComputedStyle(lgs).bottom) || 12;
     const m = Math.max(90, h - pe - base - 10);
     lgs.style.setProperty('--st-lgs-max', Math.round(celular() ? Math.min(m, Math.max(140, h * 0.4)) : m) + 'px');
@@ -956,6 +1027,7 @@
     camsEl.hidden = clsCard.hidden = !map || (estado !== 'on' && estado !== 'abrindo');
     clsCard.querySelectorAll('button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === 'T3' ? t3On : !clsOff.has(b.dataset.c))));
     camsEl.querySelectorAll('button[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(cams.has(b.dataset.cam))));
+    sincSol();
   }
   // as camadas mudaram: o evento 'argos-sat-cams' {cams} (uma vez por mudança, na ordem da fileira)
   function avisaCams() {
@@ -1023,7 +1095,7 @@
   }
   const seletorFx = () => `<span class="st-vfx" role="group" aria-label="Vista da limpeza de faixa">` +
     `<button type="button" data-vfx="ano" aria-pressed="${vistaFx === 'ano'}" title="Cada vão pelo ano da limpeza mais recente">Por ano</button>` +
-    `<button type="button" data-vfx="sit" aria-pressed="${vistaFx === 'sit'}" title="Cada vão pela situação: última limpeza + prazo da classe (T1 3 anos, T2 4 anos)">Vencimento</button></span>`;
+    `<button type="button" data-vfx="sit" aria-pressed="${vistaFx === 'sit'}" title="Cada vão pela situação: última limpeza + prazo da classe (T1 ${esc(prazoTxt('T1'))}, T2 ${esc(prazoTxt('T2'))}; muda na engrenagem, Configurações)">Vencimento</button></span>`;
   // as seções da legenda de cada camada ligada: a de cima é a que pinta as linhas (dono); as outras, os pontos
   function legenda() {
     const d = dono();
@@ -1036,7 +1108,7 @@
     if (cams.has('fogo')) h += legFogo();
     return h;
   }
-  const SIT_CURTO = { dia: 'Em dia', vence: 'Vence em 1 ano', vencida: 'Vencida', sem: 'Sem registro' };
+  const SIT_CURTO = { dia: 'Em dia', vence: 'Vence em breve', vencida: 'Vencida', sem: 'Sem registro' };
   const MN_CURTO = { venc: 'Vencidas', pend: 'No prazo', fora: 'Exec. fora do prazo', exec: 'Exec. no prazo' };
   const naoCarregou = nome => `<span class="st-fa st-semreg lg-carrega">${nome} não carregou</span>`;
   function legFaixa() {
@@ -1963,6 +2035,54 @@
   // somada na célula. Num canvas do Leaflet no pane das linhas (a mesma opacidade no voo e ao fechar), refeito no fim de
   // cada movimento (no zoom e no voo, esticado como as linhas) e quando a legenda liga ou desliga um ano. Fora do nível
   // aberto, mais apagados (como as linhas). O mouse num ponto mostra o que ele junta (no toque, tocar nele).
+  // (02/12, pedido do dono: "nas visões NAE devem aparecer os PONTOS onde houve NAE", como na página antiga do alimentador)
+  // a camada NAE, de perto (Z_NAE_PT), mostra também os ativos com NAE da Crítica (D.nae.oc e .ext com lonlat, juntos por
+  // ativo e trecho: o selo .nae-at de alimentador.js) dos alimentadores na vista. Não há arquivo do estado com esses pontos:
+  // eles vêm do dados.js de cada alimentador (o da página dele), lido num worker (a página só recebe os pontos), um por
+  // vez, só os que têm NAE no nae.txt e a caixa na vista (no máximo NAE_PT_MAX por vista), guardados (até 60)
+  const Z_NAE_PT = 12, NAE_PT_MAX = 12;
+  const naeOc = (() => {
+    const cache = new Map(), fila = [];
+    let wk = null, ocupado = null, idx = null;
+    const indice = () => idx || (idx = fetch(RAIZ + 'dados/vizinhos/indice.json').then(r => (r.ok ? r.json() : null)).then(j => (j && j.als) || {}).catch(() => ({})));
+    function worker() {
+      if (wk !== null) return wk;
+      const cod = 'onmessage = async e => { const m = e.data; let pts = []; try { const r = await fetch(m.url); if (r.ok) { const t = await r.text(); ' +
+        'const D = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)), N = D.nae || {}, g = {}; ' +
+        'for (const o of [].concat(N.oc || [], N.ext || [])) { if (!o || !o.lonlat) continue; const k = o.ativo + "|" + o.trecho; ' +
+        'const p = g[k] || (g[k] = [o.lonlat[1], o.lonlat[0], 0, o.ativo || "", o.trecho || "", o.abr || ""]); p[2]++; } pts = Object.values(g); } } catch (er) { pts = []; } ' +
+        'postMessage({ cod: m.cod, pts }); };';
+      try { const u = URL.createObjectURL(new Blob([cod], { type: 'text/javascript' })); wk = new Worker(u); URL.revokeObjectURL(u); }
+      catch (e) { wk = false; return wk; }
+      wk.onmessage = e => { cache.set(e.data.cod, e.data.pts); while (cache.size > 60) cache.delete(cache.keys().next().value); ocupado = null; anda(); pontos.pede(); };
+      return wk;
+    }
+    function anda() {
+      if (ocupado || !fila.length) return;
+      const w = worker();
+      if (!w) return;
+      ocupado = fila.shift();
+      w.postMessage({ cod: ocupado, url: `${RAIZ}alimentadores/${encodeURIComponent(ocupado)}/dados.js` });
+    }
+    // os alimentadores com NAE e a caixa na vista b (LatLngBounds); pede os que faltam; devolve [[cod, pontos], ...] prontos
+    function na(b, temNae) {
+      if (!idx || !idx.then) indice();
+      const als = idx && idx.__v;
+      if (!als) { idx.then(v => { idx.__v = v; pontos.pede(); }); return []; }
+      const out = [], quer = [];
+      for (const cod in als) {
+        const v = als[cod];
+        if (!Array.isArray(v) || !temNae(cod) || v[2] < b.getSouth() || v[0] > b.getNorth() || v[3] < b.getWest() || v[1] > b.getEast()) continue;
+        if (cache.has(cod)) out.push([cod, cache.get(cod)]); else quer.push(cod);
+        if (out.length + quer.length >= NAE_PT_MAX) break;
+      }
+      fila.length = 0;
+      for (const c of quer) if (c !== ocupado) fila.push(c);
+      anda();
+      return out;
+    }
+    return { na, n: () => cache.size };
+  })();
   const pontos = (() => {
     let R = null, alvos = [], pedido = 0;
     const quer = () => !!map && (cams.has('man') || cams.has('imn') || cams.has('fogo') || cams.has('nae') || cams.has('faixa'));
@@ -2053,6 +2173,27 @@
           const w = pilula(c.x, c.y, NF0.format(c.n), '#b91c1c', '#fff');
           alvos.push({ x: c.x, y: c.y, r: w / 2 + 3, al: c.al, html: `<span class="h"><b>${NF0.format(c.n)} NAE</b></span><small>${c.q} trecho${c.q > 1 ? 's' : ''} T1/T2${naeRam.on ? ' (com os ramais)' : ''} · ${nomeAls(c)}</small>` });
         }
+      }
+      // os ativos com NAE (naeOc, de perto): o círculo vermelho com o número; os do alimentador aberto são de
+      // alimentador-no-mapa.js (no modo NAE dele), sem repetir aqui
+      if (cams.has('nae') && N && z >= Z_NAE_PT) {
+        const comNae = new Set(N.als.filter(a => a.tr.some(t => t.n > 0 || t.n3 > 0)).map(a => a.cod.trim()));   // (trim: o nae.txt com CRLF, no checkout do Windows)
+        const rr = z < 14 ? 5.5 : 7;
+        for (const [cod, pts] of naeOc.na(map.getBounds().pad(0.1), c => comNae.has(c))) {
+          if (alInt && ALM && ALM.tem(cod)) continue;
+          x.globalAlpha = fora(cod) ? OP_FORA() : 1;
+          for (const p of pts) {
+            const cls = String(p[4]).split('-')[0];
+            if (clsOff.has(cls) || (cls !== 'T1' && cls !== 'T2' && !t3On)) continue;
+            const [px, py] = proj(p[0], p[1]);
+            if (px < x0 || py < y0 || px > x1 || py > y1) continue;
+            const r0 = Math.min(rr + 4, rr + Math.sqrt(p[2]) - 1);
+            x.beginPath(); x.arc(px, py, r0, 0, Math.PI * 2); x.fillStyle = '#b91c1c'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke();
+            if (p[2] > 1 && z >= 13) { x.font = '700 10px ui-monospace,Menlo,Consolas,monospace'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(p[2]), px, py + 0.5); x.textAlign = 'start'; }
+            alvos.push({ x: px, y: py, r: r0 + 3, al: cod, html: `<span class="h"><b>${NF0.format(p[2])} NAE</b><i>${esc(p[5])} ${esc(p[3])}</i></span><small>${p[4] ? 'Trecho ' + esc(p[4]) + ' · ' : ''}${esc(cod)} · Crítica (12 meses)</small>` });
+          }
+        }
+        x.globalAlpha = 1;
       }
       const G = DADOS.manutencao;
       if (cams.has('imn') && G) {
@@ -2576,7 +2717,8 @@
     I.als.forEach(a => { if (!vistos.has(a.cod)) lista.push({ cod: a.cod, T1: [], T2: [], ps: a.ps }); });
     return lista.sort((a, b) => !!a.pt - !!b.pt);                 // (os pontos no fim: por cima)
   });
-  const conjR = novoConj('rede', carregaLinhas, criaRede), conjF = novoConj('faixa', carregaFaixa, criaFaixa), conjA = novoConj('ano', carregaFaixa, criaAno);
+  const conjR = novoConj('rede', carregaLinhas, criaRede), conjA = novoConj('ano', carregaFaixa, criaAno);
+  let conjF = novoConj('faixa', carregaFaixa, criaFaixa);    // (let: o prazo novo das Configurações refaz este conjunto, novoPrazo)
   const conjI = novoConj('insp', carregaInsp, criaInsp), conjB = novoConj('inspB', () => leArq('inspecao').then(I => (DADOS.inspecao = I).als), criaInspB);
   // (os alimentadores do índice que só têm o ponto na rede e não estão no nae.txt: o ponto neutro, como nas outras camadas)
   const conjN = novoConj('nae', () => Promise.all([carregaLinhas(), leArq('nae')]).then(([rede, N]) => {
@@ -2588,6 +2730,21 @@
   conjF.dica = conjA.dica = conjI.dica = conjN.dica = true;  // (a dica do mouse diz o trecho ou o pedaço)
   const CONJS = [conjR, conjF, conjA, conjI, conjB, conjN];
   let ativo = null, ativoX = null, trocando = false, deNovo = false;
+  // (02/12) prazo novo nas Configurações (evento 'argos-prazo' de config-faixa.js): a situação de cada pedaço refeita
+  // (sitPedacos), o conjunto da vista Vencimento montado de novo (as linhas são agrupadas pela situação; o de antes sai
+  // quando o novo entra, troca), a legenda, o cartão e o alimentador aberto (alimentador-no-mapa.js ouve o mesmo evento)
+  function novoPrazo() {
+    if (F) { sitPedacos(F); F.sitMunC = null; }
+    const velho = conjF;
+    if (velho.montando) { setTimeout(novoPrazo, 200); return; }
+    conjF = novoConj('faixa', carregaFaixa, criaFaixa);
+    conjF.dica = true;
+    CONJS[CONJS.indexOf(velho)] = conjF;
+    if (ativo !== velho) velho.camadas.length = 0;
+    if (map && estado === 'on') { sincModo(); poeAviso(legenda()); }
+    if (cartaoAl && !cartaoAl.hidden && cartaoCod) enchCartao();
+  }
+  document.addEventListener('argos-prazo', () => novoPrazo());
   // quem pinta as linhas: a Faixa, a Inspeção, a NAE; só camadas de pontos, a rede neutra; nenhuma, a rede de sempre
   const dono = () => (cams.has('faixa') ? 'faixa' : cams.has('insp') ? 'insp' : cams.has('nae') ? 'nae' : cams.size ? 'neutro' : 'rede');
   const querFaixa = () => cams.has('faixa');
@@ -2962,7 +3119,7 @@
   // na linha não abre mais o mapa do alimentador (o quadro que abria por cima do satélite, o antigo abreAl), e o cartão do
   // município não tem mais a lista dos alimentadores; passar o mouse mostra o código (no toque, tocar na linha mostra).
   // Escolher um alimentador na busca só dá zoom na rede dele (zoomAl; ARGOS_SATMAP.abreAl ficou como sinônimo).
-  function zoomAl(cod) {
+  function zoomAl(cod, direto) {
     if (!map || estado !== 'on' || !cod) return false;
     const g = grupos.get(cod) || conjR.grupos.get(cod);
     let b = null;
@@ -2975,7 +3132,7 @@
     tiraPino();
     // (a coluna da esquerda, a legenda e o cartão do alimentador não cobrem a rede: folga do lado deles, folgaAl)
     const f = folgaAl(b), op = { paddingTopLeft: L.point(f.esq, f.topo), paddingBottomRight: L.point(f.dir, f.baixo), maxZoom: 16 };
-    if (calmo()) map.fitBounds(b, Object.assign({ animate: false }, op)); else map.flyToBounds(b, Object.assign({ duration: 1.1 }, op));
+    if (direto || calmo()) map.fitBounds(b, Object.assign({ animate: false }, op)); else map.flyToBounds(b, Object.assign({ duration: 1.1 }, op));
     return true;
   }
   // ponto da busca (OS, UC ou ativo sem a base GIS): o pino com o nome por cima, até outro ponto, o clique nele ou o fechar
@@ -3262,11 +3419,13 @@
     // km de T1/T2/T3 (GIS; aberto aqui, os da página dele)
     // (aberto: a tabela de classes do painel antigo, trechos e km de T1/T2/T3 e o total)
     const km = P ? [P[0], P[1], P[2]] : null;
-    const kmH = R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
+    // (02/12) com mais de um alimentador aberto, os números são a soma de todos (a lista de trechos é a da aba escolhida)
+    const kmH = (R0 && R0.n > 1 ? `<p class="alc-soma" style="margin:0 0 4px;font:600 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .75)">Soma de ${R0.n} alimentadores: ${R0.cods.map(esc).join(' + ')}</p>` : '') +
+      (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
       '<tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>' +
       ['T1', 'T2', 'T3'].map(c => `<tr><td><i style="--c:${COR[c]}"></i>${c}</td><td>${NF0.format(R0.classes[c][0])}</td><td>${kmTxt(R0.classes[c][1])}</td></tr>`).join('') +
       `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
-      : `<div class="alc-km">${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`;
+      : `<div class="alc-km">${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`);
     const linhas = [];
     // NAE (Crítica, 12 meses: o nae.txt; aberto aqui, a Crítica da página dele, todos os trechos)
     const N = DADOS.nae, an = N && N.als.find(x => x.cod === cod);
@@ -3371,7 +3530,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202b'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202d'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -3382,7 +3541,16 @@
         ocupados: () => ocupados().concat(rectPainel()),
         folga: b => folgaAl(b),
         pedeModo: m => alModo(m),
-        mudou: () => { if (alInt && cartaoCod === alInt.cod) enchCartao(); },
+        // (02/12) mais de um alimentador: o 1º da lista é o aberto (alInt.cod, o cartão); tirar o 1º passa o painel ao
+        // seguinte; tirar o último fecha tudo
+        mudou: () => {
+          if (!alInt) return;
+          const p = ALM.aberto();
+          if (p && p !== alInt.cod && !ALM.carregando()) { alInt.cod = p; cartaoCod = p; if (cartaoAl) cartaoAl.setAttribute('aria-label', 'Alimentador ' + p); }
+          if (cartaoCod === alInt.cod) enchCartao();
+        },
+        fechaTudo: () => fechaAl(true),
+        codigos: () => { infoAl(''); return [...als.keys()].sort(); },
       });
       return ALM;
     }).catch(e => { almP = null; throw e; }));
@@ -3448,17 +3616,23 @@
     if (rotAl === cod) pedeRotulos();                      // (as etiquetas das OS dele saem: os rótulos dos trechos ficam)
     abreCartao(cod);
     if (modo) alModo(modo);
-    // os trechos lidos logo (o normal; e o alimentador já visto, guardado): um voo só, até a rede inteira dele. Se demoram
-    // (a internet), o zoom na rede do satélite já (zoomAl) e, com os trechos, o enquadramento só se faltar algo na vista
-    let fase = 'espera';                                   // 'espera' → 'voo' (zoomAl) → 'parado'
+    // os trechos lidos logo (o normal; e o alimentador já visto, guardado): a vista vai direto à rede inteira dele (02/12,
+    // pedido do dono: sem voo ao entrar e ao sair). Se demoram (a internet), o zoom na rede do satélite já (zoomAl) e, com os
+    // trechos, o enquadramento só se faltar algo na vista. (02/12, bug "dá um zoom e sai sem eu pedir") Depois que a pessoa
+    // mexe no mapa (roda, arrasto, pinça, clique), nada de enquadrar de novo: alInt.mexeu
+    const meu = alInt;
+    meu.mexeu = false;
+    const mexe = () => { meu.mexeu = true; };
+    const mc = map.getContainer();
+    ['wheel', 'pointerdown', 'touchstart'].forEach(ev => mc.addEventListener(ev, mexe, { passive: true, once: true }));
+    let fase = 'espera';                                   // 'espera' → 'parado'
     const tZoom = setTimeout(() => {
-      if (!alInt || alInt.cod !== cod || fase !== 'espera') return;
-      fase = 'voo';
-      map.once('moveend', () => { fase = 'parado'; });
-      if (!zoomAl(cod)) fase = 'parado';
+      if (alInt !== meu || alInt.cod !== cod || fase !== 'espera' || meu.mexeu) return;
+      fase = 'parado';
+      zoomAl(cod, true);
     }, 350);
     const tAviso = setTimeout(() => { if (alInt && alInt.cod === cod && !(ALM && ALM.aberto() === cod)) avisoSob(`Abrindo ${cod}…`); }, 300);
-    const semTrechos = () => { clearTimeout(tZoom); if (fase === 'espera') { fase = 'parado'; zoomAl(cod); } };
+    const semTrechos = () => { clearTimeout(tZoom); if (fase === 'espera' && !meu.mexeu) { fase = 'parado'; zoomAl(cod, true); } };
     carregaAlm().then(A => {
       if (!alInt || alInt.cod !== cod) return null;
       return A.abre(cod, modoDasCams()).then(ok => {
@@ -3468,17 +3642,15 @@
         tempos.alPronto = performance.now() - tempos.alClique;
         if (!ok) { semTrechos(); alFixo = cod; poeRealceLinha(); return; }   // (sem a página dele: a rede do satélite realçada, como antes)
         clearTimeout(tZoom);
+        if (meu.mexeu) return;
         if (fase === 'espera') { fase = 'parado'; ALM.enquadra(); return; }
         // (a parte livre da vista: sem a coluna da esquerda e o painel; a rede dele inteira nela, e não pequena demais)
-        const confere = () => {
-          if (!alInt || alInt.cod !== cod || !ALM.caixa()) return;
-          const cx = L.latLngBounds(ALM.caixa()), f = folgaAl(cx), t = map.getSize();
-          const livre = L.latLngBounds(map.containerPointToLatLng([f.esq, t.y - f.baixo]), map.containerPointToLatLng([t.x - f.dir, f.topo]));
-          const a = map.latLngToContainerPoint(cx.getSouthWest()), b = map.latLngToContainerPoint(cx.getNorthEast());
-          const lado = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
-          if (!livre.pad(0.02).contains(cx) || (lado < 0.3 * Math.min(t.x - f.esq - f.dir, t.y) && map.getZoom() < 16)) ALM.enquadra();
-        };
-        if (fase === 'voo') map.once('moveend', confere); else confere();
+        if (!ALM.caixa()) return;
+        const cx = L.latLngBounds(ALM.caixa()), f = folgaAl(cx), t = map.getSize();
+        const livre = L.latLngBounds(map.containerPointToLatLng([f.esq, t.y - f.baixo]), map.containerPointToLatLng([t.x - f.dir, f.topo]));
+        const a = map.latLngToContainerPoint(cx.getSouthWest()), b = map.latLngToContainerPoint(cx.getNorthEast());
+        const lado = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        if (!livre.pad(0.02).contains(cx) || (lado < 0.3 * Math.min(t.x - f.esq - f.dir, t.y) && map.getZoom() < 16)) ALM.enquadra();
       });
     }).catch(() => {
       clearTimeout(tAviso);
@@ -3513,7 +3685,7 @@
     if (!semVista && map && estado === 'on') {
       // (o limite de sempre volta depois do voo: posto antes, ele empurraria a vista da beira do estado e pararia o voo)
       map.once('moveend', () => { if (!alInt && estado === 'on') limites(true); });
-      if (calmo()) map.setView(a.antes.c, a.antes.z, { animate: false }); else map.flyTo(a.antes.c, a.antes.z, { duration: 0.9 });
+      map.setView(a.antes.c, a.antes.z, { animate: false });   // (02/12, pedido do dono: sem voo ao sair)
     }
     pedeRotulos();
     return true;
@@ -3544,7 +3716,19 @@
     if (tipo === 'touch' && fronteira && !niv.mun && e.latlng) { cliqueArea(e.latlng); return; }
     if (oe) oe._stLinha = true;
     // (02/12) o clique na linha abre o alimentador aqui mesmo (abreAl); na linha do que já está aberto, escolhe o trecho
-    if (alInt && alInt.cod === cod) { if (ALM && e && e.latlng) ALM.clique(e.latlng, tipo === 'touch' ? 24 : 14); cliqueDoAl(oe); return; }
+    // (02/12) Ctrl+clique (⌘ no Mac) na linha de outro alimentador com um aberto: entra junto (mais de um selecionado, como o
+    // "Alimentadores +" da página antiga); na linha de um dos abertos, escolhe o trecho (o do outro vira a aba ativa)
+    if (alInt && ALM && oe && (oe.ctrlKey || oe.metaKey) && !ALM.tem(cod)) { ALM.adiciona(cod); cliqueDoAl(oe); return; }
+    if (alInt && (alInt.cod === cod || (ALM && ALM.tem(cod)))) { if (ALM && e && e.latlng) ALM.clique(e.latlng, tipo === 'touch' ? 24 : 14); cliqueDoAl(oe); return; }
+    // (02/12, bug "dá um zoom e sai sem eu pedir") com um alimentador aberto, o clique na linha de OUTRO (as redes se cruzam
+    // e encostam) não fecha o aberto nem voa: primeiro a rede do aberto perto do clique; senão, só o aviso de como trocar
+    if (alInt && ALM) {
+      if (e && e.latlng && ALM.clique(e.latlng, tipo === 'touch' ? 24 : 14) >= 0) { cliqueDoAl(oe); return; }
+      cliqueDoAl(oe);
+      avisoSob(`${cod}: ${MAC ? '⌘' : 'Ctrl'}+clique adiciona ao mapa · para abrir só ele, feche este (Esc) e clique nele`);
+      clearTimeout(cliqueLinha.t); cliqueLinha.t = setTimeout(() => avisoSob(null), 3200);
+      return;
+    }
     if (abreAl(cod)) { cliqueDoAl(oe); return; }
     abreCartao(cod, e && e.latlng);                       // o cartão do alimentador (pedido do usuário: o painel ao clicar na linha)
     if (tipo !== 'touch') return;
@@ -3597,7 +3781,7 @@
     // (data certa: a única OS do trecho no ano; várias: o intervalo e a situação pela mais antiga; trecho sem pedaços: a
     // última limpeza do trecho)
     const ddm = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-    const cada = `${esc(t.cls)} a cada ${t.prazo} anos`;
+    const cada = `${esc(t.cls)} a cada ${esc(prazoTxt(t.cls))}`;
     const quando = !data ? `<small>Sem registro de limpeza aqui · ${cada}</small>`
       : pc && pc.est ? `<small>Limpo em ${data.slice(0, 4)}, dia incerto (OS do trecho de ${ddm(data)} a ${ddm(pc.dataMax)})</small>` +
         `<small>Vence entre ${dataBr(venc)} e ${dataBr(pc.venceMax)} · ${cada}</small>` +
@@ -4076,7 +4260,7 @@
       if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, ponteiro === 'touch' ? 24 : 12) >= 0) { cliqueDoAl(e.originalEvent); return; }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
-      if (!naLinha && sobreT3 && sobre && ponteiro !== 'touch' && map.getZoom() < 15 && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && map.getZoom() < 15 && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
       if (ponteiro === 'touch' && !naLinha) { if (rotAl) { rotAl = null; pedeRotulos(); } realca(null); if (balao) balao.hidden = true; }
       // um ponto (losango, foco, número da NAE): no toque, o balão dele (o mouse já o mostra ao passar); não abre nada
       const pt = !naLinha && pontos.em(e.containerPoint);
@@ -4524,6 +4708,12 @@
   // ---------- teclado ----------
   const visivel = () => !!(alvo.offsetParent || cheia());
   function tecla(e) {
+    // (02/12) Esc com as Configurações, o cartão de uma solicitação ou a marcação de um trecho abertos: fecham eles antes
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      if (cfgEl && !cfgEl.hidden) { e.preventDefault(); e.stopPropagation(); configuracoes(false); return; }
+      if (SOL && SOL.esc && SOL.esc()) { e.preventDefault(); e.stopPropagation(); return; }
+      if (alInt && ALM && ALM.esc && ALM.esc()) { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
       if (!visivel()) return;
       e.preventDefault();                                  // sem o "Salvar página" do navegador
@@ -4567,7 +4757,12 @@
   // alimentador. abreAl(cod, modo): o mapa do alimentador por cima do satélite (modo 'faixa': já no Ctrl+M); cartao(cod):
   // o cartão dele; fechaAl(); voltar(): um passo atrás (o botão Voltar). ponto({lat, lon, titulo, sub}): voa até o ponto e marca. cheia(sim): a
   // tela cheia do próprio mapa (a da casca central/ ao abrir o módulo Mapa). realca(cod): acende a rede (a busca, ao marcar)
-  window.ARGOS_SATMAP = { abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On }),
+  // (02/12) cls() também diz a BT (o botão BT: os ativos só de BT somem com ela, busca-gis.js); linhasT12(): a promessa das
+  // linhas T1/T2 do estado.txt já lidas aqui ([{cod, T1, T2}]: a classe dos ativos do site sem servidor, busca-gis.js);
+  // configuracoes(bool) abre/fecha o painel; alAdiciona(cod) / alTira(cod): mais alimentadores no aberto
+  window.ARGOS_SATMAP = { abre, estado: () => estado, map: () => map, L: () => L, cams: () => [...cams], cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On, BT: btOn }),
+    linhasT12: () => carregaLinhas(), configuracoes: sim => configuracoes(sim), sol: () => SOL,
+    alAdiciona: cod => !!(alInt && ALM && ALM.adiciona(cod)), alTira: cod => !!(alInt && ALM && ALM.tira(cod)), alLista: () => (alInt && ALM ? ALM.lista() : []),
     redesenha: () => pontos.pede(), zoomAl: cod => zoomAl(cod), abreAl: (cod, modo) => abreAl(cod, modo), cartao: (cod, ll) => abreCartao(cod, ll), fechaAl: () => fechaAl(), voltar: () => voltar(), ponto: o => ponto(o), tiraPonto: () => tiraPino(), cheia: sim => telaCheia(sim),
     // o alimentador aberto aqui: {cod, pronto, modo, trecho} (ou null); alModo('rede' | 'faixa' | 'nae'); alTrecho(nome): escolhe o trecho
     alInt: () => (alInt ? { cod: alInt.cod, pronto: !!(ALM && ALM.aberto() === alInt.cod), modo: modoDasCams(), trecho: ALM ? ALM.teste().sel : null } : null),
@@ -4667,7 +4862,7 @@
     cartao: (cod, ll) => { abreCartao(cod, ll ? L.latLng(ll) : null); return !!cartaoAl && !cartaoAl.hidden; }, cartaoCod: () => (cartaoAl && !cartaoAl.hidden ? cartaoCod : null),
     fechaCartao: () => fechaCartao(), abreAl: (cod, modo) => abreAl(cod, modo), fechaAl: () => fechaAl(), voltar: () => voltar(), alFixo: () => alFixo,
     // o alimentador aberto aqui (alimentador-no-mapa.js): o que ele mostra e um ponto da rede dele para clicar
-    alTeste: () => (ALM ? ALM.teste() : null), alPonto: () => (ALM ? ALM.ponto() : null), alFolga: () => (map ? folgaAl() : null),
+    alTeste: () => (ALM ? ALM.teste() : null), alPonto: () => (ALM ? ALM.ponto() : null), alMarca: (a, b) => (ALM ? ALM.marcaVaos(a, b) : 0), alFolga: () => (map ? folgaAl() : null),
     // um ponto (px da janela do quadro) em cima de uma linha do alimentador, dentro da vista (o meio de um vão)
     ptAl: cod => {
       const g = grupos.get(cod), b = map.getBounds().pad(-0.1), r = caixaSat.getBoundingClientRect();

@@ -10,7 +10,7 @@
 //   Modos (os botões do painel, ligados às camadas do mapa principal: a legenda é a dele, sem duplicar):
 //     rede  — T1 azul, T2 verde, T3 amarelo (as cores de COR do satélite);
 //     faixa — cada vão na cor do ano da última limpeza (COR_ANO / corAno), o vão sem OS neutro; na vista Vencimento da
-//             legenda, a cor da situação (em dia / vence em 12 meses / vencida / sem registro), a regra de limpeza.js;
+//             legenda, a cor da situação (em dia / vence em breve / vencida / sem registro), a regra de limpeza.js;
 //     nae   — cada trecho na cor da NAE dele (a rampa e as faixas da camada NAE do satélite).
 // - Rótulos por trecho (nome · data da última limpeza · km limpos de km total, como as etiquetas do modo faixa do mapa do
 //   alimentador; no modo NAE, a NAE): T1 e T2 sempre; T3 só com limpeza (Faixa) ou NAE (NAE), de perto (Z_T3), ou o
@@ -23,8 +23,21 @@
 //   classes, NAE por tipo, OS de faixa). Escolher um trecho (na lista, no rótulo ou no mapa) enquadra e realça ele.
 // - BT e ativos dos outros alimentadores esmaecidos (poeMascara: máscara nos panes deles, opaca em volta da rede do aberto).
 // - Fechar (fecha) tira tudo do mapa; quem volta a vista e as camadas de antes é mapa-sat-to.js.
+// - (02/12, pedido do dono) Mais de um alimentador (o "Alimentadores +" da página antiga, selecionados.js): "+ Alimentador"
+//   no painel (busca pelo código) ou Ctrl+clique (⌘ no Mac) na linha de outro. Todos desenhados e com rótulos; o painel
+//   mostra a soma (resumo) e uma aba por alimentador (a lista de trechos e o detalhe são da aba escolhida; tocar num
+//   trecho de outro troca a aba); o × da aba tira só aquele (o último fecha tudo). Até MAX_ALS.
+// - (02/12) Prazo de vencimento por classe das Configurações (config-faixa.js, ARGOS_PRAZO, em meses): a situação de cada
+//   vão e o "próxima até" seguem o prazo da classe; mudar o prazo (evento 'argos-prazo') refaz as contas na hora.
+// - (02/12) Reclassificar: no detalhe do trecho, T1/T2/T3 para o trecho inteiro, ou "Marcar de um ponto a outro" (dois
+//   cliques na rede: os vãos do caminho entre eles). Guardado em ARGOS_RECLASS (localStorage, só neste navegador, até
+//   exportar o JSON para o gerador oficial) e aplicado na hora: a classe de cada vão (A.VC) pinta a rede, soma os km por
+//   classe e dá o prazo da faixa; a classe do trecho (A.CL) é a da maior extensão dos vãos dele (rótulos, lista, ordem).
+// - (02/12) No detalhe do trecho, a inspeção (km de vãos inspecionados, inspecao.js) e a manutenção gerada pela inspeção
+//   (OS por situação, manutencao.js) do trecho, lidas da página do alimentador na 1ª vez que um trecho é aberto.
 // window.ARGOS_ALMAPA = {cria(ctx)} → {abre(cod, modo), fecha(), modo(m), clique(ll), escolhe(i | nome), solta(),
-//   enquadra(), restiliza(), noTopo(), noLista(), aberto(), teste()}.
+//   enquadra(), restiliza(), noTopo(), noLista(), aberto(), teste(), adiciona(cod), tira(cod), tem(cod), lista(),
+//   marcando(), esc()}.
 (function () {
   'use strict';
   if (window.ARGOS_ALMAPA) return;
@@ -32,6 +45,7 @@
   const MIN_ROT = 300;                                       // trecho com menos que isso (m) não ganha rótulo
   const ROT_MAX = [60, 20];                                  // rótulos na tela (computador, celular)
   const LISTA_N = 60, LISTA_MAIS = 200;                     // linhas da lista de trechos (e a cada "Ver mais")
+  const MAX_ALS = 10;                                        // alimentadores juntos (o aberto e os adicionados; a página antiga: 10 além do aberto)
   const NF1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const NF0 = new Intl.NumberFormat('pt-BR');
   const km1 = m => NF1.format(m / 1000);
@@ -43,7 +57,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // situação da faixa: as cores e os nomes de limpeza.js e da camada Faixa do satélite
-  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em até 12 meses', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
+  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
   const CURTO = { dia: 'em dia', vence: 'vence', vencida: 'vencida', sem: 'sem registro' };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];
   const FUNDOCOR = '#cbd5e1';
@@ -101,7 +115,23 @@
     '.alm-det ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:2px}.alm-det li{display:flex;gap:6px;align-items:baseline}' +
     '.alm-det li i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}.alm-det li span{color:rgb(243 244 244 / .65)}' +
     '.alm-x{all:unset;cursor:pointer;margin-top:6px;font:600 12px var(--f-body,sans-serif);color:var(--accent,#f08a5d)}.alm-x:hover{text-decoration:underline}' +
-    '.alm-vazio{font:500 12px var(--f-body,sans-serif);color:rgb(243 244 244 / .6);font-style:italic}';
+    '.alm-vazio{font:500 12px var(--f-body,sans-serif);color:rgb(243 244 244 / .6);font-style:italic}' +
+    // (02/12) as abas dos alimentadores, o "+ Alimentador", a reclassificação e a marcação
+    '.alm-als{display:flex;flex-wrap:wrap;gap:4px;align-items:center}' +
+    '.alm-chip{display:inline-flex;align-items:center;border-radius:8px;background:rgb(255 255 255 / .07);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12)}' +
+    '.alm-chip[aria-current="true"]{background:rgb(255 255 255 / .18);box-shadow:inset 0 0 0 1px #fff}' +
+    '.alm-chip button,.alm-mais{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:0 8px;font:600 12px/30px var(--f-mono,monospace);color:#f3f4f4}' +
+    '.alm-chip button+button{padding:0 8px 0 2px;font:400 15px/30px var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}.alm-chip button+button:hover{color:#fff}' +
+    '.alm-mais{border-radius:8px;border:1px dashed rgb(255 255 255 / .35);font-family:var(--f-body,sans-serif)}.alm-mais:hover{background:rgb(255 255 255 / .08)}' +
+    '.alm-chip button:focus-visible,.alm-mais:focus-visible,.alm-add button:focus-visible,.alm-add input:focus-visible,.alm-rcb button:focus-visible,.alm-lk:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.alm-add{display:flex;gap:6px}.alm-add[hidden]{display:none}.alm-add input{flex:1;min-width:0;min-height:32px;padding:0 8px;border:1px solid rgb(255 255 255 / .18);border-radius:8px;background:rgb(0 0 0 / .3);color:inherit;font:600 12.5px var(--f-mono,monospace)}' +
+    '.alm-add button{min-height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--accent,#f08a5d);color:var(--on-accent,#14181b);font:600 12px var(--f-body,sans-serif);cursor:pointer}' +
+    '.alm-rcb{display:inline-flex;gap:3px;margin-right:6px}.alm-rcb button{min-width:38px;min-height:30px;border:0;border-radius:7px;background:rgb(255 255 255 / .08);color:#f3f4f4;font:700 12px var(--f-mono,monospace);cursor:pointer;box-shadow:inset 0 -3px 0 var(--c)}' +
+    '.alm-rcb button:hover{background:rgb(255 255 255 / .16)}.alm-rcb button[aria-pressed="true"]{background:var(--c);color:#111}' +
+    '.alm-lk{all:unset;cursor:pointer;color:var(--accent,#f08a5d);font:600 12px var(--f-body,sans-serif)}.alm-lk:hover{text-decoration:underline}' +
+    '.alm-rc{font:700 10px/1 var(--f-mono,monospace);padding:2px 4px;border-radius:4px;background:#fde047;color:#111;margin-left:6px}' +
+    '.alm-loc{margin:0;padding:6px 8px;border-radius:8px;background:rgb(253 224 71 / .12);box-shadow:inset 0 0 0 1px rgb(253 224 71 / .35);font:500 11.5px/1.4 var(--f-body,sans-serif)}' +
+    '.alm-marca{display:grid;gap:6px;padding:8px;border-radius:8px;background:rgb(253 224 71 / .12);box-shadow:inset 0 0 0 1px rgb(253 224 71 / .5);font:500 12px/1.4 var(--f-body,sans-serif)}';
 
   function cria(ctx) {
     const map = ctx.map, L = ctx.L, RAIZ = ctx.RAIZ;
@@ -143,21 +173,29 @@
       });
       p.then(a => { if (!a) cache.delete(cod); }, () => cache.delete(cod));
       cache.set(cod, p);
-      while (cache.size > 2) cache.delete(cache.keys().next().value);
+      while (cache.size > MAX_ALS + 1) cache.delete(cache.keys().next().value);
       return p;
     }
+    // inspeção e manutenção da página do alimentador (o detalhe do trecho), lidas na 1ª vez que um trecho dele é aberto
+    function extras(B) {
+      if (B.ex) return B.ex;
+      const pasta = RAIZ + 'alimentadores/' + encodeURIComponent(B.cod) + '/';
+      B.ex = leScript(pasta + 'inspecao.js', 'INSPECAO').then(I => { B.IN = I || false; return leScript(pasta + 'manutencao.js', 'MANUTENCAO'); })
+        .then(Mn => { B.MN = Mn || false; }).catch(() => { B.IN = B.IN || false; B.MN = false; });
+      return B.ex;
+    }
 
-    // ---------- contas (as de limpeza.js: porVao, resumoTrecho, sitTrecho) ----------
-    const HOJE = new Date(); HOJE.setHours(0, 0, 0, 0);
-    const UM_ANO = new Date(HOJE); UM_ANO.setFullYear(UM_ANO.getFullYear() + 1);
-    const SOMA = new Map();
-    const somaAnos = (d, n) => { const k = n + '|' + d; let x = SOMA.get(k); if (!x) { x = new Date(d + 'T00:00:00'); x.setFullYear(x.getFullYear() + n); SOMA.set(k, x); } return x; };
-    const iso = x => x.toISOString().slice(0, 10);
+    // ---------- contas (as de limpeza.js: porVao, resumoTrecho, sitTrecho), com o prazo das Configurações ----------
+    const PZ = () => window.ARGOS_PRAZO || null;
+    const RC = () => window.ARGOS_RECLASS || null;
+    const ANOS0 = { T1: 3, T2: 4, T3: 5 };                    // (só sem config-faixa.js)
+    const HOJE = PZ() ? PZ().hoje() : new Date().toISOString().slice(0, 10);
+    const vence = (d, c) => (!d ? '' : PZ() ? PZ().vence(d, c) : `${+d.slice(0, 4) + (ANOS0[c] || 5)}${d.slice(4, 10)}`);
+    const situ = (d, c) => { if (!d) return 'sem'; if (PZ()) return PZ().situacao(d, c, HOJE); const v = vence(d, c); return v < HOJE ? 'vencida' : v <= `${+HOJE.slice(0, 4) + 1}${HOJE.slice(4)}` ? 'vence' : 'dia'; };
+    const prazoTxt = c => (PZ() ? PZ().texto(c) : (ANOS0[c] || 5) + ' anos');
     function prepara(cod, D, LP) {
       const T = D.trechos, V = D.vaos, n = T.length;
-      const CL = T.map(t => { const c = String(t.nome).split('-')[0]; return c === 'T1' || c === 'T2' ? c : 'T3'; });
-      const REGRA = (LP && LP.regra_anos) || { T1: 3, T2: 4, T3: 5 };
-      const situ = (d, c) => { if (!d) return 'sem'; const v = somaAnos(d, REGRA[c] || 5); return v < HOJE ? 'vencida' : v < UM_ANO ? 'vence' : 'dia'; };
+      const CL0 = T.map(t => { const c = String(t.nome).split('-')[0]; return c === 'T1' || c === 'T2' ? c : 'T3'; });
       // vão com OS: a execução mais recente (ult) e as OS dele
       const ultV = new Map(), ksV = new Map();
       if (LP && LP.vaos && Array.isArray(LP.os)) for (const id in LP.vaos) {
@@ -165,38 +203,64 @@
         for (const k of ks) { const d = LP.os[k] && LP.os[k].data; if (d && (!u || d > u)) u = d; }
         ksV.set(id, ks); if (u) ultV.set(id, u);
       }
-      const vt = Array.from({ length: n }, () => []);
+      const vt = Array.from({ length: n }, () => []), idJ = new Map();
       let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
       V.forEach((v, j) => {
         if (vt[v[4]]) vt[v[4]].push(j);
+        idJ.set(String(v[5]), j);
         la0 = Math.min(la0, v[0], v[2]); la1 = Math.max(la1, v[0], v[2]); lo0 = Math.min(lo0, v[1], v[3]); lo1 = Math.max(lo1, v[1], v[3]);
       });
       // NAE (Crítica, todos os meses, com as individuais: o padrão do mapa do alimentador) por nome de trecho
       const naeN = {};
       for (const o of [...((D.nae && D.nae.oc) || []), ...((D.nae && D.nae.ext) || [])]) if (o.trecho) naeN[o.trecho] = (naeN[o.trecho] || 0) + 1;
-      const R = T.map((t, i) => {
-        const m = { dia: 0, vence: 0, vencida: 0, sem: 0 }, ks = new Set();
-        let ext = 0, limpo = 0, ult = null, ven = null, b0 = 90, b1 = -90, c0 = 180, c1 = -180;
+      const B = { cod, D, LP, T, V, CL0, CL: CL0.slice(), VC: null, vt, idJ, ultV, ksV, naeN,
+        caixa: la0 <= la1 ? [[la0, lo0], [la1, lo1]] : null, grupos: {}, grade: null };
+      calcula(B);
+      return B;
+    }
+    // as contas que dependem do prazo e das reclassificações (refeitas quando mudam): a classe de cada vão (VC: a do
+    // trecho no dados.js ou a reclassificada aqui), por trecho a situação vão a vão (o prazo da classe do vão), a próxima
+    // limpeza, os km por classe e a classe do trecho (a da maior extensão dos vãos dele)
+    function calcula(B) {
+      const { T, V, vt, CL0, ultV, ksV, naeN } = B;
+      const VC = new Array(V.length);
+      for (let j = 0; j < V.length; j++) VC[j] = CL0[V[j][4]] || 'T3';
+      let nRc = 0;
+      for (const it of RC() ? RC().doAl(B.cod) : []) {
+        if (!/^T[123]$/.test(it.classe)) continue;
+        for (const v of it.vaos || []) { const j = B.idJ.get(String(v[0])); if (j !== undefined) VC[j] = it.classe; }
+      }
+      for (let j = 0; j < V.length; j++) if (VC[j] !== (CL0[V[j][4]] || 'T3')) nRc++;
+      B.VC = VC; B.nRc = nRc;
+      B.R = T.map((t, i) => {
+        const m = { dia: 0, vence: 0, vencida: 0, sem: 0 }, ks = new Set(), porC = { T1: 0, T2: 0, T3: 0 };
+        let ext = 0, limpo = 0, ult = null, ven = '', b0 = 90, b1 = -90, c0 = 180, c1 = -180, rc = false;
         for (const j of vt[i]) {
-          const v = V[j], id = String(v[5]), u = ultV.get(id);
-          ext += v[8];
-          m[situ(u, CL[i])] += v[8];
-          if (u) { limpo += v[8]; if (!ult || u > ult) ult = u; const x = somaAnos(u, REGRA[CL[i]] || 5); if (!ven || x < ven) ven = x; }
+          const v = V[j], id = String(v[5]), u = ultV.get(id), c = VC[j];
+          ext += v[8]; porC[c] += v[8];
+          if (c !== CL0[i]) rc = true;
+          m[situ(u, c)] += v[8];
+          if (u) { limpo += v[8]; if (!ult || u > ult) ult = u; const x = vence(u, c); if (!ven || x < ven) ven = x; }
           const kk = ksV.get(id); if (kk) for (const k of kk) ks.add(k);
           b0 = Math.min(b0, v[0], v[2]); b1 = Math.max(b1, v[0], v[2]); c0 = Math.min(c0, v[1], v[3]); c1 = Math.max(c1, v[1], v[3]);
         }
         // situação do trecho: a pior com extensão relevante (mais de 10% do trecho ou de 300 m)
         const rel = k => m[k] > 300 || m[k] > 0.1 * ext;
         const sit = PIOR.find(k => m[k] && rel(k)) || PIOR.find(k => m[k]) || 'sem';
+        let cls = CL0[i];
+        if (rc) for (const c of ['T1', 'T2', 'T3']) if (porC[c] > porC[cls]) cls = c;
         const meio = vt[i].length ? V[vt[i][vt[i].length >> 1]] : null;
         const pos = Array.isArray(t.rotulo) && isFinite(t.rotulo[0]) ? t.rotulo : meio ? [(meio[0] + meio[2]) / 2, (meio[1] + meio[3]) / 2] : null;
         return { ext: ext || (t.ext || 0), limpo, ult, ven, m, ks: [...ks], sit, nae: naeN[t.nome] || 0, pos, seq: Number.isFinite(+t.ordem) && t.ordem !== null && t.ordem !== '' ? +t.ordem : i,
-          caixa: vt[i].length ? [[b0, c0], [b1, c1]] : null, nome: t.nome, cls: CL[i], busca: semAc([t.nome, t.inicio, t.inicio_poste].join(' ')) };
+          caixa: vt[i].length ? [[b0, c0], [b1, c1]] : null, nome: t.nome, cls, clsBase: CL0[i], rc, porC, busca: semAc([t.nome, t.inicio, t.inicio_poste].join(' ')) };
       });
+      B.CL = B.R.map(r => r.cls);
       const kmCls = { T1: 0, T2: 0, T3: 0 };
-      R.forEach(r => { kmCls[r.cls] += r.ext; });
-      return { cod, D, LP, T, V, CL, R, vt, ultV, REGRA, situ, kmCls, ext: R.reduce((s, r) => s + r.ext, 0),
-        caixa: la0 <= la1 ? [[la0, lo0], [la1, lo1]] : null, grupos: {}, grade: null };
+      if (nRc) for (let j = 0; j < V.length; j++) kmCls[VC[j]] += V[j][8];
+      else B.R.forEach(r => { kmCls[r.cls] += r.ext; });
+      B.kmCls = kmCls;
+      B.ext = B.R.reduce((s, r) => s + r.ext, 0);
+      B.grupos = {}; B.resumo = null;
     }
     // pedaços seguidos (vãos em sequência, a ponta de um no começo do outro) de cada chave: {chave: [[lat, lon], ...][]}
     function agrupa(A, chaveDe) {
@@ -204,7 +268,7 @@
       for (let i = 0; i < A.T.length; i++) {
         let atual = null, ka = null, la = NaN, lo = NaN;
         for (const j of A.vt[i]) {
-          const v = A.V[j], k = chaveDe(v, i);
+          const v = A.V[j], k = chaveDe(v, i, j);
           if (atual && k === ka && v[0] === la && v[1] === lo) atual.push([v[2], v[3]]);
           else {
             atual = [[v[0], v[1]], [v[2], v[3]]];
@@ -218,7 +282,10 @@
     }
 
     // ---------- estado ----------
-    let A = null, pedido = 0, carregando = null, falhou = null;
+    // AS: os alimentadores na tela (o 1º é o aberto, o do cartão); A: a aba escolhida (a lista, o trecho escolhido)
+    let A = null, AS = [], pedido = 0, carregando = null, falhou = null;
+    const somando = new Set();                                // códigos sendo adicionados (dados.js baixando)
+    let addAberto = false, aviso = '', marca = null, marcaG = null;
     let modo = 'rede', sel = -1, listaN = LISTA_N, busca = '';
     let camadas = null, contornos = null, selG = null, rots = [], quadroRot = 0, tZoom = 0;
     const clsOn = c => { try { const o = ctx.cls(); return !o || o[c] !== false; } catch (e) { return true; } };
@@ -230,13 +297,14 @@
     const corNae = n => { try { return n > 0 ? ctx.naeCor(n) : null; } catch (e) { return null; } };
 
     // a cor (e se é "dado" ou fundo) de cada vão no modo de agora: a chave dos grupos
-    function chaveModo() {
+    // (a classe é a de cada vão, B.VC: o vão reclassificado sai na cor e no prazo da classe nova)
+    function chaveModo(B) {
       if (modo === 'faixa') {
-        if (vistaSit()) return (v, i) => A.CL[i] + '|s|' + A.situ(A.ultV.get(String(v[5])), A.CL[i]);
-        return (v, i) => { const u = A.ultV.get(String(v[5])); return A.CL[i] + '|a|' + (u ? +u.slice(0, 4) : 0); };
+        if (vistaSit()) return (v, i, j) => B.VC[j] + '|s|' + situ(B.ultV.get(String(v[5])), B.VC[j]);
+        return (v, i, j) => { const u = B.ultV.get(String(v[5])); return B.VC[j] + '|a|' + (u ? +u.slice(0, 4) : 0); };
       }
-      if (modo === 'nae') return (v, i) => A.CL[i] + '|n|' + A.R[i].nae;
-      return (v, i) => A.CL[i] + '|r|';
+      if (modo === 'nae') return (v, i, j) => B.VC[j] + '|n|' + B.R[i].nae;
+      return (v, i, j) => B.VC[j] + '|r|';
     }
     function estiloDe(k) {                                   // k: "T2|a|2024", "T3|s|vencida", "T1|n|3", "T2|r|"
       const [c, t, x] = k.split('|'), w = PESO[c] * kZ(), vis = clsOn(c);
@@ -249,15 +317,19 @@
     }
     function desenha() {
       tiraDesenho();
-      if (!A) return;
+      if (!AS.length) return;
       const k = modo + (vistaSit() ? 's' : '');
-      if (!A.grupos[k]) A.grupos[k] = agrupa(A, chaveModo());
-      const G = A.grupos[k];
-      if (!A.grupos.cls) A.grupos.cls = agrupa(A, (v, i) => A.CL[i]);
-      const op = { pane: 'st-al', renderer: rend, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 1 };
-      contornos = CLS.filter(c => A.grupos.cls.has(c)).map(c => { const pl = L.polyline(A.grupos.cls.get(c), Object.assign({}, op)); pl._almC = c; return pl; });
-      const ks = [...G.keys()].map(x => [x, estiloDe(x)]).sort((p, q) => CLS.indexOf(p[0].split('|')[0]) - CLS.indexOf(q[0].split('|')[0]) || p[1].ord - q[1].ord);
-      camadas = ks.map(([x]) => { const pl = L.polyline(G.get(x), Object.assign({}, op)); pl._almK = x; return pl; });
+      const op = { pane: 'st-al', renderer: rend, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 1.5 };   // (1,5 px: menos pontos de longe)
+      contornos = [];
+      const todas = [];
+      for (const B of AS) {                                  // (todos os alimentadores na tela: os contornos por baixo de tudo)
+        if (!B.grupos[k]) B.grupos[k] = agrupa(B, chaveModo(B));
+        if (!B.grupos.cls) B.grupos.cls = agrupa(B, (v, i, j) => B.VC[j]);
+        for (const c of CLS) if (B.grupos.cls.has(c)) { const pl = L.polyline(B.grupos.cls.get(c), Object.assign({}, op)); pl._almC = c; contornos.push(pl); }
+        B.grupos[k].forEach((ls, x) => todas.push([x, ls, estiloDe(x)]));
+      }
+      todas.sort((p, q) => CLS.indexOf(p[0].split('|')[0]) - CLS.indexOf(q[0].split('|')[0]) || p[2].ord - q[2].ord);
+      camadas = todas.map(([x, ls]) => { const pl = L.polyline(ls, Object.assign({}, op)); pl._almK = x; return pl; });
       estiliza(false);
       contornos.concat(camadas).forEach(pl => pl.addTo(map));
       projCh = chave();
@@ -280,9 +352,11 @@
     }
 
     // ---------- trecho escolhido ----------
-    const linhasDe = i => { const out = []; let at = null, la = NaN, lo = NaN; for (const j of A.vt[i]) { const v = A.V[j]; if (at && v[0] === la && v[1] === lo) at.push([v[2], v[3]]); else { at = [[v[0], v[1]], [v[2], v[3]]]; out.push(at); } la = v[2]; lo = v[3]; } return out; };
+    const linhasJ = (B, js) => { const out = []; let at = null, la = NaN, lo = NaN; for (const j of js) { const v = B.V[j]; if (at && v[0] === la && v[1] === lo) at.push([v[2], v[3]]); else { at = [[v[0], v[1]], [v[2], v[3]]]; out.push(at); } la = v[2]; lo = v[3]; } return out; };
+    const linhasDe = (i, B = A) => linhasJ(B, B.vt[i]);
     function poeSel(enquadra) {
       if (selG) { selG.remove(); selG = null; }
+      poeMarca();
       if (!A || sel < 0 || !A.vt[sel].length) return;
       const ls = linhasDe(sel), c = A.CL[sel], w = Math.max(PESO[c] * kZ(), 3);
       const op = { pane: 'st-alsel', renderer: rendSel, interactive: false, lineCap: 'round', lineJoin: 'round' };
@@ -296,7 +370,8 @@
     function vaiPara(b, zMax) {
       const f = ctx.folga ? ctx.folga(b) : { esq: 24, dir: 24, baixo: 24, topo: 24 };
       const op = { paddingTopLeft: L.point(f.esq, f.topo), paddingBottomRight: L.point(f.dir, f.baixo), maxZoom: zMax };
-      if (ctx.calmo && ctx.calmo()) map.fitBounds(b, Object.assign({ animate: false }, op)); else map.flyToBounds(b, Object.assign({ duration: 0.9 }, op));
+      // (02/12, pedido do dono: sem animação ao entrar e ao sair do alimentador, nem ao enquadrar um trecho) direto
+      map.fitBounds(b, Object.assign({ animate: false }, op));
     }
     function escolhe(i, op = {}) {
       if (!A) return false;
@@ -310,6 +385,8 @@
       poeSel(op.enquadra !== false);
       pintaLista(true);
       pedeRotulos();
+      const B = A;
+      if (B.IN === undefined || B.MN === undefined) extras(B).then(() => { if (A === B && sel === i) pintaLista(); });
       return true;
     }
     function solta() {
@@ -320,67 +397,159 @@
       pedeRotulos();
       return true;
     }
+    // a aba (o alimentador da lista e do detalhe) passa a ser B
+    function ativa(B) {
+      if (!B || B === A) return;
+      A = B; sel = -1; listaN = LISTA_N; busca = ''; ordCache = null;
+      if (marca) cancelaMarca(true);
+      poeSel(false); pintaLista(); pedeRotulos();
+      ctx.mudou && ctx.mudou();
+    }
 
     // ---------- clique no mapa: o vão mais perto (grade de ~1 km, montada no 1º clique) ----------
     const CEL = 0.01;
-    function grade() {
-      if (A.grade) return A.grade;
+    function grade(B = A) {
+      if (B.grade) return B.grade;
       const g = new Map();
-      A.V.forEach((v, j) => {
+      B.V.forEach((v, j) => {
         const x0 = Math.floor(Math.min(v[1], v[3]) / CEL), x1 = Math.floor(Math.max(v[1], v[3]) / CEL);
         const y0 = Math.floor(Math.min(v[0], v[2]) / CEL), y1 = Math.floor(Math.max(v[0], v[2]) / CEL);
         for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const k = x + ',' + y; let l = g.get(k); if (!l) g.set(k, l = []); l.push(j); }
       });
-      return (A.grade = g);
+      return (B.grade = g);
     }
-    function vaoEm(ll, px = 12) {
-      if (!A) return -1;
-      const g = grade(), P = map.latLngToLayerPoint(ll);
+    // o vão mais perto do ponto (a até px pixels) entre os alimentadores na tela (ou só em so): {B, j} ou null
+    function vaoEm(ll, px = 12, so) {
+      if (!AS.length) return null;
+      const P = map.latLngToLayerPoint(ll);
       const q = map.layerPointToLatLng(P.add([px, px])), tol = Math.max(Math.abs(q.lat - ll.lat), Math.abs(q.lng - ll.lng));
       const x0 = Math.floor((ll.lng - tol) / CEL), x1 = Math.floor((ll.lng + tol) / CEL), y0 = Math.floor((ll.lat - tol) / CEL), y1 = Math.floor((ll.lat + tol) / CEL);
-      let best = -1, bd = px * px;
-      const vistos = new Set();
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
-        if (vistos.has(j)) continue;
-        vistos.add(j);
-        const v = A.V[j];
-        if (!clsOn(A.CL[v[4]])) continue;
-        const a = map.latLngToLayerPoint([v[0], v[1]]), b = map.latLngToLayerPoint([v[2], v[3]]);
-        const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((P.x - a.x) * dx + (P.y - a.y) * dy) / l2)) : 0;
-        const d = (P.x - a.x - t * dx) ** 2 + (P.y - a.y - t * dy) ** 2;
-        if (d <= bd) { bd = d; best = j; }
+      let best = null, bd = px * px;
+      for (const B of so ? [so] : AS) {
+        const g = grade(B), vistos = new Set();
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
+          if (vistos.has(j)) continue;
+          vistos.add(j);
+          const v = B.V[j];
+          if (!clsOn(B.VC[j])) continue;
+          const a = map.latLngToLayerPoint([v[0], v[1]]), b = map.latLngToLayerPoint([v[2], v[3]]);
+          const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((P.x - a.x) * dx + (P.y - a.y) * dy) / l2)) : 0;
+          const d = (P.x - a.x - t * dx) ** 2 + (P.y - a.y - t * dy) ** 2;
+          if (d <= bd) { bd = d; best = { B, j }; }
+        }
       }
       return best;
     }
     function clique(ll, px) {                               // devolve o trecho escolhido (ou -1)
-      const j = vaoEm(ll, px);
-      if (j < 0) return -1;
-      escolhe(A.V[j][4], { enquadra: false });
-      return A.V[j][4];
+      if (marca) {                                          // marcando de um ponto a outro: o vão do ponto, só da aba
+        const h = vaoEm(ll, px, A);
+        if (!h) return -1;
+        marcaPonto(h.j);
+        return A.V[h.j][4];
+      }
+      const h = vaoEm(ll, px);
+      if (!h) return -1;
+      if (h.B !== A) ativa(h.B);
+      escolhe(h.B.V[h.j][4], { enquadra: false });
+      return h.B.V[h.j][4];
+    }
+
+    // ---------- reclassificar (02/12, pedido do dono) ----------
+    // o trecho inteiro (os vãos dele) ou de um ponto a outro (marca: dois cliques na rede; o caminho pelos postes do
+    // dados.js entre os dois vãos). Grava em ARGOS_RECLASS (config-faixa.js); o evento 'argos-reclass' refaz as contas
+    const kmJs = (B, js) => js.reduce((s, j) => s + B.V[j][8], 0);
+    function reclassifica(B, js, classe, info) {
+      if (!RC() || !js.length || !/^T[123]$/.test(classe)) return false;
+      const muda = js.filter(j => B.VC[j] !== classe);
+      if (!muda.length) { aviso = `Esses vãos já são ${classe}.`; pintaTopo(); return false; }
+      const km = kmJs(B, muda);
+      aviso = `${NF0.format(muda.length)} vão${muda.length === 1 ? '' : 's'} (${kmm(km)}) agora ${classe}: só neste navegador até exportar.`;
+      const it = RC().poe(Object.assign({ al: B.cod, classe, km: Math.round(km),
+        vaos: muda.map(j => [String(B.V[j][5]), String(B.V[j][6]), String(B.V[j][7]), B.VC[j]]) }, info));
+      if (!it) { aviso = 'Não deu para guardar neste navegador (armazenamento cheio ou bloqueado).'; pintaTopo(); return false; }
+      return true;
+    }
+    // o grafo dos postes do alimentador (feito no 1º uso): poste → [[vão, outro poste], ...]
+    function adj(B) {
+      if (B.adj) return B.adj;
+      const g = new Map(), poe = (p, j, q) => { let l = g.get(p); if (!l) g.set(p, l = []); l.push([j, q]); };
+      B.V.forEach((v, j) => { const p = String(v[6]), q = String(v[7]); poe(p, j, q); poe(q, j, p); });
+      return (B.adj = g);
+    }
+    // os vãos do caminho entre o vão j1 e o vão j2 (os dois inclusos; busca em largura pelos postes)
+    function caminho(B, j1, j2) {
+      if (j1 === j2) return [j1];
+      const g = adj(B), alvo = new Set([String(B.V[j2][6]), String(B.V[j2][7])]), de = new Map(), fila = [];
+      for (const p of [String(B.V[j1][6]), String(B.V[j1][7])]) { de.set(p, null); fila.push(p); }
+      let fim = null;
+      for (let k = 0; k < fila.length; k++) {
+        const p = fila[k];
+        if (alvo.has(p)) { fim = p; break; }
+        for (const [j, q] of g.get(p) || []) if (!de.has(q) && j !== j1) { de.set(q, [p, j]); fila.push(q); }
+      }
+      if (!fim) return null;
+      const meio = [];
+      for (let p = fim; de.get(p); p = de.get(p)[0]) meio.push(de.get(p)[1]);
+      return [j1].concat(meio.reverse().filter(j => j !== j1 && j !== j2), [j2]);
+    }
+    function comecaMarca() {
+      if (!A) return;
+      marca = { B: A, js: [], cam: null };
+      aviso = '';
+      pintaTopo(); poeMarca();
+    }
+    function cancelaMarca(quieto) {
+      if (!marca) return false;
+      marca = null;
+      poeMarca();
+      if (!quieto) pintaTopo();
+      return true;
+    }
+    function marcaPonto(j) {
+      if (!marca || marca.B !== A) return;
+      if (marca.js.length >= 2) marca.js = [];
+      marca.js.push(j);
+      aviso = '';
+      marca.cam = marca.js.length === 2 ? caminho(A, marca.js[0], marca.js[1]) : null;
+      if (marca.js.length === 2 && !marca.cam) aviso = 'Os dois pontos não se ligam pela rede deste alimentador: marque de novo.';
+      poeMarca(); pintaTopo();
+    }
+    function poeMarca() {
+      if (marcaG) { marcaG.remove(); marcaG = null; }
+      if (!marca || marca.B !== A || !marca.js.length) return;
+      const op = { pane: 'st-alsel', renderer: rendSel, interactive: false, lineCap: 'round', lineJoin: 'round' };
+      const ls = linhasJ(A, marca.cam || marca.js), w = 4;
+      const cam = [L.polyline(ls, Object.assign({ color: '#0b0f14', weight: w + 8, opacity: 0.8 }, op)), L.polyline(ls, Object.assign({ color: '#fde047', weight: w + 2, opacity: 1 }, op))];
+      for (const j of marca.js) { const v = A.V[j]; cam.push(L.circleMarker([(v[0] + v[2]) / 2, (v[1] + v[3]) / 2], Object.assign({ radius: 7, color: '#0b0f14', weight: 3, fillColor: '#fde047', fillOpacity: 1 }, op))); }
+      marcaG = L.layerGroup(cam).addTo(map);
     }
 
     // ---------- rótulos dos trechos ----------
-    function rotulo(i) {
-      const r = A.R[i], c = A.CL[i];
+    // (02/12, pedido do dono) na visão Rede só a rede: o nome e a extensão do trecho (a data e o "sem limpeza" são da Faixa)
+    function rotulo(B, i) {
+      const r = B.R[i], c = B.CL[i], escolhido = B === A && i === sel;
       let cor, corpo;
       if (modo === 'nae') {
         cor = corNae(r.nae) || FUNDOCOR;
         corpo = `${r.nae ? NF0.format(r.nae) + ' NAE' : 'sem NAE'}<small>${kmm(r.ext)}</small>`;
-      } else {
+      } else if (modo === 'faixa') {
         // (vista Vencimento: a situação do trecho, também o sem limpeza, que é pendência; Por ano: o ano da última, ou neutro)
-        cor = modo === 'faixa' ? (vistaSit() ? SIT[r.sit][1] : r.ult ? corAno(+r.ult.slice(0, 4)) : FUNDOCOR) : corCls(c);
+        cor = vistaSit() ? SIT[r.sit][1] : r.ult ? corAno(+r.ult.slice(0, 4)) : FUNDOCOR;
         corpo = r.ult ? `${br(r.ult)}<small>${deKm(r.limpo, r.ext)}</small>` : `sem limpeza<small>${kmm(r.ext)}</small>`;
+      } else {
+        cor = corCls(c);
+        corpo = `<small>${kmm(r.ext)}</small>`;
       }
-      return `<div class="st-alr${c === 'T3' ? ' t3' : ''}${i === sel ? ' sel' : ''}" style="--c:${cor};--t:${texto(cor)}" title="${esc(r.nome)}: ${esc(SIT[r.sit][0].toLowerCase())}"><em>${esc(r.nome)}</em>${corpo}</div>`;
+      return `<div class="st-alr${c === 'T3' ? ' t3' : ''}${escolhido ? ' sel' : ''}" style="--c:${cor};--t:${texto(cor)}" title="${esc(r.nome)}${AS.length > 1 ? ' · ' + esc(B.cod) : ''}${r.rc ? ' · reclassificado aqui (era ' + r.clsBase + ')' : ''}${modo === 'faixa' ? ': ' + esc(SIT[r.sit][0].toLowerCase()) : ''}"><em>${esc(r.nome)}${r.rc ? ' ↻' : ''}</em>${corpo}</div>`;
     }
     const pedeRotulos = () => { if (!quadroRot) quadroRot = requestAnimationFrame(() => { quadroRot = 0; poeRotulos(); }); };
     function tiraRotulos() { rots.forEach(m => m.remove()); rots = []; }
     // quem ganha rótulo (pedido do usuário: "só nos trechos onde houve limpeza e nos T1/T2"): o escolhido sempre; trecho
     // com menos de MIN_ROT m, nunca; Rede: só T1 e T2; Faixa: T1, T2 e os T3 com limpeza (de perto, Z_T3); NAE: T1, T2 e os
     // T3 com NAE (de perto)
-    function querRotulo(i, z) {
-      if (i === sel) return true;
-      const r = A.R[i];
+    function querRotulo(B, i, z) {
+      if (B === A && i === sel) return true;
+      const r = B.R[i];
       if (!clsOn(r.cls) || r.ext < MIN_ROT) return false;
       if (r.cls !== 'T3') return true;
       if (z < Z_T3) return false;
@@ -388,12 +557,12 @@
     }
     // pontos ao longo do trecho onde o rótulo pode ficar: o ponto do rótulo do mapa do alimentador (t.rotulo) e depois o
     // meio, os quartos e as pontas da maior linha dele (feito uma vez por trecho)
-    function lugares(i) {
-      const r = A.R[i];
+    function lugares(B, i) {
+      const r = B.R[i];
       if (r.lugares) return r.lugares;
       const out = r.pos ? [r.pos] : [];
       let maior = null, lm = -1;
-      for (const l of linhasDe(i)) {
+      for (const l of linhasDe(i, B)) {
         let s = 0;
         for (let k = 1; k < l.length; k++) s += Math.hypot(l[k][0] - l[k - 1][0], l[k][1] - l[k - 1][1]);
         if (s > lm) { lm = s; maior = l; }
@@ -414,20 +583,21 @@
       const a = map.containerPointToLatLng([q.left, q.bottom]), b = map.containerPointToLatLng([q.right, q.top]);
       const x0 = Math.floor(a.lng / CEL), x1 = Math.floor(b.lng / CEL), y0 = Math.floor(a.lat / CEL), y1 = Math.floor(b.lat / CEL);
       if ((x1 - x0 + 1) * (y1 - y0 + 1) > 600) return 0;   // (de muito longe: não confere, as linhas já são finas)
-      const g = grade(), dentro = (x, y) => x > q.left && x < q.right && y > q.top && y < q.bottom;
+      const dentro = (x, y) => x > q.left && x < q.right && y > q.top && y < q.bottom;
       let n = 0;
       for (const p of pontosAt()) {
         const c = px(p);
         if (c[0] > q.left - 4 && c[0] < q.right + 4 && c[1] > q.top - 4 && c[1] < q.bottom + 4 && ++n >= ate) return n;
       }
-      const vistos = new Set();
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
-        if (vistos.has(j)) continue;
-        vistos.add(j);
-        const v = A.V[j];
-        if (!clsOn(A.CL[v[4]])) continue;
-        const [ax, ay, bx, by] = px(j);
-        if (dentro(ax, ay) || dentro(bx, by) || corta(ax, ay, bx, by, q)) { if (++n >= ate) return n; }
+      for (let ib = 0; ib < AS.length; ib++) {
+        const B = AS[ib], g = grade(B), vistos = new Set();
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
+          if (vistos.has(j)) continue;
+          vistos.add(j);
+          if (!clsOn(B.VC[j])) continue;
+          const [ax, ay, bx, by] = px(j, ib);
+          if (dentro(ax, ay) || dentro(bx, by) || corta(ax, ay, bx, by, q)) { if (++n >= ate) return n; }
+        }
       }
       return n;
     }
@@ -441,27 +611,31 @@
       };
       return seg(q.left, q.top, q.right, q.top) || seg(q.left, q.bottom, q.right, q.bottom) || seg(q.left, q.top, q.left, q.bottom) || seg(q.right, q.top, q.right, q.bottom);
     }
-    // ativos do alimentador que o rótulo não cobre: as chaves de início (D.principais) e os fusíveis (D.fusiveis)
-    const pontosAt = () => A.at || (A.at = [...(A.D.principais || []), ...(A.D.fusiveis || [])].filter(o => isFinite(o.lat) && isFinite(o.lon)).map(o => [o.lat, o.lon]));
+    // ativos dos alimentadores que o rótulo não cobre: as chaves de início (D.principais) e os fusíveis (D.fusiveis)
+    const pontosAt = () => AS.flatMap(B => B.at || (B.at = [...(B.D.principais || []), ...(B.D.fusiveis || [])].filter(o => isFinite(o.lat) && isFinite(o.lon)).map(o => [o.lat, o.lon])));
+    let rotMs = 0, rotN = 0;                                  // (medida: o tempo do último desenho dos rótulos)
     function poeRotulos() {
       tiraRotulos();
-      if (!A || map._animatingZoom) return;
+      if (!AS.length || map._animatingZoom) return;
+      const t0 = performance.now();
       const z = map.getZoom(), vb = map.getBounds(), t = map.getSize(), cel = t.x < 600, max = ROT_MAX[cel ? 1 : 0];
       const cands = [];
-      for (let i = 0; i < A.T.length; i++) {
-        if (!querRotulo(i, z)) continue;
-        if (!lugares(i).some(ll => vb.contains(ll))) continue;
-        cands.push(i);
+      for (const B of AS) for (let i = 0; i < B.T.length; i++) {
+        if (!querRotulo(B, i, z)) continue;
+        if (B.R[i].caixa && !vb.intersects(B.R[i].caixa)) continue;   // (fora da vista: nem calcula os lugares)
+        if (!lugares(B, i).some(ll => vb.contains(ll))) continue;
+        cands.push([B, i]);
       }
-      // o escolhido primeiro; depois o tronco, os ramais e os T3 (os maiores antes)
-      const pr = i => CLS.length - CLS.indexOf(A.CL[i]);   // T1 1, T2 2, T3 3
-      cands.sort((a, b) => (b === sel) - (a === sel) || pr(a) - pr(b) || A.R[b].ext - A.R[a].ext);
+      // o escolhido primeiro; depois o tronco, os ramais e os T3 (os maiores antes); a aba antes dos outros alimentadores
+      const pr = ([B, i]) => CLS.length - CLS.indexOf(B.CL[i]);   // T1 1, T2 2, T3 3
+      const eSel = ([B, i]) => B === A && i === sel;
+      cands.sort((a, b) => eSel(b) - eSel(a) || pr(a) - pr(b) || (b[0] === A) - (a[0] === A) || b[0].R[b[1]].ext - a[0].R[a[1]].ext);
       const usa = cands.slice(0, max * 2);                 // (medidos de uma vez: mais que isso não cabe na tela)
       if (!usa.length) return;
       // medidas reais (uma passada de layout só)
       const cx = map.getContainer(), med = document.createElement('div');
       med.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none';
-      med.innerHTML = usa.map(rotulo).join('');
+      med.innerHTML = usa.map(([B, i]) => rotulo(B, i)).join('');
       cx.append(med);
       const tam = [...med.children].map(e => [e.offsetWidth, e.offsetHeight]);
       med.remove();
@@ -470,40 +644,43 @@
         !feitos.concat(obst).some(o => R.left < o.right + F && R.right + F > o.left && R.top < o.bottom + F && R.bottom + F > o.top);
       // px da tela de cada vão (e de cada ativo), uma conta por desenho dos rótulos
       const cache = new Map();
-      const px = j => {
-        let c = cache.get(j);
+      const px = (j, ib) => {
+        const k = Array.isArray(j) ? j : ib * 1e7 + j;
+        let c = cache.get(k);
         if (!c) {
           if (Array.isArray(j)) { const p = map.latLngToContainerPoint(j); c = [p.x, p.y]; }
-          else { const v = A.V[j], a = map.latLngToContainerPoint([v[0], v[1]]), b = map.latLngToContainerPoint([v[2], v[3]]); c = [a.x, a.y, b.x, b.y]; }
-          cache.set(j, c);
+          else { const v = AS[ib].V[j], a = map.latLngToContainerPoint([v[0], v[1]]), b = map.latLngToContainerPoint([v[2], v[3]]); c = [a.x, a.y, b.x, b.y]; }
+          cache.set(k, c);
         }
         return c;
       };
       let n = 0;
-      usa.forEach((i, k) => {
-        if (n >= max && i !== sel) return;
+      usa.forEach(([B, i], k) => {
+        const escolhido = B === A && i === sel;
+        if (n >= max && !escolhido) return;
         const [w, h] = tam[k];
         // o lugar ao longo do trecho que cabe sem cobrir outro rótulo e sem linha nem ativo por baixo; senão, o que cobre
         // menos (o T3 que só caberia em cima de linhas fica sem rótulo; o T1 e o T2 ficam no de menos linhas)
         let melhor = null;
-        for (const ll of lugares(i)) {
+        for (const ll of lugares(B, i)) {
           if (!vb.contains(ll)) continue;
           const p = map.latLngToContainerPoint(ll);
           const q = { left: p.x - w / 2, right: p.x + w / 2, top: p.y - 1.4 * h, bottom: p.y - 1.4 * h + h + 8 };
-          if (i !== sel && !livre(q)) continue;
+          if (!escolhido && !livre(q)) continue;
           const corpo = { left: q.left + 2, right: q.right - 2, top: q.top + 2, bottom: q.top + h - 2 };
           const c = cobre(corpo, px, melhor ? melhor.c : 4);
           if (!melhor || c < melhor.c) melhor = { ll, q, c };
           if (!c) break;
         }
-        if (!melhor || (melhor.c > 0 && A.CL[i] === 'T3' && i !== sel)) return;
+        if (!melhor || (melhor.c > 0 && B.CL[i] === 'T3' && !escolhido)) return;
         feitos.push(melhor.q); n++;
-        const mk = L.marker(melhor.ll, { pane: 'st-alrot', keyboard: false, interactive: true, bubblingMouseEvents: false, zIndexOffset: i === sel ? 1000 : 0,
-          icon: L.divIcon({ className: 'st-alr-mk', iconSize: null, html: rotulo(i) }) });
-        mk.on('click', e => { L.DomEvent.stopPropagation(e); escolhe(i, { enquadra: true }); });
+        const mk = L.marker(melhor.ll, { pane: 'st-alrot', keyboard: false, interactive: true, bubblingMouseEvents: false, zIndexOffset: escolhido ? 1000 : 0,
+          icon: L.divIcon({ className: 'st-alr-mk', iconSize: null, html: rotulo(B, i) }) });
+        mk.on('click', e => { L.DomEvent.stopPropagation(e); if (B !== A) ativa(B); escolhe(i, { enquadra: true }); });
         mk.addTo(map);
         rots.push(mk);
       });
+      rotMs = performance.now() - t0; rotN = rots.length;
     }
 
     // ---------- painel: os modos e a lista de trechos ----------
@@ -515,16 +692,61 @@
     const MODOS = [['rede', 'Rede', 'T1, T2 e T3 nas cores das classes'], ['faixa', 'Faixa', 'Limpeza de faixa: cada vão na cor do ano da última limpeza (na vista Vencimento da legenda, pela situação)'],
       ['nae', 'NAE', 'NAE-Vegetação de cada trecho (Crítica, 12 meses)']];
     function pintaTopo() {
+      const ae = document.activeElement, focoAdd = ae && ae.classList && ae.classList.contains('alm-add-q') && topo.contains(ae) ? ae.value : null;
       const st = carregando ? `<div class="alm-st" role="status"><i aria-hidden="true"></i>Carregando os trechos de ${esc(carregando)}…</div>`
         : falhou ? `<div class="alm-st" role="status">${esc(falhou)}</div>`
-        : A ? `<div class="alm-st">${NF0.format(A.T.length)} trechos · ${kmT(A.ext)} de rede${sel >= 0 ? ` · <b>${esc(A.R[sel].nome)}</b> escolhido` : ''}</div>` : '';
+        : A ? `<div class="alm-st">${AS.length > 1 ? `<b>${esc(A.cod)}</b> · ` : ''}${NF0.format(A.T.length)} trechos · ${kmT(A.ext)} de rede${sel >= 0 ? ` · <b>${esc(A.R[sel].nome)}</b> escolhido` : ''}</div>` : '';
+      // as abas dos alimentadores (o × tira só aquele) e o "+ Alimentador" (a busca pelo código; Ctrl+clique na linha também)
+      const abas = AS.length ? `<div class="alm-als" role="group" aria-label="Alimentadores no mapa">${AS.map(B =>
+        `<span class="alm-chip" aria-current="${B === A}"><button type="button" data-alm-aba="${esc(B.cod)}" title="${B === A ? 'A lista de trechos é deste' : 'Ver os trechos de ' + esc(B.cod)}">${esc(B.cod)}</button>` +
+        `<button type="button" data-alm-tira="${esc(B.cod)}" aria-label="Tirar ${esc(B.cod)} do mapa" title="Tirar ${esc(B.cod)}${AS.length === 1 ? ' (fecha o alimentador)' : ''}">×</button></span>`).join('')}` +
+        [...somando].map(c => `<span class="alm-chip"><button type="button" disabled>${esc(c)}…</button></span>`).join('') +
+        (AS.length + somando.size < MAX_ALS ? `<button type="button" class="alm-mais" data-alm-mais="1" aria-expanded="${addAberto}" title="Adicionar outro alimentador ao mapa (ou Ctrl+clique na linha dele)">+ Alimentador</button>` : '') + '</div>' +
+        `<form class="alm-add"${addAberto ? '' : ' hidden'}><input class="alm-add-q" list="alm-dl" placeholder="Código, ex.: LD01056046" aria-label="Código do alimentador a adicionar" autocomplete="off"><button type="submit">Adicionar</button></form>` : '';
+      // marcando de um ponto a outro na rede (reclassificar)
+      let mk = '';
+      if (marca && A) {
+        const n = marca.js.length, js = marca.cam;
+        mk = `<div class="alm-marca" role="status">${n < 2 ? `<span>Reclassificar de um ponto a outro: clique no <b>${n ? '2º ponto (o fim)' : '1º ponto (o início)'}</b> da rede de ${esc(A.cod)}.</span>`
+          : js ? `<span>${NF0.format(js.length)} vãos · ${kmm(kmJs(A, js))} entre os postes ${esc(A.V[marca.js[0]][6])} e ${esc(A.V[marca.js[1]][7])}. Reclassificar como:</span>` +
+            `<span><span class="alm-rcb">${['T1', 'T2', 'T3'].map(c => `<button type="button" data-alm-rcm="${c}" style="--c:${corCls(c)}">${c}</button>`).join('')}</span></span>`
+          : '<span>Os dois pontos não se ligam pela rede: clique de novo no 1º ponto.</span>'}` +
+          '<span><button type="button" class="alm-lk" data-alm="marca-x">Cancelar a marcação (Esc)</button></span></div>';
+      }
+      const av = aviso ? `<p class="alm-loc" role="status">${esc(aviso)}</p>` : '';
       topo.innerHTML = `<div class="alm-modos" role="group" aria-label="O que o mapa mostra do alimentador">${MODOS.map(([id, nome, dica]) =>
-        `<button type="button" data-alm-modo="${id}" aria-pressed="${modo === id}" title="${esc(dica)}">${nome}</button>`).join('')}</div>${st}`;
+        `<button type="button" data-alm-modo="${id}" aria-pressed="${modo === id}" title="${esc(dica)}">${nome}</button>`).join('')}</div>${abas}${st}${mk}${av}`;
+      if (addAberto) {
+        let dl = document.getElementById('alm-dl');
+        if (!dl) { dl = document.createElement('datalist'); dl.id = 'alm-dl'; dl.innerHTML = (ctx.codigos ? ctx.codigos() : []).map(c => `<option value="${esc(c)}">`).join(''); document.body.append(dl); }
+        const q = topo.querySelector('.alm-add-q');
+        if (q) { if (focoAdd !== null) q.value = focoAdd; q.focus({ preventScroll: true }); }
+      }
     }
     topo.addEventListener('click', e => {
-      const b = e.target.closest('[data-alm-modo]');
+      const b = e.target.closest('button');
       if (!b) return;
-      if (ctx.pedeModo) ctx.pedeModo(b.dataset.almModo); else poeModo(b.dataset.almModo);
+      if (b.dataset.almModo) { if (ctx.pedeModo) ctx.pedeModo(b.dataset.almModo); else poeModo(b.dataset.almModo); return; }
+      if (b.dataset.almAba) { const B = AS.find(x => x.cod === b.dataset.almAba); if (B && B !== A) ativa(B); else if (B) { solta(); } return; }
+      if (b.dataset.almTira) { tira(b.dataset.almTira); return; }
+      if (b.dataset.almMais) { addAberto = !addAberto; pintaTopo(); return; }
+      if (b.dataset.almRcm && marca && marca.cam) {
+        const js = marca.cam, de = String(A.V[marca.js[0]][6]), ate = String(A.V[marca.js[1]][7]);
+        const nomes = [...new Set(js.map(j => A.T[A.V[j][4]].nome))];
+        reclassifica(A, js, b.dataset.almRcm, { de, ate, trecho: nomes.slice(0, 6).join(', ') + (nomes.length > 6 ? '…' : '') });
+        cancelaMarca();
+        return;
+      }
+      if (b.dataset.alm === 'marca-x') cancelaMarca();
+    });
+    topo.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = topo.querySelector('.alm-add-q'), cod = q ? q.value.trim().toUpperCase().replace(/\s+/g, '') : '';
+      if (!cod) return;
+      const cods = ctx.codigos ? ctx.codigos() : null;
+      if (cods && cods.length && !cods.includes(cod)) { aviso = `${cod}: não é um alimentador do mapa.`; pintaTopo(); return; }
+      addAberto = false;
+      adiciona(cod);
     });
     // ordem da lista (pedido do usuário: a classificação do alimentador, em sequência, sem misturar com a do mapa geral):
     // Sequência = T1, depois os T2, depois os T3, na ordem da rede (o campo ordem do trecho, se o dados.js trouxer; senão a
@@ -553,26 +775,59 @@
       const ult = r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)} limpos` : 'sem limpeza registrada';
       const selo = modo === 'nae' ? (r.nae ? `<span class="alm-s nae" title="NAE-Vegetação no trecho (Crítica, 12 meses)">${NF0.format(r.nae)} NAE</span>` : '<span class="alm-s" style="--c:#64748b">sem NAE</span>')
         : `<span class="alm-s" style="--c:${SIT[r.sit][1]}" title="Limpeza de faixa: ${esc(SIT[r.sit][0].toLowerCase())} (a pior com mais de 10% ou 300 m do trecho)">${CURTO[r.sit]}</span>`;
+      const rc = r.rc ? `<span class="alm-rc" title="Reclassificado neste navegador (era ${r.clsBase}); vale só aqui até exportar">${r.clsBase}→${c}</span>` : '';
       const det = i === sel ? detalhe(i) : '';
       return `<li><button type="button" class="alm-t" data-t="${i}" aria-current="${i === sel}" aria-expanded="${i === sel}" title="Enquadrar e realçar ${esc(r.nome)}">` +
-        `<i style="--c:${cor}" aria-label="${c}"></i><b>${esc(r.nome)}<span>${kmm(r.ext)}</span></b>${selo}<small>${esc(ult)}</small></button>${det}</li>`;
+        `<i style="--c:${cor}" aria-label="${c}"></i><b>${esc(r.nome)}${rc}<span>${kmm(r.ext)}</span></b>${selo}<small>${esc(ult)}</small></button>${det}</li>`;
+    }
+    // inspeção (inspecao.js: os vãos inspecionados) e manutenção da inspeção (manutencao.js: as OS do trecho ARGOS) do trecho
+    function inspTrecho(i) {
+      if (A.IN === undefined) return '<em>carregando…</em>';
+      const I = A.IN;
+      if (!I || !I.vaos) return 'sem o arquivo de inspeção deste alimentador';
+      let m = 0, ult = '';
+      const oss = new Set();
+      for (const j of A.vt[i]) {
+        const ks = I.vaos[String(A.V[j][5])];
+        if (!ks || !ks.length) continue;
+        m += A.V[j][8];
+        for (const k of ks) { oss.add(k); const d = I.os[k] && I.os[k].data; if (d && d > ult) ult = d; }
+      }
+      return m ? `${deKm(m, A.R[i].ext)} inspecionados · ${NF0.format(oss.size)} OS${ult ? ' · última ' + br(ult) : ''}` : 'nenhum vão inspecionado neste trecho';
+    }
+    function manutTrecho(i) {
+      if (A.MN === undefined) return '<em>carregando…</em>';
+      const M = A.MN;
+      if (!M || !Array.isArray(M.os)) return 'sem o arquivo de manutenção deste alimentador';
+      const nome = A.T[i].nome, os = M.os.filter(o => o.tr_argos === nome);
+      if (!os.length) return 'nenhuma OS gerada pela inspeção neste trecho';
+      const ex = os.filter(o => o.sit === 'EXECUTADA').length, ab = os.length - ex, venc = os.filter(o => o.sit !== 'EXECUTADA' && o.limite && o.limite < HOJE).length;
+      return `${NF0.format(os.length)} OS da inspeção · ${NF0.format(ex)} executada${ex === 1 ? '' : 's'}${ab ? ` · ${NF0.format(ab)} aberta${ab === 1 ? '' : 's'}` : ''}${venc ? ` (<b style="color:#fca5a5">${NF0.format(venc)} vencida${venc === 1 ? '' : 's'}</b>)` : ''}`;
     }
     function detalhe(i) {
       const r = A.R[i], t = A.T[i], c = A.CL[i], LP = A.LP;
       const bar = `<div class="alm-bar">${PIOR.map(k => (r.m[k] ? `<i style="width:${(100 * r.m[k] / (r.ext || 1)).toFixed(1)}%;background:${SIT[k][1]}" title="${SIT[k][0]}: ${kmT(r.m[k])}"></i>` : '')).join('')}</div>`;
       const sitTxt = `<b>${SIT[r.sit][0]}</b>${bar}${PIOR.filter(k => r.m[k]).map(k => `${CURTO[k]} ${kmm(r.m[k])}`).join(' · ')}`;
-      const prox = r.m.sem ? 'já (vãos sem registro)' : r.ven ? (r.ven < HOJE ? 'vencida desde ' : '') + br(iso(r.ven)) : '—';
+      const prox = r.m.sem ? 'já (vãos sem registro)' : r.ven ? (r.ven < HOJE ? 'vencida desde ' : '') + br(r.ven) : '—';
       const oss = (LP && r.ks.length) ? r.ks.map(k => LP.os[k]).filter(Boolean).filter(o => !o.mae)
         .sort((a, b) => String(b.data || b.criada || '').localeCompare(String(a.data || a.criada || ''))) : [];
       const osH = oss.length ? `<ul>${oss.slice(0, 6).map(o => `<li><i style="--c:${o.data ? corAno(+o.data.slice(0, 4)) : '#9ca3af'}"></i>${esc(o.os)} <span>${o.data ? 'executada ' + br(o.data) : esc(String(o.sit || '').toLowerCase()) + (o.criada ? ' · criada ' + br(o.criada) : '')}</span></li>`).join('')}` +
         `${oss.length > 6 ? `<li><span>+${oss.length - 6} OS</span></li>` : ''}</ul>` : 'nenhuma OS de faixa neste trecho';
+      // a classe (com o prazo dela) e, misturado, os km de cada classe dos vãos; reclassificar o trecho inteiro ou de um
+      // ponto a outro (só neste navegador até exportar)
+      const mist = ['T1', 'T2', 'T3'].filter(k => r.porC[k] > 0);
+      const clsTxt = `${c} · limpeza a cada ${esc(prazoTxt(c))}${r.rc ? ` · <b>reclassificado aqui</b> (era ${r.clsBase})` : ''}${mist.length > 1 ? `<br><small>${mist.map(k => `${k} ${kmm(r.porC[k])}`).join(' · ')}</small>` : ''}${t.fase ? ' · ' + esc(t.fase) : ''}`;
+      const rcH = RC() ? `<span class="alm-rcb" role="group" aria-label="Reclassificar o trecho inteiro">${['T1', 'T2', 'T3'].map(k =>
+        `<button type="button" data-alm-rc="${k}" aria-pressed="${mist.length === 1 && c === k}" style="--c:${corCls(k)}" title="O trecho ${esc(r.nome)} inteiro como ${k}">${k}</button>`).join('')}</span>` +
+        '<button type="button" class="alm-lk" data-alm="marca">de um ponto a outro…</button><br><small>Fica só neste navegador até exportar.</small>' : '<em>indisponível (config-faixa.js)</em>';
       return `<div class="alm-det" role="region" aria-label="Trecho ${esc(r.nome)}"><dl>` +
-        `<dt>Classe</dt><dd>${c} · limpeza a cada ${A.REGRA[c] || 5} anos${t.fase ? ' · ' + esc(t.fase) : ''}</dd>` +
+        `<dt>Classe</dt><dd>${clsTxt}</dd>` +
         (t.inicio ? `<dt>Início</dt><dd>${esc(t.inicio)}${t.inicio_poste ? ' · poste ' + esc(t.inicio_poste) : ''}${t.pai ? ' · sai do ' + esc(t.pai) : ''}</dd>` : '') +
         `<dt>Última</dt><dd>${r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)} com OS` : 'nenhuma limpeza registrada'}</dd>` +
         `<dt>Situação</dt><dd>${sitTxt}</dd><dt>Próxima até</dt><dd>${prox}</dd>` +
         `<dt>NAE</dt><dd>${r.nae ? NF0.format(r.nae) + ' na Crítica (12 meses)' : 'sem NAE no período'}</dd>` +
-        `<dt>OS de faixa</dt><dd>${osH}</dd></dl></div>`;
+        `<dt>Inspeção</dt><dd>${inspTrecho(i)}</dd><dt>Manutenção</dt><dd>${manutTrecho(i)}</dd>` +
+        `<dt>OS de faixa</dt><dd>${osH}</dd><dt>Reclassificar</dt><dd>${rcH}</dd></dl></div>`;
     }
     function pintaLista(rola) {
       pintaTopo();
@@ -580,8 +835,12 @@
       lista.hidden = false;
       const foco = document.activeElement, eraBusca = foco && foco.classList && foco.classList.contains('alm-q'), pos = eraBusca ? foco.selectionStart : 0;
       const ord = ordem(), n = Math.min(listaN, ord.length);
-      const cab = `<header><b>Trechos</b><em>${busca ? `${NF0.format(ord.length)} de ` : ''}${NF0.format(A.T.length)}</em></header>`;
-      lista.innerHTML = cab + `<div class="alm-fer"><input class="alm-q" type="search" placeholder="Buscar trecho, chave ou poste" aria-label="Buscar trecho, chave ou poste" value="${esc(busca)}">` +
+      const cab = `<header><b>Trechos${AS.length > 1 ? ' de ' + esc(A.cod) : ''}</b><em>${busca ? `${NF0.format(ord.length)} de ` : ''}${NF0.format(A.T.length)}</em></header>`;
+      // as reclassificações deste alimentador: locais até exportar (o aviso fica à vista enquanto houver)
+      const rcs = RC() ? RC().doAl(A.cod) : [];
+      const rcH = rcs.length ? `<p class="alm-loc">↻ ${NF0.format(rcs.length)} reclassificaç${rcs.length === 1 ? 'ão' : 'ões'} (${NF0.format(A.nRc)} vãos) <b>só neste navegador</b> até exportar · ` +
+        '<button type="button" class="alm-lk" data-alm="rc-exp">Exportar reclassificações</button> · <button type="button" class="alm-lk" data-alm="rc-desf">Desfazer a última</button></p>' : '';
+      lista.innerHTML = cab + rcH + `<div class="alm-fer"><input class="alm-q" type="search" placeholder="Buscar trecho, chave ou poste" aria-label="Buscar trecho, chave ou poste" value="${esc(busca)}">` +
         `<label class="alm-ord">Ordem <select aria-label="Ordem da lista de trechos">${ORDENS.map(([v, n]) => `<option value="${v}"${v === ordemL ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>` +
         (n ? `<ol class="alm-ol">${ord.slice(0, n).map(linha).join('')}</ol>` : '<p class="alm-vazio">Nenhum trecho com esse nome.</p>') +
         (ord.length > n ? `<button type="button" class="alm-x" data-alm="mais">Ver mais (${NF0.format(ord.length - n)})</button>` : '');
@@ -592,6 +851,10 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.alm === 'mais') { listaN += LISTA_MAIS; pintaLista(); return; }
+      if (b.dataset.alm === 'rc-exp') { if (RC()) RC().baixa(); return; }
+      if (b.dataset.alm === 'rc-desf') { const l = RC() ? RC().doAl(A.cod) : []; if (l.length) { aviso = 'Desfeita a última reclassificação de ' + A.cod + '.'; RC().tira(l[l.length - 1].id); } return; }
+      if (b.dataset.alm === 'marca') { comecaMarca(); return; }
+      if (b.dataset.almRc && sel >= 0) { const r = A.R[sel]; reclassifica(A, A.vt[sel], b.dataset.almRc, { trecho: r.nome }); return; }
       if (b.dataset.t !== undefined) {
         const i = +b.dataset.t;
         if (i === sel) solta(); else escolhe(i, { enquadra: true });
@@ -704,22 +967,86 @@
         for (const k of ['maskImage', 'webkitMaskImage', 'maskRepeat', 'webkitMaskRepeat', 'maskPosition', 'webkitMaskPosition', 'maskSize', 'webkitMaskSize']) st[k] = '';
       }
     }
-    const aoMover = () => { confereProj(); pedeRotulos(); poeMascara(); };
-    const aoCls = () => setTimeout(() => { if (A) { estiliza(true); pedeRotulos(); poeMascara(); } }, 0);
+    // ---------- NAE no mapa (02/12, pedido do dono: "os pontos onde houve NAE", como na página antiga) ----------
+    // no modo NAE, um selo vermelho com o número em cada ativo com NAE (D.nae.oc e .ext com lonlat: as ocorrências da
+    // Crítica, juntas por ativo e trecho, o desenho .nae-at de alimentador.js), num canvas (pane st-alnae), de todos os
+    // alimentadores na tela; o mouse ou o toque num selo mostra o ativo, a NAE e o trecho
+    const NAE_CSS = '.alm-nae-d{font:600 12px/1.35 var(--f-body,sans-serif)}';
+    let naeL = null;
+    // o selo: o círculo do Leaflet e, de perto (zoom 12), o número por cima, no mesmo canvas
+    const SeloNae = L.CircleMarker.extend({
+      _updatePath() {
+        L.CircleMarker.prototype._updatePath.call(this);
+        const t = this.options.n, R = this._renderer, x = R && R._ctx;
+        if (!t || !x || !R._drawing || !this._map || this._map.getZoom() < 12 || this._empty()) return;
+        x.save(); x.globalAlpha = 1; x.font = '700 10px ui-monospace,Menlo,Consolas,monospace'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(t, this._point.x, this._point.y + 0.5); x.restore();
+      },
+    });
+    const naePts = B => {
+      if (B.naePts) return B.naePts;
+      const g = new Map(), N = B.D.nae || {};
+      for (const o of [...(N.oc || []), ...(N.ext || [])]) {
+        if (!o || !Array.isArray(o.lonlat) || !isFinite(o.lonlat[0])) continue;
+        const k = o.ativo + '|' + o.trecho;
+        let p = g.get(k);
+        if (!p) g.set(k, p = { ll: [o.lonlat[1], o.lonlat[0]], n: 0, at: o.ativo, abr: o.abr, tr: o.trecho || '', de: new Set(), cls: o.trecho ? (String(o.trecho).split('-')[0] === 'T1' ? 'T1' : String(o.trecho).split('-')[0] === 'T2' ? 'T2' : 'T3') : 'T3' });
+        p.n++;
+        if (o.de) p.de.add(o.de);
+      }
+      return (B.naePts = [...g.values()]);
+    };
+    function poeNae() {
+      if (naeL) { naeL.remove(); naeL = null; }
+      if (modo !== 'nae' || !AS.length) return;
+      if (!document.getElementById('alm-nae-css')) { const s = document.createElement('style'); s.id = 'alm-nae-css'; s.textContent = NAE_CSS; document.head.append(s); }
+      if (!map.getPane('st-alnae')) { const p = map.createPane('st-alnae'); p.style.zIndex = 628; }
+      const rn = L.canvas({ pane: 'st-alnae', padding: 0.2 }), ms = [];
+      for (const B of AS) for (const p of naePts(B)) {
+        if (!clsOn(p.cls)) continue;
+        const r = Math.min(11, 5 + 1.5 * Math.sqrt(p.n));
+        const mk = new SeloNae(p.ll, { renderer: rn, pane: 'st-alnae', radius: r, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 1, bubblingMouseEvents: false, n: p.n > 1 ? String(p.n) : '' });
+        mk.bindTooltip(`<div class="alm-nae-d"><b>${NF0.format(p.n)} NAE</b> · ${esc(p.abr || '')} ${esc(p.at || '')}<br>${p.tr ? 'trecho ' + esc(p.tr) + ' · ' : ''}${esc(B.cod)}${p.de.size ? '<br>registrada no ' + esc([...p.de].join(', ')) : ''}</div>`, { direction: 'top', sticky: false });
+        mk.on('click', e => { L.DomEvent.stopPropagation(e); const i = p.tr ? B.T.findIndex(t => t.nome === p.tr) : -1; if (i >= 0) { if (B !== A) ativa(B); escolhe(i, { enquadra: false }); } });
+        ms.push(mk);
+      }
+      naeL = L.layerGroup(ms).addTo(map);
+    }
+
+    // ---------- desempenho (02/12, pedido do dono: "o mapa tá muito pesado") ----------
+    // medido no Playwright (swiftshader, 1366×768, LD01056046): a máscara da BT e dos ativos (CSS mask nos panes rr-bt,
+    // rr-ativos e gis-perto, refeita com toDataURL a cada fim de movimento) custava a passada da tela em todo quadro do
+    // arrasto e do zoom (as camadas mascaradas são recompostas a cada quadro). Agora fica desligada (MASCARA); ligar:
+    // window.__almMascara = true antes de abrir. Os rótulos e a reprojeção continuam só no fim do movimento (moveend), e os
+    // rótulos só dos trechos com a caixa na vista. Medidas: ARGOS_ALMAPA … teste().medidas
+    const MASCARA = () => window.__almMascara === true;
+    const med = { mascMs: 0, mascN: 0, moveN: 0 };
+    const aoMover = () => { med.moveN++; confereProj(); pedeRotulos(); if (MASCARA()) { const t0 = performance.now(); poeMascara(); med.mascMs = performance.now() - t0; med.mascN++; } else tiraMascara(); };
+    const aoCls = () => setTimeout(() => { if (AS.length) { estiliza(true); pedeRotulos(); if (MASCARA()) poeMascara(); if (modo === 'nae') poeNae(); } }, 0);
     const aoCliqueCls = e => { if (e.target && e.target.closest && e.target.closest('.st-cls')) aoCls(); };
+    // o prazo (Configurações) ou as reclassificações mudaram: as contas de todos refeitas, o desenho, a lista e o cartão
+    const refaz = () => {
+      if (!AS.length) return;
+      for (const B of AS) calcula(B);
+      ordCache = null;
+      desenha(); poeSel(false); pintaLista(); pedeRotulos();
+      ctx.mudou && ctx.mudou();
+    };
     let ouvindo = false;
     function ouve(sim) {
       if (sim === ouvindo) return;
       ouvindo = sim;
-      const f = sim ? 'on' : 'off';
+      const f = sim ? 'on' : 'off', d = sim ? 'addEventListener' : 'removeEventListener';
       map[f]('zoomend', aoZoom); map[f]('moveend', aoMover);
       map[f]('zoomanim', tiraRotulos);
-      document[sim ? 'addEventListener' : 'removeEventListener']('argos-cls', aoCls);
-      document[sim ? 'addEventListener' : 'removeEventListener']('click', aoCliqueCls, true);
+      document[d]('argos-cls', aoCls);
+      document[d]('click', aoCliqueCls, true);
+      document[d]('argos-prazo', refaz);
+      document[d]('argos-reclass', refaz);
     }
     function abre(cod, m) {
       if (m) modo = m;
-      if (A && A.cod === cod) { pintaLista(); return Promise.resolve(true); }
+      if (AS.length && AS[0].cod === cod) { if (A !== AS[0]) ativa(AS[0]); pintaLista(); return Promise.resolve(true); }
       fecha(true);
       const meu = ++pedido;
       carregando = cod; falhou = null;
@@ -729,11 +1056,14 @@
         if (meu !== pedido) return false;
         carregando = null;
         if (!a) { falhou = `Sem a página de trechos de ${cod}: só a rede do satélite.`; pintaTopo(); ctx.mudou && ctx.mudou(); return false; }
-        A = a; sel = -1; listaN = LISTA_N; busca = ''; ordCache = null;
+        if (a.pz !== JSON.stringify(PZ() ? PZ().get() : 0) || a.rcv !== rcVersao()) calcula(a);
+        a.pz = JSON.stringify(PZ() ? PZ().get() : 0); a.rcv = rcVersao();
+        AS = [a]; A = a; sel = -1; listaN = LISTA_N; busca = ''; ordCache = null; aviso = '';
         ouve(true);
         desenha();
         pintaLista();
         poeRotulos();
+        poeNae();
         ctx.mudou && ctx.mudou();
         return true;
       }, () => {
@@ -743,81 +1073,150 @@
         return false;
       });
     }
+    const rcVersao = () => { try { return localStorage.getItem('argos-reclass') || ''; } catch (e) { return ''; } };
+    // (02/12) mais um alimentador no mapa (o "Alimentadores +" da página antiga): entra desenhado, com rótulos, e vira a aba
+    function adiciona(cod) {
+      cod = String(cod || '').trim().toUpperCase();
+      if (!cod || !AS.length) return false;
+      const ja = AS.find(B => B.cod === cod);
+      if (ja) { ativa(ja); return true; }
+      if (somando.has(cod)) return true;
+      if (AS.length + somando.size >= MAX_ALS) { aviso = `No máximo ${MAX_ALS} alimentadores juntos: tire um antes.`; pintaTopo(); return false; }
+      somando.add(cod); aviso = '';
+      pintaTopo();
+      const meu = pedido;
+      carrega(cod).then(B => {
+        somando.delete(cod);
+        if (meu !== pedido || !AS.length) return;
+        if (!B) { aviso = `${cod}: sem a página de trechos (dados.js); não entrou.`; pintaTopo(); return; }
+        if (AS.includes(B)) { ativa(B); return; }
+        calcula(B);
+        AS.push(B);
+        A = null; ativa(B);
+        desenha(); poeNae(); pedeRotulos();
+        if (MASCARA()) poeMascara();
+      }, () => { somando.delete(cod); aviso = `${cod} não carregou.`; pintaTopo(); });
+      return true;
+    }
+    // tira um alimentador (o × da aba); o último fecha tudo (quem fecha é mapa-sat-to.js, que volta a vista e as camadas)
+    function tira(cod) {
+      const B = AS.find(x => x.cod === cod);
+      if (!B) return false;
+      if (AS.length === 1) { if (ctx.fechaTudo) ctx.fechaTudo(); else fecha(false); return true; }
+      AS = AS.filter(x => x !== B);
+      if (marca && marca.B === B) cancelaMarca(true);
+      if (A === B) { A = null; ativa(AS[0]); } else { pintaTopo(); ctx.mudou && ctx.mudou(); }
+      desenha(); poeNae(); pedeRotulos();
+      return true;
+    }
     function fecha(semAviso) {
       ++pedido;
       carregando = null; falhou = null;
       ouve(false);
       tiraDesenho(); tiraRotulos(); tiraMascara();
       if (selG) { selG.remove(); selG = null; }
-      A = null; sel = -1; busca = ''; ordCache = null;
+      if (naeL) { naeL.remove(); naeL = null; }
+      marca = null; poeMarca();
+      A = null; AS = []; somando.clear(); sel = -1; busca = ''; ordCache = null; aviso = ''; addAberto = false;
       if (!semAviso) { topo.innerHTML = ''; lista.innerHTML = ''; }
     }
     function poeModo(m) {
       if (!MODOS.some(x => x[0] === m)) return modo;
       if (m === modo && A) return modo;
       modo = m; ordCache = null;
-      if (A) { desenha(); poeSel(false); pintaLista(); pedeRotulos(); } else pintaTopo();
+      if (A) { desenha(); poeSel(false); pintaLista(); pedeRotulos(); poeNae(); } else pintaTopo();
       return modo;
     }
     function restiliza() {                                    // a vista da Faixa ou um ano mudou na legenda
       if (!A) return;
       if (modo === 'faixa') { desenha(); poeSel(false); } else estiliza(true);
+      if (modo === 'nae') poeNae();
       pedeRotulos();
     }
-    function enquadra() { if (A && A.caixa) vaiPara(L.latLngBounds(A.caixa), 16); return !!(A && A.caixa); }
+    // (02/12, pedido do dono) sem voo: a vista vai direto (vaiPara é fitBounds sem animação)
+    function enquadra() {
+      const cx = AS.length ? AS.reduce((b, B) => (B.caixa ? (b ? b.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : b), null) : null;
+      if (cx) vaiPara(cx, 16);
+      return !!cx;
+    }
+    // o resumo de um alimentador para o cartão: km por classe, NAE (total e trechos com NAE), meses da Crítica e a faixa
+    // (km de cada situação, vão a vão, e a última limpeza)
+    function resumoDe(B) {
+      if (B.resumo) return B.resumo;
+      const m = { dia: 0, vence: 0, vencida: 0, sem: 0 };
+      let ult = null, nae = 0, naeTr = 0;
+      for (const r of B.R) { for (const k in m) m[k] += r.m[k]; if (r.ult && (!ult || r.ult > ult)) ult = r.ult; }
+      const vistos = new Set();                              // (a NAE é por nome de trecho: cada nome uma vez)
+      for (const r of B.R) if (r.nae && !vistos.has(r.nome)) { vistos.add(r.nome); nae += r.nae; naeTr++; }
+      const ms = (B.D.nae && B.D.nae.meses) || [];
+      // as contas do painel antigo (alimentador.js resumo / resumoNae, limpeza.js pinta): trechos e km por classe (a
+      // extensão de cada trecho, o total do meta; com reclassificação, os km pela classe de cada vão); a NAE do alimentador
+      // por tipo (rede MT, trafo, disjuntor/religador), as sem trecho e as de outro alimentador em trechos daqui; as OS de
+      // faixa (as parciais não contam)
+      const cl = { T1: [0, 0], T2: [0, 0], T3: [0, 0] };
+      B.T.forEach((tr, i) => { const c = cl[B.CL[i]]; c[0]++; if (!B.nRc) c[1] += +tr.ext || B.R[i].ext; });
+      if (B.nRc) for (const c of ['T1', 'T2', 'T3']) cl[c][1] = B.kmCls[c];
+      const mr = (B.D.meta && B.D.meta.resumo) || {}, total = Number.isFinite(+mr.extensao_m) && !B.nRc ? +mr.extensao_m : cl.T1[1] + cl.T2[1] + cl.T3[1];
+      const oc = (B.D.nae && B.D.nae.oc) || [], ex = (B.D.nae && B.D.nae.ext) || [];
+      const tipo = o => (o.abr === 'DJ' || o.abr === 'RL' ? 'djrl' : o.abr === 'TR' || !o.col ? 'tr' : 'mt'), tipos = { mt: 0, tr: 0, djrl: 0 };
+      oc.forEach(o => tipos[tipo(o)]++);
+      const semTr = oc.filter(o => !o.trecho).length, deOutro = ex.filter(o => o.trecho).length;
+      const os = B.LP && Array.isArray(B.LP.os) ? B.LP.os.filter(o => !o.mae) : [];
+      const exec = os.filter(o => o.sit === 'EXECUTADA').length, cri = os.filter(o => o.sit === 'CRIADA').length;
+      return (B.resumo = { km: B.kmCls, nae, naeTr, meses: ms.length ? [ms[0], ms[ms.length - 1]] : null, faixa: { m, ult },
+        classes: cl, total, nT: B.T.length, n: 1, cods: [B.cod],
+        naeAl: { total: oc.length, tipos, semTr, deOutro, soma: oc.length - semTr + deOutro, temNae: !!B.D.nae },
+        os: { exec, cri, pend: os.length - exec - cri, kmLimpo: B.R.reduce((s, r) => s + r.limpo, 0), kmRede: B.ext, tem: !!B.LP } });
+    }
+    // com mais de um: a soma de todos (os meses da Crítica: do mais antigo ao mais novo entre eles)
+    function resumo() {
+      if (!AS.length) return null;
+      if (AS.length === 1) return resumoDe(AS[0]);
+      const rs = AS.map(resumoDe), soma = (f) => rs.reduce((s, r) => s + f(r), 0);
+      const cl = { T1: [0, 0], T2: [0, 0], T3: [0, 0] }, km = { T1: 0, T2: 0, T3: 0 }, m = { dia: 0, vence: 0, vencida: 0, sem: 0 }, tipos = { mt: 0, tr: 0, djrl: 0 };
+      let ult = null, m0 = null, m1 = null;
+      for (const r of rs) {
+        for (const c in cl) { cl[c][0] += r.classes[c][0]; cl[c][1] += r.classes[c][1]; km[c] += r.km[c]; }
+        for (const k in m) m[k] += r.faixa.m[k];
+        for (const k in tipos) tipos[k] += r.naeAl.tipos[k];
+        if (r.faixa.ult && (!ult || r.faixa.ult > ult)) ult = r.faixa.ult;
+        if (r.meses) { if (!m0 || r.meses[0] < m0) m0 = r.meses[0]; if (!m1 || r.meses[1] > m1) m1 = r.meses[1]; }
+      }
+      return { km, nae: soma(r => r.nae), naeTr: soma(r => r.naeTr), meses: m0 ? [m0, m1] : null, faixa: { m, ult }, classes: cl, total: soma(r => r.total), nT: soma(r => r.nT),
+        n: AS.length, cods: AS.map(B => B.cod),
+        naeAl: { total: soma(r => r.naeAl.total), tipos, semTr: soma(r => r.naeAl.semTr), deOutro: soma(r => r.naeAl.deOutro), soma: soma(r => r.naeAl.soma), temNae: rs.some(r => r.naeAl.temNae) },
+        os: { exec: soma(r => r.os.exec), cri: soma(r => r.os.cri), pend: soma(r => r.os.pend), kmLimpo: soma(r => r.os.kmLimpo), kmRede: soma(r => r.os.kmRede), tem: rs.some(r => r.os.tem) } };
+    }
 
     return {
       abre, fecha: () => fecha(false), modo: m => (m ? poeModo(m) : modo), clique, escolhe, solta, enquadra, restiliza,
-      noTopo: () => topo, noLista: () => lista, aberto: () => (A ? A.cod : null), carregando: () => carregando,
-      caixa: () => (A && A.caixa ? A.caixa : null),
-      // o resumo do alimentador para o cartão: km por classe, NAE (total e trechos com NAE), meses da Crítica e a faixa
-      // (km de cada situação, vão a vão, e a última limpeza)
-      resumo: () => {
-        if (!A) return null;
-        if (!A.resumo) {
-          const m = { dia: 0, vence: 0, vencida: 0, sem: 0 };
-          let ult = null, nae = 0, naeTr = 0;
-          for (const r of A.R) { for (const k in m) m[k] += r.m[k]; if (r.ult && (!ult || r.ult > ult)) ult = r.ult; }
-          const vistos = new Set();                          // (a NAE é por nome de trecho: cada nome uma vez)
-          for (const r of A.R) if (r.nae && !vistos.has(r.nome)) { vistos.add(r.nome); nae += r.nae; naeTr++; }
-          const ms = (A.D.nae && A.D.nae.meses) || [];
-          // as contas do painel antigo (alimentador.js resumo / resumoNae, limpeza.js pinta): trechos e km por classe (a
-          // extensão de cada trecho, o total do meta); a NAE do alimentador por tipo (rede MT, trafo, disjuntor/religador),
-          // as sem trecho e as de outro alimentador em trechos daqui; as OS de faixa (as parciais não contam)
-          const cl = { T1: [0, 0], T2: [0, 0], T3: [0, 0] };
-          A.T.forEach((tr, i) => { const c = cl[A.CL[i]]; c[0]++; c[1] += +tr.ext || A.R[i].ext; });
-          const mr = (A.D.meta && A.D.meta.resumo) || {}, total = Number.isFinite(+mr.extensao_m) ? +mr.extensao_m : cl.T1[1] + cl.T2[1] + cl.T3[1];
-          const oc = (A.D.nae && A.D.nae.oc) || [], ex = (A.D.nae && A.D.nae.ext) || [];
-          const tipo = o => (o.abr === 'DJ' || o.abr === 'RL' ? 'djrl' : o.abr === 'TR' || !o.col ? 'tr' : 'mt'), tipos = { mt: 0, tr: 0, djrl: 0 };
-          oc.forEach(o => tipos[tipo(o)]++);
-          const semTr = oc.filter(o => !o.trecho).length, deOutro = ex.filter(o => o.trecho).length;
-          const os = A.LP && Array.isArray(A.LP.os) ? A.LP.os.filter(o => !o.mae) : [];
-          const exec = os.filter(o => o.sit === 'EXECUTADA').length, cri = os.filter(o => o.sit === 'CRIADA').length;
-          A.resumo = { km: A.kmCls, nae, naeTr, meses: ms.length ? [ms[0], ms[ms.length - 1]] : null, faixa: { m, ult },
-            classes: cl, total, nT: A.T.length,
-            naeAl: { total: oc.length, tipos, semTr, deOutro, soma: oc.length - semTr + deOutro, temNae: !!A.D.nae },
-            os: { exec, cri, pend: os.length - exec - cri, kmLimpo: A.R.reduce((s, r) => s + r.limpo, 0), kmRede: A.ext, tem: !!A.LP } };
-        }
-        return A.resumo;
-      },
+      noTopo: () => topo, noLista: () => lista, aberto: () => (AS.length ? AS[0].cod : null), carregando: () => carregando,
+      caixa: () => { const b = AS.reduce((x, B) => (B.caixa ? (x ? x.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : x), null); return b ? [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]] : null; },
+      adiciona, tira, tem: cod => AS.some(B => B.cod === cod) || somando.has(cod), lista: () => AS.map(B => B.cod),
+      marcando: () => !!marca, esc: () => cancelaMarca() || (addAberto ? ((addAberto = false), pintaTopo(), true) : false),
+      resumo,
       // (testes) um ponto da janela no meio de um vão de outro trecho, fora do painel e dos cartões
-      ponto: () => {
+      ponto: (outro) => {
         if (!A) return null;
         const r = map.getContainer().getBoundingClientRect(), t = map.getSize(), ob = (ctx.ocupados ? ctx.ocupados() : []);
         for (let j = 0; j < A.V.length; j++) {
           const v = A.V[j];
-          if (v[4] === sel || v[8] < 25 || !clsOn(A.CL[v[4]])) continue;
+          if ((outro !== false && v[4] === sel) || v[8] < 25 || !clsOn(A.VC[j])) continue;
           const p = map.latLngToContainerPoint([(v[0] + v[2]) / 2, (v[1] + v[3]) / 2]);
           if (p.x < 40 || p.y < 40 || p.x > t.x - 40 || p.y > t.y - 40 || ob.some(o => p.x > o.left - 20 && p.x < o.right + 20 && p.y > o.top - 20 && p.y < o.bottom + 20)) continue;
           if (rots.some(m => { const e = m.getElement(); if (!e || !e.firstElementChild) return false; const q = e.firstElementChild.getBoundingClientRect(); return p.x + r.left > q.left - 10 && p.x + r.left < q.right + 10 && p.y + r.top > q.top - 10 && p.y + r.top < q.bottom + 10; })) continue;
-          return { x: r.left + p.x, y: r.top + p.y, nome: A.T[v[4]].nome };
+          return { x: r.left + p.x, y: r.top + p.y, nome: A.T[v[4]].nome, j, id: String(v[5]) };
         }
         return null;
       },
       // (testes) o que está na tela
-      teste: () => ({ cod: A ? A.cod : null, carregando, falhou, modo, sel: A && sel >= 0 ? A.R[sel].nome : null, trechos: A ? A.T.length : 0,
-        camadas: camadas ? camadas.length : 0, rotulos: rots.map(m => { const e = m.getElement(); return e ? e.textContent : ''; }),
-        lista: lista.querySelectorAll('.alm-t').length }),
+      teste: () => ({ cod: A ? A.cod : null, als: AS.map(B => B.cod), carregando, falhou, modo, sel: A && sel >= 0 ? A.R[sel].nome : null, trechos: A ? A.T.length : 0,
+        camadas: camadas ? camadas.length : 0, contornos: contornos ? contornos.length : 0, rotulos: rots.map(m => { const e = m.getElement(); return e ? e.textContent : ''; }),
+        lista: lista.querySelectorAll('.alm-t').length, nae: naeL ? naeL.getLayers().length : 0, marca: marca ? { n: marca.js.length, cam: marca.cam ? marca.cam.length : 0 } : null,
+        nRc: A ? A.nRc : 0, kmCls: A ? A.kmCls : null,
+        medidas: { rotMs: +rotMs.toFixed(1), rotN, mascMs: +med.mascMs.toFixed(1), mascN: med.mascN, moveN: med.moveN, mascara: MASCARA() } }),
+      // (testes) marcar de um ponto a outro pelos índices dos vãos
+      marcaVaos: (j1, j2) => { comecaMarca(); marcaPonto(j1); marcaPonto(j2); return marca && marca.cam ? marca.cam.length : 0; },
     };
   }
   window.ARGOS_ALMAPA = { cria };
