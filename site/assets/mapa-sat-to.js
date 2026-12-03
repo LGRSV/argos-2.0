@@ -579,7 +579,7 @@
       '.lg-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:26px;padding:0 4px}.st-leg>.lg-s:first-child>.lg-h{padding-right:30px}' +
       '.lg-h b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
       '.lg-sub{min-width:0;font:500 11.5px/1.25 var(--f-body,sans-serif);color:var(--lg-mute)}' +
-      '.lg-g{display:grid;grid-template-columns:repeat(3,118px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2):not(.c1) .lg-l{grid-column:span 2}' +
+      '.lg-g{display:grid;grid-template-columns:repeat(2,179px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2):not(.c1) .lg-l{grid-column:span 2}' +
       '.lg-g.c1{grid-template-columns:minmax(0,362px)}.lg-dz{font:500 11px/1.2 var(--f-body,sans-serif);opacity:.72;margin-left:2px}' +
       '.lg-ctl{display:flex;padding:1px 4px 3px}' +
       '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:26px;padding:0 6px;border-radius:6px;' +
@@ -670,7 +670,7 @@
       // celular: a coluna de cima para antes do Tela cheia (a fileira das camadas vai até a beira); a legenda na largura
       // toda, acima do Satélite | Ruas (que no celular fica embaixo à esquerda)
       '@media (max-width:640px){.st-lado{left:8px;top:8px;gap:6px;max-width:calc(100% - 16px)}.st-lado>.st-topo,.st-lado>.st-olho{max-width:calc(100% - 48px)}' +
-      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c1{grid-template-columns:minmax(0,1fr)}' +
+      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c1{grid-template-columns:minmax(0,1fr)}' +
       '.st-mun{width:auto;padding:9px 10px 10px;gap:4px}.st-mun-h b{font-size:var(--t-lg,17px)}.st-mun .st-mun-pr{display:none}' +
       '.st-sat.leaflet-container .leaflet-control-attribution{font-size:9px}}' +
       '@media (prefers-reduced-motion:reduce){.st-card,.st-sat .mt-mn,.st-sat .mt-fio,.st-sat .mt-pino{animation:none}.lg-min svg{transition:none}}';
@@ -1240,13 +1240,13 @@
   // a escolha fica guardada, st-leg-min). Sem camada: só a rede (os botões T1 T2 T3 lá em cima já têm as cores)
   const TECLA0 = `Esc volta um passo · ${MAC ? '⌘S' : 'Ctrl+S'} volta ao mapa dos municípios`, TECLA1 = `Esc sobe um nível · ${MAC ? '⌘S' : 'Ctrl+S'} volta ao mapa dos municípios`;
   let legMin = lsGet('st-leg-min') === null ? null : lsGet('st-leg-min') === '1';   // (sem escolha guardada: no celular começa recolhida)
-  const kmC = m => (m >= 99950 ? NF0.format(Math.round(m / 1000)) : NF1.format(m / 1000));   // (km, curto: sem a casa decimal de 100 km para cima; a unidade vai no subtítulo)
+  const kmC = m => (m >= 99950 ? NF0.format(Math.round(m / 1000)) : NF1.format(m / 1000)) + ' km';   // (03/12, João: sempre com a unidade)   // (km, curto: sem a casa decimal de 100 km para cima; a unidade vai no subtítulo)
   // uma ficha: {k: o data-* do botão (sem k, só diz), v, on, cor (fundo do i), cls (do i), nome, num, dica}
   const ficha = o => {
     const i = o.ic || `<i${o.cls ? ` class="${o.cls}"` : ''}${o.cor ? ` style="background:${o.cor}"` : ''} aria-hidden="true"></i>`;
     const corpo = `${i}<span>${o.nome}</span>${o.num !== undefined && o.num !== '' ? `<em>${o.num}</em>` : ''}`;
     // (nome e número que não cabem numa coluna de 118 px: a ficha ocupa duas, sem cortar o texto)
-    const lg = String(o.nome).length * 7.4 + String(o.num === undefined ? '' : o.num).length * 7 + 38 > 118 ? ' lg-l' : '';
+    const lg = String(o.nome).length * 7.4 + String(o.num === undefined ? '' : o.num).length * 7 + 38 > 179 ? ' lg-l' : '';   // (coluna de 179 px desde 03/12)
     if (!o.k) return `<span class="st-fa st-semreg${lg}"${o.dica ? ` title="${esc(o.dica)}"` : ''}>${corpo}</span>`;
     return `<button type="button" class="st-fa${lg}" data-${o.k}="${esc(o.v)}" aria-pressed="${!!o.on}" title="${esc(o.dica || 'Mostrar ou esconder')}">${corpo}</button>`;
   };
