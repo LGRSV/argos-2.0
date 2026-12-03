@@ -1177,7 +1177,6 @@
     if (d === 'faixa') h += legT3();
     if (cams.has('faixa')) h += legOs();
     if (cams.has('faixa')) h += legSol();
-    if (cams.has('faixa')) h += legSol();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
     if (d !== 'nae' && cams.has('nae')) h += legNae(true);
     if (cams.has('imn')) h += legMnt();
@@ -1210,14 +1209,7 @@
     let t = null;
     try { t = SOL && SOL.teste(); } catch (e) { /* sem o módulo */ }
     if (!t || !t.cfg || !t.cfg.on || !map || map.getZoom() < 11 || !t.trechos) return '';
-    return secao('Solicitações', 'o tracejado colorido é a prioridade delas (outra camada, botão Solicitações), não a situação da faixa');
-  }
-  // (04/12) as linhas TRACEJADAS coloridas de perto são do botão Solicitações (cor = prioridade), não da situação da faixa
-  function legSol() {
-    let t = null;
-    try { t = SOL && SOL.teste(); } catch (e) { /* sem o módulo */ }
-    if (!t || !t.cfg || !t.cfg.on || !map || map.getZoom() < 11 || !t.trechos) return '';
-    return secao('Solicitações', 'o tracejado colorido é a prioridade delas (outra camada, botão Solicitações), não a situação da faixa');
+    return secao('Solicitações', 'tracejado colorido = prioridade (outra camada)');
   }
   // OS de limpeza de faixa (os quadradinhos de perto) e o "i" com a regra do que conta como OS de faixa
   let notaOs = false, osZq = null;
