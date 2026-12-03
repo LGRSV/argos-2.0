@@ -39,10 +39,10 @@
 .mt-mapa.fx-modo .st-balao{display:none!important}
 .mt-mapa :is(.fx-pill,.fx-dash,.fx-salvas,.fx-ajuda,.fx-outro) svg{min-height:0;max-height:none;margin:0;max-width:none}
 .mt-mapa .fx-dash .fx-rel,.mt-mapa .fx-dash .fx-mn{display:none!important}
-.mt-mapa .fx-pill{top:122px;left:12px;transform:none;max-width:min(640px,calc(100% - 460px));z-index:2000}
-.mt-mapa .fx-ajuda{top:172px;left:12px;transform:none;z-index:2000}
+.mt-mapa .fx-pill{top:var(--st-lado-fim,122px);left:12px;transform:none;max-width:min(640px,calc(100% - 460px));z-index:2000}
+.mt-mapa .fx-ajuda{top:calc(var(--st-lado-fim,122px) + 50px);left:12px;transform:none;z-index:2000}
 .mt-mapa .fx-dash{left:12px;bottom:64px;z-index:2000}
-.mt-mapa .fx-salvas{top:172px;right:auto;left:12px;z-index:2002}
+.mt-mapa .fx-salvas{top:calc(var(--st-lado-fim,122px) + 50px);right:auto;left:12px;z-index:2002}
 .mt-mapa .fx-outro,.mt-mapa .fx-dica{z-index:2001}
 @media (max-width:700px){.mt-mapa .fx-pill{top:auto;bottom:12px;left:12px;right:12px;max-width:none}.mt-mapa .fx-dash{bottom:70px}.mt-mapa .fx-ajuda{top:auto;bottom:70px}}
 `;

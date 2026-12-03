@@ -1,9 +1,11 @@
 // Alimentador aberto NO MESMO mapa do satélite (mapa-sat-to.js), sem quadro e sem um segundo mapa por cima (pedido do
 // usuário: "integrar o alimentador no mesmo mapa Leaflet do principal, sem iframe e sem sobrepor dois mapas, aproveitando os
 // melhores recursos de cada um"). Antes, abreAl() abria a página inteira do alimentador num iframe por cima do satélite.
-// - Carga sob demanda: só quando um alimentador é aberto (clique na linha, busca, ARGOS_SATMAP.abreAl). Os dados são os da
-//   página dele (site/alimentadores/<COD>/dados.js e limpeza.js), lidos por <script> um de cada vez (eles gravam
-//   window.D e window.LIMPEZA: lidos e devolvidos como estavam) e guardados para os 2 últimos abertos.
+// - Carga sob demanda: só quando um alimentador é aberto (clique na linha, busca, ARGOS_SATMAP.abreAl). (03/12) Os dados
+//   são os de dados/trechos/<COD>.js (gis/gera_trechos_al.py: a rede do GIS e os trechos na MESMA classificação das cores
+//   do mapa, gis/classes_vao.json; T2 por religador, T3 por chave fusível; faixa, NAE, inspeção e manutenção religadas),
+//   lido por <script> (grava window.ALREDE: lido e devolvido como estava). Sem ele (ou com window.__almAntigo), os da
+//   página antiga (alimentadores/<COD>/dados.js e limpeza.js, a classificação do ARGOS 1.0), como antes.
 // - Desenho: num canvas próprio (pane st-al, logo acima das linhas T1/T2 do satélite, sem mouse: o clique e a dica das
 //   linhas de baixo continuam), poucas polilinhas (uma por classe e cor, cada uma com todos os pedaços dela), com o
 //   contorno escuro por baixo. As outras redes ficam esmaecidas pelo CSS de mapa-sat-to.js (classe st-al-on).
@@ -23,10 +25,10 @@
 //   classes, NAE por tipo, OS de faixa). Escolher um trecho (na lista, no rótulo ou no mapa) enquadra e realça ele.
 // - BT e ativos dos outros alimentadores esmaecidos (poeMascara: máscara nos panes deles, opaca em volta da rede do aberto).
 // - Fechar (fecha) tira tudo do mapa; quem volta a vista e as camadas de antes é mapa-sat-to.js.
-// - (02/12, pedido do dono) Mais de um alimentador (o "Alimentadores +" da página antiga, selecionados.js): "+ Alimentador"
-//   no painel (busca pelo código) ou Ctrl+clique (⌘ no Mac) na linha de outro. Todos desenhados e com rótulos; o painel
-//   mostra a soma (resumo) e uma aba por alimentador (a lista de trechos e o detalhe são da aba escolhida; tocar num
-//   trecho de outro troca a aba); o × da aba tira só aquele (o último fecha tudo). Até MAX_ALS.
+// - Mais de um alimentador (03/12, pedido do dono: sem "+ Alimentador" e sem abas no painel): cada aberto é um chip
+//   flutuante perto da busca, [olho CÓDIGO ×] (noChips; mapa-sat-to.js põe na coluna da esquerda, abaixo das camadas). Entra
+//   outro clicando na linha dele (ou Ctrl+clique) ou pela busca. O olho mostra/esconde a rede dele, o nome faz dele o ativo
+//   do painel (lista, detalhe, resumo e a legenda são do ativo), o × fecha só ele (o último fecha tudo). Até MAX_ALS.
 // - (02/12) Prazo de vencimento por classe das Configurações (config-faixa.js, ARGOS_PRAZO, em meses): a situação de cada
 //   vão e o "próxima até" seguem o prazo da classe; mudar o prazo (evento 'argos-prazo') refaz as contas na hora.
 // - (02/12) Reclassificar: no detalhe do trecho, T1/T2/T3 para o trecho inteiro, ou "Marcar de um ponto a outro" (dois
@@ -135,6 +137,23 @@
     '.alm-lk{all:unset;cursor:pointer;color:var(--accent,#f08a5d);font:600 12px var(--f-body,sans-serif)}.alm-lk:hover{text-decoration:underline}' +
     '.alm-rc{font:700 10px/1 var(--f-mono,monospace);padding:2px 4px;border-radius:4px;background:#fde047;color:#111;margin-left:6px}' +
     '.alm-loc{margin:0;padding:6px 8px;border-radius:8px;background:rgb(253 224 71 / .12);box-shadow:inset 0 0 0 1px rgb(253 224 71 / .35);font:500 11.5px/1.4 var(--f-body,sans-serif)}' +
+    // (03/12) os chips flutuantes dos alimentadores abertos ([olho CÓDIGO ×]) e a dica das cores no painel
+    '.alm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.alm-chips[hidden]{display:none}' +
+    '.alm-c2{pointer-events:auto;display:inline-flex;align-items:center;height:36px;border-radius:999px;background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
+    'border:1px solid var(--vidro-borda,rgba(255,255,255,.14));box-shadow:0 2px 8px rgb(0 0 0 / .35),inset 0 -3px 0 var(--c,transparent);color:#f3f4f4}' +
+    '.alm-c2.at{border-color:#fff;box-shadow:0 2px 8px rgb(0 0 0 / .35),0 0 0 1px #fff,inset 0 -3px 0 var(--c,transparent)}' +
+    '.alm-c2 button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;height:36px;color:inherit}' +
+    '.alm-c2 button:disabled{cursor:progress;opacity:.7}' +
+    '.alm-c2 .alm-c2o{width:36px;padding-left:4px;border-radius:999px 0 0 999px}.alm-c2o svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '#mapa-to .alm-c2o svg{width:18px;height:18px;min-height:0;max-height:none;max-width:none;margin:0}' +
+    '.alm-c2 .alm-c2n{padding:0 6px;font:600 13px/36px var(--f-mono,"IBM Plex Mono",monospace);letter-spacing:.01em}' +
+    '.alm-c2 .alm-c2x{width:32px;padding-right:4px;border-radius:0 999px 999px 0;font:400 18px/1 var(--f-body,sans-serif);color:rgb(243 244 244 / .75)}' +
+    '.alm-c2 button:hover{background:rgb(255 255 255 / .1)}.alm-c2 .alm-c2x:hover{color:#fff}' +
+    '.alm-c2 button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:-2px}' +
+    '.alm-c2.off .alm-c2n{opacity:.55;text-decoration:line-through}.alm-c2.off .alm-c2o{color:rgb(243 244 244 / .6)}' +
+    '@media (max-width:640px){.alm-c2,.alm-c2 button{height:40px}.alm-c2 .alm-c2n{line-height:40px}}' +
+    '.alm-dica{margin:0;font:500 11.5px/1.45 var(--f-body,sans-serif);color:rgb(243 244 244 / .72)}' +
+    '.alm-dica i{display:inline-block;width:14px;height:4px;margin:0 3px 2px 1px;border-radius:2px;background:var(--c);vertical-align:middle}' +
     '.alm-marca{display:grid;gap:6px;padding:8px;border-radius:8px;background:rgb(253 224 71 / .12);box-shadow:inset 0 0 0 1px rgb(253 224 71 / .5);font:500 12px/1.4 var(--f-body,sans-serif)}';
 
   function cria(ctx) {
@@ -168,12 +187,54 @@
       return p;
     }
     const cache = new Map();                                  // cod → promessa do alimentador preparado (os 2 últimos)
+    // (03/12, pedido do dono: "unificar a visão dos alimentadores com a página inicial do mapa") a rede e os trechos vêm de
+    // dados/trechos/<COD>.js (gis/gera_trechos_al.py: o grafo do GIS e a MESMA classificação das cores do mapa,
+    // gis/classes_vao.json; a faixa, a NAE, a inspeção e a manutenção já religadas aos trechos novos). Sem ele, o dados.js
+    // e o limpeza.js da página antiga (a classificação do ARGOS 1.0), como antes
+    const decPl = (s, prec) => {
+      const out = []; let la = 0, lo = 0, i = 0;
+      while (i < s.length) {
+        let v = 0, sh = 0, b;
+        do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+        la += v & 1 ? ~(v >> 1) : v >> 1; v = 0; sh = 0;
+        do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+        lo += v & 1 ? ~(v >> 1) : v >> 1;
+        out.push([la / prec, lo / prec]);
+      }
+      return out;
+    };
+    function decodifica(X) {
+      if (!X || !Array.isArray(X.trechos) || !Array.isArray(X.va) || typeof X.nos !== 'string') return null;
+      const P = decPl(X.nos, X.prec || 1e5), ps = X.postes || [], n = X.va.length, V = new Array(n);
+      const po = i => ps[i] || 'n' + i;
+      // (v2, gis/gera_trechos_al.py) vb em delta, va = vb anterior − va, vt em corridas [trecho, quantos], vid em delta
+      const vt = [];
+      for (let k = 0; k < X.vt.length; k += 2) for (let q = 0; q < X.vt[k + 1]; q++) vt.push(X.vt[k]);
+      let b = 0, id = 0;
+      for (let j = 0; j < n; j++) {
+        const bj = j ? b + X.vb[j] : X.vb[0], aj = j ? b - X.va[j] : X.va[0];
+        b = bj; id = j ? id + X.vid[j] : X.vid[0];
+        const pa = P[aj], pb = P[bj];
+        V[j] = [pa[0], pa[1], pb[0], pb[1], vt[j], id, po(aj), po(bj), X.vm[j] / 10];
+      }
+      const fus = (X.fusiveis || []).map(f => (Array.isArray(f) ? { lat: f[0], lon: f[1], nome: f[2], trecho: f[3], t: 'FU' } : f));
+      const D = { trechos: X.trechos, vaos: V, principais: X.principais || [], fusiveis: fus, nae: X.nae || null,
+        meta: X.meta || {}, unificado: { gerado: X.gerado, classes: X.classes, fonte: X.fonte } };
+      return { D, LP: X.limpeza || null, IN: X.inspecao || false, MN: X.manutencao || false };
+    }
     function carrega(cod) {
       if (cache.has(cod)) { const p = cache.get(cod); cache.delete(cod); cache.set(cod, p); return p; }
       const pasta = RAIZ + 'alimentadores/' + encodeURIComponent(cod) + '/';
-      const p = leScript(pasta + 'dados.js', 'D').then(D => {
+      const antigo = () => leScript(pasta + 'dados.js', 'D').then(D => {
         if (!D || !Array.isArray(D.trechos) || !Array.isArray(D.vaos)) return null;
         return leScript(pasta + 'limpeza.js', 'LIMPEZA').then(LP => prepara(cod, D, LP));
+      });
+      const p = (window.__almAntigo ? Promise.resolve(null) : leScript(RAIZ + 'dados/trechos/' + encodeURIComponent(cod) + '.js', 'ALREDE')).then(X => {
+        const u = X && decodifica(X);
+        if (!u) return antigo();
+        const B = prepara(cod, u.D, u.LP);
+        B.IN = u.IN; B.MN = u.MN; B.ex = Promise.resolve();
+        return B;
       });
       p.then(a => { if (!a) cache.delete(cod); }, () => cache.delete(cod));
       cache.set(cod, p);
@@ -328,6 +389,7 @@
       contornos = [];
       const todas = [];
       for (const B of AS) {                                  // (todos os alimentadores na tela: os contornos por baixo de tudo)
+        if (B.oculto) continue;                              // (o olho do chip: escondido)
         if (!B.grupos[k]) B.grupos[k] = agrupa(B, chaveModo(B));
         if (!B.grupos.cls) B.grupos.cls = agrupa(B, (v, i, j) => B.VC[j]);
         for (const c of CLS) if (B.grupos.cls.has(c)) { const pl = L.polyline(B.grupos.cls.get(c), Object.assign({}, op)); pl._almC = c; contornos.push(pl); }
@@ -362,7 +424,7 @@
     function poeSel(enquadra) {
       if (selG) { selG.remove(); selG = null; }
       poeMarca();
-      if (!A || sel < 0 || !A.vt[sel].length) return;
+      if (!A || A.oculto || sel < 0 || !A.vt[sel].length) return;
       const ls = linhasDe(sel), c = A.CL[sel], w = Math.max(PESO[c] * kZ(), 3);
       const op = { pane: 'st-alsel', renderer: rendSel, interactive: false, lineCap: 'round', lineJoin: 'round' };
       const r = A.R[sel], cor = modo === 'faixa' ? (r.ult && !vistaSit() ? corAno(+r.ult.slice(0, 4)) : SIT[r.sit][1]) : modo === 'nae' ? (corNae(r.nae) || FUNDOCOR) : corCls(c);
@@ -431,6 +493,7 @@
       const x0 = Math.floor((ll.lng - tol) / CEL), x1 = Math.floor((ll.lng + tol) / CEL), y0 = Math.floor((ll.lat - tol) / CEL), y1 = Math.floor((ll.lat + tol) / CEL);
       let best = null, bd = px * px;
       for (const B of so ? [so] : AS) {
+        if (B.oculto) continue;
         const g = grade(B), vistos = new Set();
         for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
           if (vistos.has(j)) continue;
@@ -595,6 +658,7 @@
         if (c[0] > q.left - 4 && c[0] < q.right + 4 && c[1] > q.top - 4 && c[1] < q.bottom + 4 && ++n >= ate) return n;
       }
       for (let ib = 0; ib < AS.length; ib++) {
+        if (AS[ib].oculto) continue;
         const B = AS[ib], g = grade(B), vistos = new Set();
         for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const j of g.get(x + ',' + y) || []) {
           if (vistos.has(j)) continue;
@@ -617,7 +681,7 @@
       return seg(q.left, q.top, q.right, q.top) || seg(q.left, q.bottom, q.right, q.bottom) || seg(q.left, q.top, q.left, q.bottom) || seg(q.right, q.top, q.right, q.bottom);
     }
     // ativos dos alimentadores que o rótulo não cobre: as chaves de início (D.principais) e os fusíveis (D.fusiveis)
-    const pontosAt = () => AS.flatMap(B => B.at || (B.at = [...(B.D.principais || []), ...(B.D.fusiveis || [])].filter(o => isFinite(o.lat) && isFinite(o.lon)).map(o => [o.lat, o.lon])));
+    const pontosAt = () => AS.filter(B => !B.oculto).flatMap(B => B.at || (B.at = [...(B.D.principais || []), ...(B.D.fusiveis || [])].filter(o => isFinite(o.lat) && isFinite(o.lon)).map(o => [o.lat, o.lon])));
     let rotMs = 0, rotN = 0;                                  // (medida: o tempo do último desenho dos rótulos)
     function poeRotulos() {
       tiraRotulos();
@@ -626,6 +690,7 @@
       const z = map.getZoom(), vb = map.getBounds(), t = map.getSize(), cel = t.x < 600, max = ROT_MAX[cel ? 1 : 0];
       const cands = [];
       for (const B of AS) for (let i = 0; i < B.T.length; i++) {
+        if (B.oculto) break;
         if (!querRotulo(B, i, z)) continue;
         if (B.R[i].caixa && !vb.intersects(B.R[i].caixa)) continue;   // (fora da vista: nem calcula os lugares)
         if (!lugares(B, i).some(ll => vb.contains(ll))) continue;
@@ -701,13 +766,10 @@
       const st = carregando ? `<div class="alm-st" role="status"><i aria-hidden="true"></i>Carregando os trechos de ${esc(carregando)}…</div>`
         : falhou ? `<div class="alm-st" role="status">${esc(falhou)}</div>`
         : A ? `<div class="alm-st">${AS.length > 1 ? `<b>${esc(A.cod)}</b> · ` : ''}${NF0.format(A.T.length)} trechos · ${kmT(A.ext)} de rede${sel >= 0 ? ` · <b>${esc(A.R[sel].nome)}</b> escolhido` : ''}</div>` : '';
-      // as abas dos alimentadores (o × tira só aquele) e o "+ Alimentador" (a busca pelo código; Ctrl+clique na linha também)
-      const abas = AS.length ? `<div class="alm-als" role="group" aria-label="Alimentadores no mapa">${AS.map(B =>
-        `<span class="alm-chip" aria-current="${B === A}"><button type="button" data-alm-aba="${esc(B.cod)}" title="${B === A ? 'A lista de trechos é deste' : 'Ver os trechos de ' + esc(B.cod)}">${esc(B.cod)}</button>` +
-        `<button type="button" data-alm-tira="${esc(B.cod)}" aria-label="Tirar ${esc(B.cod)} do mapa" title="Tirar ${esc(B.cod)}${AS.length === 1 ? ' (fecha o alimentador)' : ''}">×</button></span>`).join('')}` +
-        [...somando].map(c => `<span class="alm-chip"><button type="button" disabled>${esc(c)}…</button></span>`).join('') +
-        (AS.length + somando.size < MAX_ALS ? `<button type="button" class="alm-mais" data-alm-mais="1" aria-expanded="${addAberto}" title="Adicionar outro alimentador ao mapa (ou Ctrl+clique na linha dele)">+ Alimentador</button>` : '') + '</div>' +
-        `<form class="alm-add"${addAberto ? '' : ' hidden'}><input class="alm-add-q" list="alm-dl" placeholder="Código, ex.: LD01056046" aria-label="Código do alimentador a adicionar" autocomplete="off"><button type="submit">Adicionar</button></form>` : '';
+      // (03/12, pedido do dono) os alimentadores abertos não ficam mais em abas no painel nem com o "+ Alimentador": cada um
+      // é um chip flutuante perto da busca (pintaChips: olho, nome, ×); entra outro clicando na linha dele ou pela busca
+      pintaChips();
+      const abas = '';
       // marcando de um ponto a outro na rede (reclassificar)
       let mk = '';
       if (marca && A) {
@@ -719,8 +781,11 @@
           '<span><button type="button" class="alm-lk" data-alm="marca-x">Cancelar a marcação (Esc)</button></span></div>';
       }
       const av = aviso ? `<p class="alm-loc" role="status">${esc(aviso)}</p>` : '';
-      topo.innerHTML = `<div class="alm-modos" role="group" aria-label="O que o mapa mostra do alimentador">${MODOS.map(([id, nome, dica]) =>
-        `<button type="button" data-alm-modo="${id}" aria-pressed="${modo === id}" title="${esc(dica)}">${nome}</button>`).join('')}</div>${abas}${st}${mk}${av}${A && !carregando && ctx.faixa ? `<button type="button" class="alm-fx" data-alm-fx="1" aria-pressed="${ctx.faixaAtiva ? ctx.faixaAtiva() : false}" title="Escolher trechos da faixa no mapa: clique nos trechos, de um ativo a outro, Leve e Pesada, croqui (${ctx.mac ? '⌘M' : 'Ctrl+M'})">Escolher trechos da faixa <kbd>${ctx.mac ? '⌘M' : 'Ctrl+M'}</kbd></button>` : ''}`;
+      // (03/12, pedido do dono: "uma legenda só, um painel só") sem os botões Rede/Faixa/NAE aqui: o que o mapa pinta é a
+      // fileira de camadas e a legenda da página inicial (NAE, Faixa, Inspeção...), as mesmas para o alimentador aberto
+      const dica = A && !carregando ? `<p class="alm-dica">Cores do mapa: <b>T1</b><i style="--c:${corCls('T1')}"></i> <b>T2</b><i style="--c:${corCls('T2')}"></i> <b>T3</b><i style="--c:${corCls('T3')}"></i>` +
+        ' (o que cada uma é: legenda embaixo). Faixa, NAE, Inspeção: camadas no alto.</p>' : '';
+      topo.innerHTML = `${abas}${st}${dica}${mk}${av}${A && !carregando && ctx.faixa ? `<button type="button" class="alm-fx" data-alm-fx="1" aria-pressed="${ctx.faixaAtiva ? ctx.faixaAtiva() : false}" title="Escolher trechos da faixa no mapa: clique nos trechos, de um ativo a outro, Leve e Pesada, croqui (${ctx.mac ? '⌘M' : 'Ctrl+M'})">Escolher trechos da faixa <kbd>${ctx.mac ? '⌘M' : 'Ctrl+M'}</kbd></button>` : ''}`;
       if (addAberto) {
         let dl = document.getElementById('alm-dl');
         if (!dl) { dl = document.createElement('datalist'); dl.id = 'alm-dl'; dl.innerHTML = (ctx.codigos ? ctx.codigos() : []).map(c => `<option value="${esc(c)}">`).join(''); document.body.append(dl); }
@@ -728,6 +793,57 @@
         if (q) { if (focoAdd !== null) q.value = focoAdd; q.focus({ preventScroll: true }); }
       }
     }
+    // ---------- chips flutuantes (03/12, pedido do dono: "[olho LD02022033 ×]", empilhando conforme abre) ----------
+    // um chip por alimentador aberto, perto da busca (quem põe na tela é mapa-sat-to.js: noChips()); o olho mostra/esconde a
+    // rede daquele no mapa, o nome faz dele o ativo do painel, o × fecha só ele (o último fecha tudo)
+    const chipsEl = document.createElement('div');
+    chipsEl.className = 'alm-chips';
+    chipsEl.setAttribute('role', 'group');
+    chipsEl.setAttribute('aria-label', 'Alimentadores abertos no mapa');
+    chipsEl.hidden = true;
+    const OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const OLHO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    function pintaChips() {
+      const ae = document.activeElement, foco = ae && chipsEl.contains(ae) ? [ae.dataset.almChip, ae.dataset.c] : null;
+      chipsEl.hidden = !AS.length && !somando.size && !carregando;
+      const chip = (cod, B) => {
+        const vis = !B || !B.oculto, at = B && B === A;
+        return `<div class="alm-c2${at ? ' at' : ''}${vis ? '' : ' off'}" style="--c:${B ? corAl(B) : '#94a3b8'}">` +
+          `<button type="button" class="alm-c2o" data-alm-chip="olho" data-c="${esc(cod)}" aria-pressed="${vis}" aria-label="${vis ? 'Esconder' : 'Mostrar'} ${esc(cod)} no mapa" title="${vis ? 'Esconder' : 'Mostrar'} ${esc(cod)} no mapa"${B ? '' : ' disabled'}>${vis ? OLHO : OLHO_X}</button>` +
+          `<button type="button" class="alm-c2n" data-alm-chip="ativa" data-c="${esc(cod)}" aria-current="${at}" title="${at ? esc(cod) + ': é o do painel' : 'Ver ' + esc(cod) + ' no painel'}"${B ? '' : ' disabled'}>${esc(cod)}${B ? '' : '…'}</button>` +
+          `<button type="button" class="alm-c2x" data-alm-chip="tira" data-c="${esc(cod)}" aria-label="Fechar ${esc(cod)}" title="Fechar ${esc(cod)}${AS.length === 1 && B ? ' (fecha o alimentador)' : ''}"${B ? '' : ' disabled'}>×</button></div>`;
+      };
+      chipsEl.innerHTML = AS.map(B => chip(B.cod, B)).join('') + [...somando, ...(carregando && !AS.length ? [carregando] : [])].map(c => chip(c, null)).join('');
+      if (foco) { const f = chipsEl.querySelector(`[data-alm-chip="${foco[0]}"][data-c="${String(foco[1] || '').replace(/[^A-Za-z0-9_-]/g, '')}"]`); if (f) f.focus({ preventScroll: true }); }
+      if (ctx.chipsMudou) ctx.chipsMudou();
+    }
+    // a cor do chip: um filete com a cor de cada alimentador quando há mais de um (o 1º sem, o desenho é o das classes)
+    const corAl = B => (AS.length > 1 ? ['#f08a5d', '#a78bfa', '#22d3ee', '#f472b6', '#facc15', '#4ade80', '#fb7185', '#60a5fa', '#e879f9', '#fbbf24'][AS.indexOf(B) % 10] : 'transparent');
+    chipsEl.addEventListener('click', e => {
+      const b = e.target.closest('button[data-alm-chip]');
+      if (!b || b.disabled) return;
+      e.stopPropagation();
+      const B = AS.find(x => x.cod === b.dataset.c);
+      if (!B) return;
+      const q = b.dataset.almChip;
+      if (q === 'tira') { tira(B.cod); return; }
+      if (q === 'olho') { mostra(B, !!B.oculto); return; }
+      if (q === 'ativa') {
+        if (B.oculto) mostra(B, true);
+        if (B !== A) ativa(B); else pintaChips();
+        // (fora da vista: vai até ele; na vista, o mapa fica onde está)
+        if (B.caixa && !map.getBounds().intersects(L.latLngBounds(B.caixa))) vaiPara(L.latLngBounds(B.caixa), 16);
+      }
+    });
+    ['pointerdown', 'dblclick', 'wheel'].forEach(ev => chipsEl.addEventListener(ev, e => e.stopPropagation()));
+    // mostra / esconde a rede de um alimentador (o olho do chip): o desenho, os rótulos, a NAE e o clique deixam de vê-lo
+    function mostra(B, sim) {
+      B.oculto = !sim;
+      if (!sim && B === A && sel >= 0) solta();
+      desenha(); poeNae(); pedeRotulos(); poeSel(false);
+      pintaChips();
+    }
+
     topo.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -1008,7 +1124,7 @@
       if (!document.getElementById('alm-nae-css')) { const s = document.createElement('style'); s.id = 'alm-nae-css'; s.textContent = NAE_CSS; document.head.append(s); }
       if (!map.getPane('st-alnae')) { const p = map.createPane('st-alnae'); p.style.zIndex = 628; }
       const rn = L.canvas({ pane: 'st-alnae', padding: 0.2 }), ms = [];
-      for (const B of AS) for (const p of naePts(B)) {
+      for (const B of AS) if (!B.oculto) for (const p of naePts(B)) {
         if (!clsOn(p.cls)) continue;
         const r = Math.min(11, 5 + 1.5 * Math.sqrt(p.n));
         const mk = new SeloNae(p.ll, { renderer: rn, pane: 'st-alnae', radius: r, color: '#fff', weight: 2, fillColor: '#b91c1c', fillOpacity: 1, bubblingMouseEvents: false, n: p.n > 1 ? String(p.n) : '' });
@@ -1064,6 +1180,7 @@
         if (!a) { falhou = `Sem a página de trechos de ${cod}: só a rede do satélite.`; pintaTopo(); ctx.mudou && ctx.mudou(); return false; }
         if (a.pz !== JSON.stringify(PZ() ? PZ().get() : 0) || a.rcv !== rcVersao()) calcula(a);
         a.pz = JSON.stringify(PZ() ? PZ().get() : 0); a.rcv = rcVersao();
+        a.oculto = false;
         AS = [a]; A = a; sel = -1; listaN = LISTA_N; busca = ''; ordCache = null; aviso = '';
         ouve(true);
         desenha();
@@ -1081,11 +1198,11 @@
     }
     const rcVersao = () => { try { return localStorage.getItem('argos-reclass') || ''; } catch (e) { return ''; } };
     // (02/12) mais um alimentador no mapa (o "Alimentadores +" da página antiga): entra desenhado, com rótulos, e vira a aba
-    function adiciona(cod) {
+    function adiciona(cod, op = {}) {
       cod = String(cod || '').trim().toUpperCase();
       if (!cod || !AS.length) return false;
       const ja = AS.find(B => B.cod === cod);
-      if (ja) { ativa(ja); return true; }
+      if (ja) { if (ja.oculto) mostra(ja, true); ativa(ja); if (op.enquadra && ja.caixa) vaiPara(L.latLngBounds(ja.caixa), 16); return true; }
       if (somando.has(cod)) return true;
       if (AS.length + somando.size >= MAX_ALS) { aviso = `No máximo ${MAX_ALS} alimentadores juntos: tire um antes.`; pintaTopo(); return false; }
       somando.add(cod); aviso = '';
@@ -1097,9 +1214,11 @@
         if (!B) { aviso = `${cod}: sem a página de trechos (dados.js); não entrou.`; pintaTopo(); return; }
         if (AS.includes(B)) { ativa(B); return; }
         calcula(B);
+        B.oculto = false;
         AS.push(B);
         A = null; ativa(B);
         desenha(); poeNae(); pedeRotulos();
+        if (op.enquadra && B.caixa) vaiPara(L.latLngBounds(B.caixa), 16);
         if (MASCARA()) poeMascara();
       }, () => { somando.delete(cod); aviso = `${cod} não carregou.`; pintaTopo(); });
       return true;
@@ -1125,6 +1244,8 @@
       marca = null; poeMarca();
       A = null; AS = []; somando.clear(); sel = -1; busca = ''; ordCache = null; aviso = ''; addAberto = false;
       if (!semAviso) { topo.innerHTML = ''; lista.innerHTML = ''; }
+      chipsEl.innerHTML = ''; chipsEl.hidden = true;
+      if (ctx.chipsMudou) ctx.chipsMudou();
     }
     function poeModo(m) {
       if (!MODOS.some(x => x[0] === m)) return modo;
@@ -1141,7 +1262,7 @@
     }
     // (02/12, pedido do dono) sem voo: a vista vai direto (vaiPara é fitBounds sem animação)
     function enquadra() {
-      const cx = AS.length ? AS.reduce((b, B) => (B.caixa ? (b ? b.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : b), null) : null;
+      const cx = AS.length ? AS.reduce((b, B) => (B.caixa && !B.oculto ? (b ? b.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : b), null) : null;
       if (cx) vaiPara(cx, 16);
       return !!cx;
     }
@@ -1174,9 +1295,27 @@
         naeAl: { total: oc.length, tipos, semTr, deOutro, soma: oc.length - semTr + deOutro, temNae: !!B.D.nae },
         os: { exec, cri, pend: os.length - exec - cri, kmLimpo: B.R.reduce((s, r) => s + r.limpo, 0), kmRede: B.ext, tem: !!B.LP } });
     }
+    // (03/12) a legenda da página inicial com o alimentador aberto: os km do ativo (só as classes ligadas) por ano da última
+    // limpeza, sem registro e por situação (o prazo da classe de cada vão), para as fichas da Faixa
+    function legDe(B) {
+      if (!B) return null;
+      const ano = {}, sit = { dia: 0, vence: 0, vencida: 0, sem: 0 }, km = { T1: 0, T2: 0, T3: 0 };
+      let sem = 0;
+      for (let j = 0; j < B.V.length; j++) {
+        const v = B.V[j], c = B.VC[j], m = v[8];
+        km[c] += m;
+        if (!clsOn(c)) continue;
+        const u = B.ultV.get(String(v[5]));
+        if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; } else sem += m;
+        sit[situ(u, c)] += m;
+      }
+      return { cod: B.cod, km, ano, sem, sit, nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
+    }
     // com mais de um: a soma de todos (os meses da Crítica: do mais antigo ao mais novo entre eles)
+    // (03/12, pedido do dono: chips) o painel é do alimentador ativo (o chip escolhido), não a soma de todos
     function resumo() {
       if (!AS.length) return null;
+      if (A) return resumoDe(A);
       if (AS.length === 1) return resumoDe(AS[0]);
       const rs = AS.map(resumoDe), soma = (f) => rs.reduce((s, r) => s + f(r), 0);
       const cl = { T1: [0, 0], T2: [0, 0], T3: [0, 0] }, km = { T1: 0, T2: 0, T3: 0 }, m = { dia: 0, vence: 0, vencida: 0, sem: 0 }, tipos = { mt: 0, tr: 0, djrl: 0 };
@@ -1196,7 +1335,9 @@
 
     return {
       abre, fecha: () => fecha(false), modo: m => (m ? poeModo(m) : modo), clique, escolhe, solta, enquadra, restiliza,
-      noTopo: () => topo, noLista: () => lista, aberto: () => (AS.length ? AS[0].cod : null), carregando: () => carregando,
+      noTopo: () => topo, noLista: () => lista, noChips: () => chipsEl, aberto: () => (A ? A.cod : AS.length ? AS[0].cod : null), carregando: () => carregando,
+      // (03/12) o cartão de cada alimentador aberto (para a legenda: km da faixa por ano e por situação do ativo)
+      legenda: () => legDe(A),
       caixa: () => { const b = AS.reduce((x, B) => (B.caixa ? (x ? x.extend(L.latLngBounds(B.caixa)) : L.latLngBounds(B.caixa)) : x), null); return b ? [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]] : null; },
       adiciona, tira, tem: cod => AS.some(B => B.cod === cod) || somando.has(cod), lista: () => AS.map(B => B.cod),
       marcando: () => !!marca, esc: () => cancelaMarca() || (addAberto ? ((addAberto = false), pintaTopo(), true) : false),

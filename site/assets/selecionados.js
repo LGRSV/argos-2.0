@@ -1267,6 +1267,9 @@
       // (fora da lista: escondida, ela calaria o aviso) o falado só para o leitor de tela; o visível, com o limite, some sozinho
       '<p class="vh" aria-live="polite"></p><div class="sel-aviso" role="status" aria-live="polite"></div>';
     box.append(canto);
+    // (03/12/2026, pedido do dono) sem o botão "Alimentadores +": vários alimentadores agora são os chips do mapa da página
+    // inicial (alimentador-no-mapa.js); aqui a seleção pelo clique na linha continua, sem o menu
+    canto.style.display = 'none';
     bt = canto.querySelector('.sel-bt'); lst = canto.querySelector('.sel-lista'); fila = canto.querySelector('.sel-fila'); ul = canto.querySelector('.sel-als');
     mais = canto.querySelector('.sel-mais'); pn = canto.querySelector('.sel-painel'); q = canto.querySelector('.sel-q'); sug = canto.querySelector('.sel-sug');
     falado = canto.querySelector('p.vh[aria-live]'); avisoEl = canto.querySelector('.sel-aviso');
