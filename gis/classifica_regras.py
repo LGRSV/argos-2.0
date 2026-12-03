@@ -8,6 +8,7 @@
 # Grava gis/classes_vao.json com a classe de TODOS os vãos de MT (os geradores leem dali: gis_lib.classe_vao).
 # Uso: py -3 -X utf8 gis/classifica_regras.py [--simula]    e depois   py -3 -X utf8 gis/reclassifica_tudo.py --de 2
 import collections
+import re
 import json
 import math
 import os
@@ -23,6 +24,7 @@ import gis_lib as G  # noqa: E402
 import gera_faixa_gis as F  # noqa: E402
 
 MAX_ENTRE_URB = 150000.0   # ligação entre duas áreas urbanas de no máximo 150 km de rede
+ELO_H_MAX_M = 5000.0       # elo H (transformador) com mais que isso a jusante = erro de cadastro
 URB_MIN_M = 200.0      # a área urbana de outra cidade conta com pelo menos 200 m de rede do alimentador dentro dela
 RL = {'RD'}                        # religador de linha (Style Subcode "RD - Religador de Linha")
 # Proteção (João, 02/12/2026): chave fusível, fusível religadora, interruptora sob carga e faca, todas COM elo cadastrado
@@ -100,6 +102,8 @@ def main():
             ll[n] = G.para_ll(R.srs, *R.xy[n])
         return ll[n]
 
+    elo_s = {}                                 # vão -> elo da proteção na entrada dele
+
     def efeito(s):
         """Dispositivo na entrada do vão s (no nó de montante): 'RL', 'FU' ou None."""
         u = R.up[s]
@@ -113,6 +117,7 @@ def main():
             if tipo in RL:
                 return 'RL'
             if tipo in FUS and cap.get(nome, '') not in ('', '0', '0,0', 'LAM'):
+                elo_s[s] = cap.get(nome, '')
                 return 'FU'
         return None
 
@@ -149,10 +154,14 @@ def main():
             s, c, z = pilha.pop()
             e = ef[s]
             # fusível de tronco: em série no caminho principal (com RL a jusante e carregando mais da metade da zona)
-            if e == 'FU' and c < 3 and tem_rl[s] and sub[s] >= 0.5 * z:
+            # (03/12/2026, diag_t3.py) 1) proteção com religador a jusante está em série no caminho até ele: não abre T3
+            # (antes só se levasse metade da zona; sobravam 559 religadores dentro de T3). 2) elo H (de transformador) com
+            # mais de 5 km a jusante é erro de cadastro (elo de trafo não protege linha): não abre T3.
+            elo_h = bool(re.match(r'^\d+(,\d+)?H$', elo_s.get(s, '').replace(' ', '').upper()))
+            if e == 'FU' and c < 3 and (tem_rl[s] or (elo_h and sub[s] > ELO_H_MAX_M)):
                 e = None
                 n_tronco[0] += 1
-            if e == 'RL' and c < 3:
+            if e == 'RL':                       # religador sempre abre T2 (regra 2), até dentro de zona T3
                 c, z = 2, sub[s]
             elif e == 'FU':
                 c = 3
