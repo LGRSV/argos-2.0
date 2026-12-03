@@ -23,6 +23,19 @@
 #   - inspeção: os vãos do inspecao.js da página (vãos do dados.js) levados ao vão do GIS pelo par de postes (os Ids são os
 #     do GIS) ou, sem ele, o vão do GIS mais perto do meio (até 12 m): o casamento de gera_faixa_gis.exporta_limpeza_js;
 #   - manutenção gerada pela inspeção: o poste da OS (o vão que chega nele vindo do DJ), senão o ponto (até 100 m).
+# Para a nota do Priorizador (a do priorizacao/, assets/priorizacao-motor.js; pedido do dono, 03/12/2026: ranking por
+# ATIVO DE PROTEÇÃO, a zona dele = o trecho novo que ele abre):
+#   - DEC e FEC de cada ocorrência da NAE ("df": [h de DEC, interrupções de FEC] do conjunto, "xp": 1 se expurgada como
+#     situação de emergência, que vale [0, 0]): a fonte é POR OCORRÊNCIA (dados/decfec-trechos.js, de
+#     scripts/decfec_trechos.py: cada ocorrência de assets/priorizacao-dados.js casada com a Crítica pela abertura e pelo
+#     ativo). Aqui cada ocorrência da NAE casa com a do priorizacao-dados.js do mesmo alimentador pelo dia, consumidores,
+#     duração e marca coletiva, preferindo a do mesmo trecho antigo (trecho_antigo; 03/12: as 6.982 casaram todas assim).
+#     Como a ocorrência já está no trecho novo pelo ativo (ou ponto), o DEC/FEC vai junto, sem rateio por km. Sem "df": a
+#     ocorrência não estava no priorizador antigo (sem trecho em 07/10) ou a Crítica não a achou (conta 0, "sem dado");
+#   - Lente de imagem (dados/lente-imagem.js): a fonte é por ALIMENTADOR (1 a 4), vai em meta.lente;
+#   - de cada trecho, o ativo que o abre: tipo do GIS ("sub": FU chave fusível, FR fusível religadora, CF faca, IS
+#     interruptora, RD religador), elo, ponto ("ll") e localidade ("loc": Localidade de equipamentos_isolacao; o DJ e a
+#     derivação sem chave, o município do ponto).
 # Saída: site/dados/trechos/<AL>.js (window.ALREDE, lido por assets/alimentador-no-mapa.js) e site/dados/trechos/indice.json.
 # Sem dado de cliente (nome, telefone, CPF, IP): só números operativos, postes, datas, km e a situação das OS (sem a
 # descrição das OS de faixa nem a obra).
@@ -104,6 +117,48 @@ def le_js(p):
         return json.loads(t[t.index('=') + 1:].strip().rstrip(';'))
     except ValueError:
         return None
+
+
+def le_window(p, var):
+    """O JSON de um window.VAR = {...}; do arquivo do site (o comentário de cima pode ter '=')."""
+    if not os.path.isfile(p):
+        return None
+    with open(p, encoding='utf-8') as f:
+        t = f.read()
+    try:
+        return json.loads(t[t.index('=', t.index('window.' + var)) + 1:].strip().rstrip(';'))
+    except ValueError:
+        return None
+
+
+def dia_nae(o, d0):
+    """Dias de d0 até a abertura da ocorrência da NAE ('mes' AAAA-MM, 'dia' 'dd/mm hh:mm'), como o oc do priorizacao-dados."""
+    try:
+        return (dt.date(int(o['mes'][:4]), int(o['dia'][3:5]), int(o['dia'][:2])) - d0).days
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def decfec_por_ocorrencia(log=print):
+    """O DEC/FEC de cada ocorrência do priorizador antigo: {al: {(d, cons, dur, col): [{n, ants, df, xp}]}} e o resumo."""
+    D = le_window(os.path.join(SITE, 'assets', 'priorizacao-dados.js'), 'DADOS')
+    DF = le_window(os.path.join(SITE, 'dados', 'decfec-trechos.js'), 'DECFEC_TRECHOS')
+    if not D or not DF:
+        log('sem priorizacao-dados.js ou decfec-trechos.js: trechos sem DEC/FEC')
+        return {}, None
+    pool = collections.defaultdict(lambda: collections.defaultdict(list))
+    for t in D['trechos']:
+        al = D['alims'][t['a']][0]
+        lst = (DF['al'].get(al) or {}).get(t['n'])
+        lst = lst if lst and len(lst) == len(t['oc']) else None
+        ex = set(((DF.get('expurgo') or {}).get(al) or {}).get(t['n']) or [])
+        for j, o in enumerate(t['oc']):
+            pool[al][(o[0], o[1], o[2], 1 if o[3] else 0)].append(
+                {'n': t['n'], 'ants': set(t.get('ants') or [t['n']]), 'df': lst[j] if lst else None, 'xp': j in ex})
+    info = {'fonte': 'dados/decfec-trechos.js (%s) + assets/priorizacao-dados.js' % DF.get('gerado'), 'crit': DF.get('fonte'),
+            'oc_ate': DF.get('oc_ate') or D.get('oc_ate'), 'd0': D['d0'], 'nivel': DF.get('nivel')}
+    log('DEC/FEC por ocorrência: %d ocorrências do priorizador antigo' % sum(len(v) for p in pool.values() for v in p.values()))
+    return pool, info
 
 
 def os_de_faixa(R, log=print):
@@ -259,6 +314,15 @@ def main():
     base = G.pasta_gpkg()
     if not base:
         raise SystemExit('Não achei a base GIS.')
+    # (antes da Rede, para não somar no pico de memória) DEC/FEC por ocorrência, Lente por alimentador, localidade das chaves
+    dfpool, dfinfo = decfec_por_ocorrencia(log)
+    df_d0 = dt.date.fromisoformat(dfinfo['d0']) if dfinfo else None
+    LI = le_window(os.path.join(SITE, 'dados', 'lente-imagem.js'), 'LENTE_IMAGEM') or {}
+    lente = LI.get('al') or {}
+    import sqlite3
+    con = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_eto.gpkg').replace(os.sep, '/'), uri=True)
+    local = {r[0]: str(r[1] or '').strip() for r in con.execute('select Name, Localidade from equipamentos_isolacao')}
+    con.close()
     R = GF.Rede(base)
     log('rede pronta')
     # a classe de cada vão (a do classes_vao.json, já aplicada na topologia; conferida aqui)
@@ -271,7 +335,11 @@ def main():
     del cv, cvv
     import classifica_regras as CR                    # (depois da Rede: ele liga ARGOS_SEM_CLASSES ao ser importado)
     os.environ.pop('ARGOS_SEM_CLASSES', None)
-    ef = CR.efeitos(R, CR.le_caps(base))
+    caps = CR.le_caps(base)
+    ef = CR.efeitos(R, caps)
+    cc = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_complementares.gpkg').replace(os.sep, '/'), uri=True)
+    MUN = CR.Poligonos(cc, 'municipios_gsa')
+    cc.close()
     log('dispositivos: RL %d, FU %d' % (sum(1 for e in ef[0] if e == 'RL'), sum(1 for e in ef[0] if e == 'FU')))
     regs = [] if '--sem-os' in a else os_de_faixa(R, log)
     os_do_vao = collections.defaultdict(list)
@@ -358,9 +426,17 @@ def main():
             meio = js[vj[len(vj) // 2]] if vj else s0
             ml = ll(R.n2[meio] if R.up[meio] == R.n1[meio] else R.n1[meio])
             fz = max(fases[k], key=lambda x: fases[k][x]) if fases[k] else ''
-            trechos.append({'nome': TT.nomes[k], 'inicio': ini, 'inicio_tipo': itp, 'inicio_poste': pz,
-                            'pai': TT.nomes[kp] if kp is not None else None, 'ext': round(ext[k], 1),
-                            'ordem': TT.seq.get(k, k), 'fase': fz, 'rotulo': [round(ml[0], 5), round(ml[1], 5)]})
+            ci = R.chave_info.get(disp) if disp and c != 'T1' else None
+            loc = (local.get(disp) if ci else '') or MUN.onde(la, lo) or ''
+            tr_ = {'nome': TT.nomes[k], 'inicio': ini, 'inicio_tipo': itp, 'inicio_poste': pz,
+                   'pai': TT.nomes[kp] if kp is not None else None, 'ext': round(ext[k], 1),
+                   'ordem': TT.seq.get(k, k), 'fase': fz, 'rotulo': [round(ml[0], 5), round(ml[1], 5)],
+                   'll': [round(la, 6), round(lo, 6)], 'loc': loc}
+            if ci:
+                tr_['sub'] = ci[4]
+                if caps.get(disp):
+                    tr_['elo'] = caps[disp]
+            trechos.append(tr_)
             if itp == 'RL' or c == 'T1':
                 principais.append({'nome': ini, 't': 'DJ' if c == 'T1' else 'RL', 'lat': round(la, 6), 'lon': round(lo, 6), 'poste': pz, 'trecho': TT.nomes[k]})
             elif itp == 'FU':
@@ -387,6 +463,7 @@ def main():
         N0 = D0.get('nae') or {}
         nae = {'meses': N0.get('meses') or [], 'oc': [], 'ext': []}
         res_nae = collections.Counter()
+        res_df = collections.Counter()
         for campo_l in ('oc', 'ext'):
             for o in N0.get(campo_l) or []:
                 s, como = None, ''
@@ -419,6 +496,25 @@ def main():
                 q['trecho_antigo'] = o.get('trecho')
                 q['casou'] = como or 'sem'
                 res_nae[como or 'sem'] += 1
+                # DEC/FEC da ocorrência (a do priorizador antigo com o mesmo dia, consumidores, duração e marca coletiva;
+                # primeiro a do mesmo trecho antigo), sem usar a mesma duas vezes
+                d_ = dia_nae(o, df_d0) if df_d0 else None
+                cs = dfpool.get(al, {}).get((d_, o.get('cons'), o.get('dur'), 1 if o.get('col') else 0)) if d_ is not None else None
+                if cs:
+                    ta = o.get('trecho')
+                    i_ = next((i for i, x in enumerate(cs) if x['n'] == ta), None)
+                    if i_ is None:
+                        i_ = next((i for i, x in enumerate(cs) if ta in x['ants']), 0)
+                    x = cs.pop(i_)
+                    if x['df'] is not None:
+                        q['df'] = [round(x['df'][0], 6), round(x['df'][1], 6)]
+                        if x['xp']:
+                            q['xp'] = 1
+                        res_df['com'] += 1
+                    else:
+                        res_df['critica_sem'] += 1
+                else:
+                    res_df['fora_do_antigo'] += 1
                 nae[campo_l].append(q)
         # ---- inspeção (vãos do inspecao.js, do dados.js para o GIS) e manutenção (poste da OS) ----
         I0 = le_js(os.path.join(pasta, 'inspecao.js'))
@@ -505,7 +601,9 @@ def main():
                'meta': {'al': al, 'se': meta0.get('se'), 'se_nome': meta0.get('se_nome'), 'polo': meta0.get('polo'),
                         'resumo': {'extensao_m': round(sum(ext.values()), 1), 'trechos': len(TT.T),
                                    **{c: {'n': nT[c], 'm': round(km[c], 1)} for c in ('T1', 'T2', 'T3')},
-                                   'repetidos_fora': TT.n_rep}},
+                                   'repetidos_fora': TT.n_rep},
+                        'lente': lente.get(al) if isinstance(lente.get(al), int) else None},
+               'nota': {'decfec': dfinfo, 'lente': LI.get('fonte'), 'df': dict(res_df)},
                'trechos': trechos, 'principais': principais, 'fusiveis': fusiveis,
                # vãos (na ordem da árvore): vb = nó de baixo (em delta do anterior; quase sempre 1), va = nó de cima (o nó de
                # baixo do vão anterior menos ele: 0 quando a linha continua), vt = trecho em corridas [trecho, quantos, ...],
@@ -521,7 +619,7 @@ def main():
             f.write(txt)
         os.replace(tmp, os.path.join(saida, al + '.js'))
         indice[al] = {'n': len(TT.T), 'm': round(sum(ext.values())), 'km': {c: round(km[c]) for c in ('T1', 'T2', 'T3')},
-                      'nae': dict(res_nae), 'kb': round(len(txt.encode('utf-8')) / 1024)}
+                      'nae': dict(res_nae), 'df': dict(res_df), 'kb': round(len(txt.encode('utf-8')) / 1024)}
         tot['als'] += 1
         tot['vaos'] += len(js)
         tot['bytes'] += len(txt.encode('utf-8'))
@@ -529,6 +627,8 @@ def main():
             tot['m_' + c] += km[c]
         for k2, v in res_nae.items():
             tot['nae_' + k2] += v
+        for k2, v in res_df.items():
+            tot['df_' + k2] += v
         if tot['als'] % 25 == 0:
             log('%d alimentadores (%s)' % (tot['als'], al))
             gc.collect()
