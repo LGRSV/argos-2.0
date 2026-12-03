@@ -295,6 +295,7 @@
     const clsOn = c => { try { const o = ctx.cls(); return !o || o[c] !== false; } catch (e) { return true; } };
     const vistaSit = () => modo === 'faixa' && ctx.vistaFx && ctx.vistaFx() === 'sit';
     const anoOn = a => !ctx.anoLigado || ctx.anoLigado(a);
+    const sitOn = x => !ctx.sitLigada || ctx.sitLigada(x);        // (situação ligada na legenda da vista Vencimento)
     const kZ = () => { const z = map.getZoom(); return z < 9 ? 0.5 : z < 11 ? 0.65 : z < 13 ? 0.82 : 1; };
     const PESO = { T1: 5, T2: 4, T3: 2.6 };
     const corCls = c => (ctx.COR && ctx.COR[c]) || { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' }[c];
@@ -314,7 +315,7 @@
       const [c, t, x] = k.split('|'), w = PESO[c] * kZ(), vis = clsOn(c);
       let cor = corCls(c), dado = true;
       if (t === 'a') { const a = +x; if (!a || !anoOn(a)) { cor = FUNDOCOR; dado = false; } else cor = corAno(a); }
-      else if (t === 's') { cor = SIT[x] ? SIT[x][1] : FUNDOCOR; dado = x !== 'sem'; }
+      else if (t === 's') { if (!sitOn(x)) { cor = FUNDOCOR; dado = false; } else { cor = SIT[x] ? SIT[x][1] : FUNDOCOR; dado = x !== 'sem'; } }
       else if (t === 'n') { const cn = corNae(+x); cor = cn || FUNDOCOR; dado = !!cn; }
       const peso = t === 'r' ? w : dado ? Math.max(w, 2.2 * kZ() + 1.6) : Math.max(1.6, w * 0.6);
       return { color: cor, weight: peso, opacity: vis ? (dado ? 1 : 0.9) : 0, ord: (t === 'a' ? +x || 0 : t === 'n' ? +x : t === 's' ? 4 - PIOR.indexOf(x) : 0) };

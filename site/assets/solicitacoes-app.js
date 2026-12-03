@@ -175,7 +175,9 @@
           if (!o.t) continue;
           if (!o.tl) o.tl = o.t.map(decodifica);
           if (!o.tl.some(l => l.some(p => b.contains(p)))) continue;
-          ls.push(L.polyline(o.tl, { renderer: rend, pane: 'st-sol', color: corDe(o), weight: 3, opacity: 0.9, dashArray: '7 6', interactive: false }));
+          // (o tracejado com um fio escuro por baixo: não se confunde com as linhas contínuas da situação da faixa)
+          ls.push(L.polyline(o.tl, { renderer: rend, pane: 'st-sol', color: '#0b0f14', weight: 6, opacity: 0.55, interactive: false }));
+          ls.push(L.polyline(o.tl, { renderer: rend, pane: 'st-sol', color: corDe(o), weight: 3, opacity: 0.95, dashArray: '7 6', interactive: false }));
         }
         trs = L.layerGroup(ls).addTo(map);
       }

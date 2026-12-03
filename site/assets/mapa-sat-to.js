@@ -113,6 +113,9 @@
   // regionais/polos/municípios (véu, cartões, níveis, animação) fica sempre desligada
   let fronteira = false;
   let divisasOn = lsGet('st-divisas') === '1', divL = null, divRend = null, divNomes = null;
+  // situações desligadas na legenda da vista Vencimento (guardadas neste navegador, st-fx-sitoff)
+  const sitOff = new Set((lsGet('st-fx-sitoff') || '').split(',').filter(x => SIT.includes(x)));
+  const salvaSitOff = () => lsSet('st-fx-sitoff', [...sitOff].join(','));
   const anosOff = new Set(), nexeOn = new Set();             // anos desligados; criadas ('c') e pendentes ('p') ligadas
   // camadas (pedido do usuário: "a mesma faixa de opção de quando eu selecionava um alimentador"): a fileira NAE | Faixa |
   // Inspeção | Insp→manut | Manutenção | Queimadas do mapa do alimentador (lupa-painel.js, .lp-cams), no alto do cartão da
@@ -809,6 +812,10 @@
         vistaFx = b.dataset.vfx; lsSet('st-fx-vista', vistaFx); tiraRotulos(); sincModo(); estiloT3(); if (alInt && ALM) ALM.restiliza(); foco = `[data-vfx="${vistaFx}"]`;
       } else if (b.dataset.ano) {
         const a = +b.dataset.ano; if (anosOff.has(a)) anosOff.delete(a); else anosOff.add(a); restilizaAno(); foco = `[data-ano="${a}"]`;
+      } else if (b.dataset.sit) {
+        const x = b.dataset.sit; if (!SIT.includes(x)) return;
+        if (sitOff.has(x)) sitOff.delete(x); else sitOff.add(x);
+        salvaSitOff(); restilizaSit(); foco = `[data-sit="${x}"]`;
       } else if (b.dataset.nx) {
         const x = b.dataset.nx; if (nexeOn.has(x)) nexeOn.delete(x); else nexeOn.add(x); restilizaAno(); foco = `[data-nx="${x}"]`;
       } else return;
@@ -897,7 +904,7 @@
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
       solEl.innerHTML = '<div class="sol-h"><button type="button" class="sol-t" disabled><i aria-hidden="true"></i>Solicitações…</button></div>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261204a'))
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261204b'))
         .then(() => {
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
             alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax() });
@@ -1163,7 +1170,10 @@
   function legenda() {
     const d = dono();
     let h = d === 'faixa' ? legFaixa() : d === 'insp' ? legInsp() : d === 'nae' ? legNae() : legRede(d === 'neutro');
+    if (d === 'faixa') h += legT3();
     if (cams.has('faixa')) h += legOs();
+    if (cams.has('faixa')) h += legSol();
+    if (cams.has('faixa')) h += legSol();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
     if (d !== 'nae' && cams.has('nae')) h += legNae(true);
     if (cams.has('imn')) h += legMnt();
@@ -1189,7 +1199,21 @@
     const pronta = ativo === conjF && F, k = kmFaixa();
     const sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
     if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
-    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: SIT_NOME[x] })).join(''), seletorFx(), 2);
+    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` })).join(''), seletorFx(), 2);
+  }
+  // (04/12) as linhas TRACEJADAS coloridas de perto são do botão Solicitações (cor = prioridade), não da situação da faixa
+  function legSol() {
+    let t = null;
+    try { t = SOL && SOL.teste(); } catch (e) { /* sem o módulo */ }
+    if (!t || !t.cfg || !t.cfg.on || !map || map.getZoom() < 11 || !t.trechos) return '';
+    return secao('Solicitações', 'o tracejado colorido é a prioridade delas (outra camada, botão Solicitações), não a situação da faixa');
+  }
+  // (04/12) as linhas TRACEJADAS coloridas de perto são do botão Solicitações (cor = prioridade), não da situação da faixa
+  function legSol() {
+    let t = null;
+    try { t = SOL && SOL.teste(); } catch (e) { /* sem o módulo */ }
+    if (!t || !t.cfg || !t.cfg.on || !map || map.getZoom() < 11 || !t.trechos) return '';
+    return secao('Solicitações', 'o tracejado colorido é a prioridade delas (outra camada, botão Solicitações), não a situação da faixa');
   }
   // OS de limpeza de faixa (os quadradinhos de perto) e o "i" com a regra do que conta como OS de faixa
   let notaOs = false, osZq = null;
@@ -2372,7 +2396,7 @@
   const estiloDe = (pl, on) => {
     const st = estiloDe0(pl, on);
     if (clsOff.size && clsOff.has(classeDe(pl))) return Object.assign({}, st, { opacity: 0, fillOpacity: 0, contorno: null, interactive: false });
-    return Object.assign({}, st, { interactive: interativa(pl) });
+    return Object.assign({}, st, { interactive: interativa(pl) && !(pl._stSit && sitOff.has(pl._stSit)) });
   };
   const estiloDe0 = (pl, on) => (pl._stV ? estiloV(pl, on) : estiloRede(pl, on) || (pl._stK ? estiloAno(pl, on) : pl._stSit ? estiloSit(pl, on)
     : pl._stPtCor ? Object.assign(estiloLinha('PT', on, pl._stAl), { fillColor: pl._stPtCor }) : estiloLinha(pl._stCls, on, pl._stAl, pl._stSit)));
@@ -2380,6 +2404,7 @@
   function estiloSit(pl, on) {
     const cod = pl._stAl, fora = !!(escopo && cod && !escopo.has(cod)), z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1;
     const f = fora ? OP_FORA() : 1, sem = pl._stSit === 'sem', w = (sem ? 3 : 5) * k, op = (sem ? 0.9 : 1) * f;
+    if (sitOff.has(pl._stSit)) return { color: SIT_COR[pl._stSit], weight: w, opacity: 0, contorno: null, dashArray: null, _dashArray: null };   // (desligada na legenda)
     if (on) return { color: '#ffffff', weight: w + 2.4, opacity: 1, contorno: null, dashArray: null, _dashArray: null };
     return { color: SIT_COR[pl._stSit], weight: w, opacity: op, contorno: { color: '#0b0f14', weight: w + 4 * k, opacity: 0.75 * op }, dashArray: null, _dashArray: null };
   }
@@ -2822,20 +2847,36 @@
   // (dados/redes/faixa_t3.json, gis/gera_faixa_t3_site.js), num canvas só, por baixo das linhas T1/T2
   let fxT3 = null, fxT3P = null, fxT3On = false, fxT3L = [];
   // mesmo estilo da vista Por ano do T1/T2 (estiloAno): 5 px com contorno escuro, mais fino de longe; some o ano desligado
+  // situação do T3 de um ano (prazo do T3 das Configurações, a partir de 1º de janeiro do ano da limpeza)
+  const sitT3 = a => (PZ() ? PZ().situacao(`${a}-01-01`, 'T3', (F && F.hoje) || undefined) : 'dia');
+  // km do T3 com limpeza por ano (do faixa_t3.json, no estado todo: o T3 não tem alimentador no arquivo) e a conta da legenda
+  let t3Km = null;
+  const kmLinhas = ls => {
+    let m = 0;
+    for (const l of ls) for (let i = 1; i < l.length; i++) { const la = (l[i][0] + l[i - 1][0]) / 2 * Math.PI / 180; m += Math.hypot((l[i][0] - l[i - 1][0]) * 111195, (l[i][1] - l[i - 1][1]) * 111195 * Math.cos(la)); }
+    return m;
+  };
+  function legT3() {
+    if (!querFaixa() || !t3On) return '';
+    if (!t3Km) return secao('T3 com limpeza', 'km no estado todo', carregaFicha('', 'o T3'));
+    const anos = Object.keys(t3Km).map(Number).sort((x, y) => y - x);
+    if (vistaFx === 'ano') return secao('T3 com limpeza', 'km no estado todo · pelo ano, como acima',
+      anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(t3Km[a]), dica: `Mostrar ou esconder o T3 limpo em ${a}` })).join(''));
+    const k = {};
+    for (const a of anos) { const x = sitT3(a); k[x] = (k[x] || 0) + t3Km[a]; }
+    return secao('T3 com limpeza', 'km no estado todo · só o T3 com OS de limpeza',
+      SIT_LEG.filter(x => k[x] > 0).map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[x]), dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` })).join(''), '', 2);
+  }
   function estiloT3() {
     if (!map || !fxT3L.length) return;
     const z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1, w = 5 * k;
     // (03/12/2026, pedido do João) na vista Vencimento o T3 segue a situação (prazo do T3 das Configurações, a partir de
     // 1º de janeiro do ano da limpeza, como o T1/T2 sem data exata), não a cor do ano: o amarelo de 2025 parecia "vence em
     // breve" e o verde de 2024 "em dia"
-    const sit = vistaFx === 'sit', hoje = (F && F.hoje) || '';
+    const sit = vistaFx === 'sit';
     for (const [a, borda, linha] of fxT3L) {
-      const vis = sit || !anosOff.has(a);
-      let cor = corAno(a);
-      if (sit) {
-        const s = PZ() ? PZ().situacao(`${a}-01-01`, 'T3', hoje || undefined) : 'dia';
-        cor = SIT_COR[s] || SIT_COR.dia;
-      }
+      let vis = !anosOff.has(a), cor = corAno(a);
+      if (sit) { const s = sitT3(a); vis = !sitOff.has(s); cor = SIT_COR[s] || SIT_COR.dia; }
       borda.setStyle({ weight: w + 4 * k, opacity: vis ? 0.75 : 0 });
       linha.setStyle({ weight: w, opacity: vis ? 1 : 0, color: cor });
     }
@@ -2855,6 +2896,7 @@
         const ls = j.v === 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]);
         const borda = L.polyline(ls, Object.assign({ color: '#0b0f14' }, op)), linha = L.polyline(ls, Object.assign({ color: corAno(+a) }, op));
         fxT3L.push([+a, borda, linha]);
+        (t3Km || (t3Km = {}))[+a] = kmLinhas(ls);
         camadas.push(borda);
       }
       for (const x of fxT3L) camadas.push(x[2]);   // (todas as bordas por baixo de todas as linhas)
@@ -2862,6 +2904,7 @@
       map.on('zoomend', estiloT3);
       estiloT3();
       if (fxT3On) fxT3.addTo(map);
+      if (estado === 'on' && querFaixa()) poeAviso(legenda());     // (a conta do T3 na legenda)
     }).catch(() => { fxT3P = null; });
   }
   function sincModo() {
@@ -3093,6 +3136,14 @@
     if (!map) return;
     conjA.grupos.forEach(g => g.forEach(pl => { if (pl._stK && pl._stK !== 'fundo') pl.setStyle(estiloDe(pl, false)); }));
     pedeRotulos();
+  }
+  // situações ligadas ou desligadas na legenda da vista Vencimento: o estilo das linhas T1/T2, o T3 e o alimentador aberto
+  function restilizaSit() {
+    estiloT3();
+    if (alInt && ALM) ALM.restiliza();
+    if (!map) return;
+    conjF.grupos.forEach(g => g.forEach(pl => { if (pl._stSit) pl.setStyle(estiloDe(pl, false)); }));
+    imaSujo();
   }
   // o trecho da faixa (do alimentador cod) mais perto do ponto ll: a linha mais perto entre as dele (pcEm: o pedaço dela,
   // na vista Por ano)
@@ -3618,13 +3669,13 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202g'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204a'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
         map, L, RAIZ, COR, corAno, calmo,
         cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On }),
-        vistaFx: () => vistaFx, anoLigado: a => !anosOff.has(a),
+        vistaFx: () => vistaFx, anoLigado: a => !anosOff.has(a), sitLigada: x => !sitOff.has(x),
         naeCor: v => { const i = classeNae(v, faixasNae()); return i ? corNae(i) : null; },
         ocupados: () => ocupados().concat(rectPainel()),
         folga: b => folgaAl(b),
