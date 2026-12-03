@@ -177,7 +177,7 @@
     const S = window.ARGOS_SATMAP;
     try { const o = S && S.cls && S.cls(); if (o) cls = { T1: !!o.T1, T2: !!o.T2, T3: !!o.T3 }; } catch (e) { /* (sem o satélite) */ }
   }
-  document.addEventListener('argos-cls', e => { const d = e.detail || {}; if (d.c in cls) cls[d.c] = d.on === undefined ? !cls[d.c] : !!d.on; sinc(); });
+  document.addEventListener('argos-cls', e => { const d = e.detail || {}; if (d.c in cls && !d.linhas) cls[d.c] = d.on === undefined ? !cls[d.c] : !!d.on; sinc(); });
   document.addEventListener('argos-sat-cams', e => { poeCams((e.detail || {}).cams); sinc(); });
   // os botões T1/T2 do satélite não mandam evento: confere depois do clique neles
   document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('.st-cls')) setTimeout(() => { leCls(); sinc(); }, 0); }, true);

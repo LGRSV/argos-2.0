@@ -732,6 +732,9 @@
         lsSet('st-bt', btOn ? '1' : '0');
         b.setAttribute('aria-pressed', String(btOn));
         if (window.ARGOS_RASTER) window.ARGOS_RASTER.liga('bt', btOn);
+        // (03/12/2026) avisa os ativos (busca-gis.js, ligações): sem isso os postes/ativos de BT só mudavam no 2º clique
+        document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'BT', on: btOn } }));
+        pontos.pede();
         return;
       }
       if (c === 'T3') {
@@ -748,6 +751,7 @@
       realca(null);
       estilizaLinhas();
       pontos.pede();
+      document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c, on: !clsOff.has(c), linhas: true } }));
       poeAviso(legenda());
     });
     // a fileira das camadas (no cartão dela, embaixo do T1 T2 T3; aparece com o mapa pronto)
