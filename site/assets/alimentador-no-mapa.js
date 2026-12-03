@@ -1360,9 +1360,32 @@
       return le.then(X => {
         const u = X && decodifica(X);
         if (!u) return null;
-        const B = prepara(cod, u.D, u.LP);
-        return { cod, se: (u.D.meta && u.D.meta.se) || '', chave: JSON.stringify(PZ() ? PZ().get() : 0) + '|' + rcVersao(),
-          rows: B.R.filter(r => r.ext > 0).map(r => ({ t: r.nome, cls: r.cls, m: r.ext, nae: r.nae, dia: r.m.dia, vence: r.m.vence, vencida: r.m.vencida, sem: r.m.sem })) };
+        const B = prepara(cod, u.D, u.LP), N = X.nota || {}, d0 = Date.parse(((N.decfec && N.decfec.d0) || '2026-01-01') + 'T00:00:00Z');
+        // (03/12) para a nota do Priorizador (priorizacao-motor.js): de cada trecho as ocorrências [d, cons, dur, col, 0, df, xp]
+        // (d = dias desde d0; df = [DEC h, FEC] da Crítica ou null; xp = expurgada) e as OS de faixa [d, executada, fração do
+        // trecho coberta, número] (a fração pelos metros dos vãos dele que a OS cobre); z = o trecho do ativo de proteção da
+        // zona (a derivação sem chave, "classe", sobe pelo pai até o trecho de um DJ, religador ou chave)
+        const dia = iso => Math.round((Date.parse(iso + 'T00:00:00Z') - d0) / 864e5);
+        const ocT = {};
+        for (const o of [...((u.D.nae && u.D.nae.oc) || []), ...((u.D.nae && u.D.nae.ext) || [])]) {
+          if (!o.trecho || !o.mes || !o.dia) continue;
+          (ocT[o.trecho] = ocT[o.trecho] || []).push([dia(o.mes.slice(0, 4) + '-' + o.dia.slice(3, 5) + '-' + o.dia.slice(0, 2)), o.cons || 0, o.dur || 0, o.col ? 1 : 0, 0, o.df || null, o.xp ? 1 : 0]);
+        }
+        const LPo = (u.LP && u.LP.os) || [], porNome = new Map(u.D.trechos.map(t => [t.nome, t]));
+        const zona = t => { let x = t, k = 0; while (x && x.inicio_tipo !== 'DJ' && x.inicio_tipo !== 'RL' && x.inicio_tipo !== 'FU' && x.pai && k++ < 200) x = porNome.get(x.pai); return x && /^(DJ|RL|FU)$/.test(x.inicio_tipo) ? x.nome : t.nome; };
+        const osDe = i => {
+          const cov = new Map(), ext = B.R[i].ext || 1;
+          for (const j of B.vt[i]) { const kk = B.ksV.get(String(B.V[j][5])); if (kk) for (const k of kk) cov.set(k, (cov.get(k) || 0) + B.V[j][8]); }
+          const out = [];
+          for (const [k, m] of cov) { const o = LPo[k]; if (!o) continue; const ex = o.sit === 'EXECUTADA', d = ex ? o.data : o.criada; if (d) out.push([dia(d), ex ? 1 : 0, Math.min(1, m / ext), o.os_completa || o.os]); }
+          return out;
+        };
+        const meta = u.D.meta || {};
+        return { cod, se: meta.se || '', chave: JSON.stringify(PZ() ? PZ().get() : 0) + '|' + rcVersao(),
+          lente: Number.isInteger(meta.lente) ? meta.lente : null, ocAte: (N.decfec && N.decfec.oc_ate) || null, d0: (N.decfec && N.decfec.d0) || '2026-01-01', temDf: !!N.decfec,
+          rows: B.R.map((r, i) => { const t = u.D.trechos[i];   // (todos, também os de 0 m: o do ativo da zona tem de estar)
+            return { t: r.nome, cls: r.cls, m: r.ext, nae: r.nae, dia: r.m.dia, vence: r.m.vence, vencida: r.m.vencida, sem: r.m.sem,
+              ini: t.inicio, tipo: t.inicio_tipo, sub: t.sub || '', elo: t.elo || '', loc: t.loc || '', ll: t.ll || null, z: zona(t), oc: ocT[r.nome] || [], os: osDe(i) }; }) };
       });
     }
 

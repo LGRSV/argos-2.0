@@ -13,8 +13,16 @@
 //   NAE/100 km     = NAE da rede (nae_rede: onde o ativo está hoje no GIS) por 100 km de rede
 //   Faixa vencida + sem registro (km) = km de rede cuja última limpeza (OS executada, prazo de cada classe das Configurações,
 //                    ARGOS_PRAZO; sem ele, P.regra) já venceu, mais os km que nunca tiveram OS; a mesma conta de limpeza() de ranking-polos.js
-// A nota por trecho do priorizador (priorizacao/: 0,3 NAE + 0,3 DEC + 0,2 FEC + 0,1 lente de imagem) é de TRECHO e não vira
-// nota de polo; aqui o ranking é pelos indicadores acima (padrão: NAE, o mesmo da página dos polos).
+// As abas continuam pelos indicadores acima (padrão: NAE): a nota pede o arquivo de cada alimentador (dados/trechos), lido só
+// para o polo ou a regional escolhidos.
+//
+// (03/12, pedido do dono) O painel ao lado é o ranking dos ATIVOS DE PROTEÇÃO (DJ do T1, religador, chave fusível, fusível
+// religadora, faca/interruptora com elo): cada linha é a ZONA do ativo = o trecho novo que ele abre mais as derivações sem
+// chave abaixo dele (trecho "classe", que sobe pelo pai). A nota é a do priorizacao/ (assets/priorizacao-motor.js, VERA.avaliar,
+// pesos da planilha, referência = último dia da Crítica, janela de 12 meses): VERA avalia cada trecho da zona (NAE, DEC e FEC
+// só depois da última limpeza efetiva DELE; F5 só no T1) e a zona soma: nota = Σ(0,3 NAE + 0,3 DEC + 0,2 FEC) dos trechos +
+// 0,1 × Lente do alimentador + 3 se o T1 cai na F5. Confiança: a mesma conta do VERA (parte dos pesos com dado real).
+// Clientes (opcional do priorizacao/) fica desligado.
 (function () {
   'use strict';
   const NF0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -59,8 +67,13 @@
     '.pr-ph small{font:500 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .6)}' +
     '.pr-csv{all:unset;box-sizing:border-box;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid rgb(255 255 255 / .22);cursor:pointer;color:inherit}.pr-csv:hover{background:rgb(255 255 255 / .12)}' +
     '.pr-csv svg{width:17px!important;height:17px!important;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
-    '.pr-pan .pr-tab th.c1{width:50px}.pr-pan .pr-tab th.c2{width:66px}.pr-pan .pr-tab th.c3{width:62px}' +
-    '@media (max-width:640px){.pr-tab th.c1{width:46px}.pr-tab th.c2{width:58px}.pr-tab th.c3{width:62px}.pr-tab td.v{font-size:11.5px}.pr-pan .pr-tab th.c1{width:44px}.pr-pan .pr-tab th.c2{width:58px}.pr-pan .pr-tab th.c3{width:58px}}';
+    '.pr-pan .pr-tab th.c1{width:50px}.pr-pan .pr-tab th.c2{width:66px}.pr-pan .pr-tab th.c3{width:62px}.pr-pan .pr-at th.c1{width:46px}' +
+    '.pr-ord{display:flex;align-items:center;gap:2px;flex:none;font:500 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .6)}.pr-ord span{margin-right:4px}' +
+    '.pr-ord button{all:unset;cursor:pointer;padding:3px 8px;border-radius:6px;font:600 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .8)}.pr-ord button:hover{background:rgb(255 255 255 / .1)}' +
+    '.pr-ord button[aria-pressed="true"]{background:var(--accent,#f08a5d);color:var(--on-accent,#14181b)}.pr-ord button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
+    '.pr-f5{font-style:normal;font-size:10px;font-weight:700;padding:0 4px;border-radius:4px;background:rgb(240 138 93 / .25);color:var(--accent,#f08a5d)}' +
+    '.pr-nota{margin:0;font:500 11px var(--f-body,sans-serif);color:rgb(243 244 244 / .55);flex:none}' +
+    '@media (max-width:640px){.pr-tab th.c1{width:46px}.pr-tab th.c2{width:58px}.pr-tab th.c3{width:62px}.pr-tab td.v{font-size:11.5px}.pr-pan .pr-tab th.c1{width:44px}.pr-pan .pr-tab th.c2{width:58px}.pr-pan .pr-tab th.c3{width:58px}.pr-pan .pr-at th.c1{width:38px}.pr-pan .pr-at td.v{font-size:11px}}';
 
   // a limpeza como em ranking-polos.js (limpeza()): metros por situação, pela regra de cada classe, contando da última OS
   function limpeza(P, lp, hoje, umAno, hojeIso) {
@@ -133,7 +146,7 @@
     raiz.innerHTML = '<div class="pr-tabs" role="tablist" aria-label="Ranking de">' +
       [['polos', 'Polos'], ['regs', 'Regionais'], ['als', 'Alimentadores']].map(([k, n]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${k === aba}">${n}</button>`).join('') + '</div>' +
       '<input type="search" class="pr-q" placeholder="Buscar" aria-label="Buscar polo, regional ou alimentador" autocomplete="off">' +
-      '<div class="pr-sc"></div>';
+      '<div class="pr-sc"></div><p class="pr-nota">A nota é por ativo: escolha um polo ou regional.</p>';
     const sc = raiz.querySelector('.pr-sc'), q = raiz.querySelector('.pr-q');
 
     function desenha() {
@@ -174,7 +187,7 @@
       // polo ou regional: escolher liga a divisa entre polos e abre o ranking dos trechos ao lado; escolher de novo desmarca
       const k = x.tipo + ':' + x.nome;
       if (SEL && SEL.k === k) { SEL = null; cb.divisao(false); cb.rotulo(''); } else {
-        SEL = { k, tipo: x.tipo, nome: x.nome, ord: 'nae', desc: true, mostra: POR_VEZ };
+        SEL = { k, tipo: x.tipo, nome: x.nome, ord: 'nota', desc: true, mostra: POR_VEZ };
         if (x.tipo === 'polo') cb.vaiPolo(x.nome); else cb.vaiReg(x.nome);
         cb.divisao(true); cb.rotulo(x.nome);
       }
@@ -211,6 +224,52 @@
       };
       Promise.all([un(), un(), un()]).then(() => { if (SEL && SEL.ts === ts) { ts.fim = true; ts.v = null; painel(); } });
     }
+    // ---- a nota de cada zona de ativo de proteção (VERA.avaliar por trecho; a zona soma) ----
+    const TIPO = { DJ: 'Disjuntor', RD: 'Religador', RL: 'Religador', FU: 'Chave fusível', FR: 'Fusível religadora', CF: 'Chave faca', IS: 'Interruptora', CT: 'Chave tripolar' };
+    const tipoDe = r => (r.tipo === 'DJ' ? TIPO.DJ : r.tipo === 'RL' ? TIPO.RL : TIPO[r.sub] || (r.tipo === 'FU' ? 'Proteção' : 'Derivação sem proteção'));
+    // as zonas de um alimentador (guardadas no cache dele: só dependem do arquivo, do prazo e das reclassificações)
+    function zonas(c, cod) {
+      if (c.zs) return c.zs;
+      const V = window.VERA, zs = [];
+      if (!c.rows || !c.rows.length) return (c.zs = zs);
+      let R = null, ref = c.ocAte;
+      if (V && ref) {
+        const P = V.parametrosPadrao({ oc_ate: ref }), d0 = Date.parse(c.d0 + 'T00:00:00Z'), fim = Math.round((Date.parse(ref + 'T00:00:00Z') - d0) / 864e5);
+        // um "trecho" do VERA por trecho novo: oc [d, cons, dur, col, rg], dfc (DEC/FEC de cada ocorrência, null = sem dado), exp
+        const ts = c.rows.map((r, i) => {
+          const ex = new Set(); r.oc.forEach((o, j) => { if (o[6]) ex.add(j); });
+          return { i, n: r.t, al: cod, a: 0, c: r.cls === 'T1' ? 1 : r.cls === 'T2' ? 2 : 3, km: r.m / 1000, oc: r.oc.map(o => o.slice(0, 5)), os: r.os,
+            dfc: c.temDf ? r.oc.map(o => o[5]) : null, exp: ex.size ? ex : null, lente: c.lente, reg: '', cf: '' };
+        });
+        const ctx = { d0, trechos: ts, dfc: c.temDf ? {} : null, exp: {}, ucs: null, excecao: new Set(), ocIni: 0, ocFim: fim };
+        try { R = V.avaliar(ctx, V.PESOS, P, { ga: new Set(), plano: new Set() }).res; } catch (e) { R = null; }
+      }
+      const porZ = new Map(), idx = new Map(c.rows.map((r, i) => [r.t, i]));
+      c.rows.forEach((r, i) => { const z = idx.has(r.z) ? r.z : r.t; if (!porZ.has(z)) porZ.set(z, []); porZ.get(z).push(i); });
+      for (const [z, is] of porZ) {
+        const h = c.rows[idx.get(z)], x = { al: cod, se: c.se, t: z, ativo: h.tipo === 'DJ' ? cod : h.ini, tipo: tipoDe(h), elo: h.elo, loc: h.loc, ll: h.ll, cls: h.cls, n: is.length,
+          m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, pNae: 0, pDec: 0, pFec: 0, pImg: 0, f5: false, bonus: 0, nota: 0, conf: 0,
+          lente: c.lente, s: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
+        for (const i of is) {
+          const r = c.rows[i];
+          x.m += r.m; x.nae0 += r.nae; x.s.dia += r.dia; x.s.vence += r.vence; x.s.vencida += r.vencida; x.s.sem += r.sem;
+          const q = R && R[i];
+          if (!q) continue;
+          x.nae += q.f.n; x.dec += q.f.dec; x.fec += q.f.fec; x.nSem += q.f.nSem; x.nExp += q.f.nExp; x.antes += q.f.nJan - q.f.n;
+          x.pNae += q.pts.nae; x.pDec += q.pts.dec; x.pFec += q.pts.fec;
+          if (q.topo) { x.f5 = true; x.bonus = Math.max(x.bonus, q.bonusT1); }
+          if (i === idx.get(z)) { x.pImg = q.pts.img; x.sit = q.status; }
+        }
+        if (!R) x.nae = x.nae0;
+        x.nota = R ? Math.round((x.pNae + x.pDec + x.pFec + x.pImg + x.bonus) * 1e6) / 1e6 : 0;
+        // confiança (a do VERA): parte dos pesos com dado real; DEC e FEC sem dado quando todas as ocorrências que contam estão sem
+        const W = V ? V.PESOS : { nae: 0.3, dec: 0.3, fec: 0.2, img: 0.1 }, semDf = !c.temDf || (x.nae > 0 && x.nSem === x.nae);
+        x.conf = (W.nae + (semDf ? 0 : W.dec + W.fec) + (x.lente ? W.img : 0)) / (W.nae + W.dec + W.fec + W.img);
+        x.kmvs = (x.s.vencida + x.s.sem) / 1000;
+        if (x.m > 0 || x.nae0 > 0) zs.push(x);
+      }
+      return (c.zs = zs);
+    }
     const trechos = () => {
       if (!SEL) return [];
       if (!SEL.ts || SEL.ts.k !== SEL.k) carrega();
@@ -221,19 +280,23 @@
         const c = NOVOS.get(cod);
         if (!c) continue;
         const p = P.polos.find(q => q.nome === polo);
-        for (const r of c.rows) v.push({ al: cod, t: r.t, cls: r.cls, se: c.se, polo, reg: p ? p.regional : '', m: r.m, nae0: r.nae, s: { dia: r.dia, vence: r.vence, vencida: r.vencida, sem: r.sem },
-          n100: r.m ? r.nae / r.m * 100000 : 0, kmvs: (r.vencida + r.sem) / 1000 });
+        for (const z of zonas(c, cod)) v.push(Object.assign(z, { polo, reg: p ? p.regional : '' }));
       }
       return (ts.v = v);
     };
+    const NF2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const f2 = x => (x > 0 && x < 0.005 ? '<0,01' : NF2.format(x));
     const PCOLS = [
-      { k: 'nae', rot: 'NAE', tip: 'NAE do trecho (Crítica)', c: 'c1', val: x => x.nae0, fmt: x => NF0.format(x.nae0) },
-      { k: 'n100', rot: 'NAE /100 km', tip: 'NAE do trecho por 100 km dele', c: 'c2', val: x => x.n100, fmt: x => NF1.format(x.n100) },
-      { k: 'vs', rot: 'Venc. km', tip: 'Km vencidos pelo prazo da classe (Configurações) mais os sem registro de limpeza', c: 'c3', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
+      { k: 'nota', rot: 'Nota', tip: 'Nota do priorizador: 0,3 NAE + 0,3 DEC + 0,2 FEC + 0,1 Lente + 3 no T1 da F5', c: 'c1', val: x => x.nota, fmt: x => f2(x.nota) },
+      { k: 'nae', rot: 'NAE', tip: 'Ocorrências de vegetação na zona depois da última limpeza efetiva (12 meses)', c: 'c1', val: x => x.nae, fmt: x => NF0.format(x.nae) },
+      { k: 'dec', rot: 'DEC', tip: 'Horas de DEC do conjunto (Crítica)', c: 'c1', val: x => x.dec, fmt: x => f2(x.dec) },
+      { k: 'fec', rot: 'FEC', tip: 'Interrupções de FEC do conjunto (Crítica)', c: 'c1', val: x => x.fec, fmt: x => f2(x.fec) },
+      { k: 'vs', rot: 'Venc. km', tip: 'Km vencidos pelo prazo da classe (Configurações) mais os sem registro de limpeza', c: 'c1', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
     ];
+    const ORD = [['nota', 'Nota'], ['nae', 'NAE'], ['vs', 'Venc. km']];
     const ordena = () => {
       const col = PCOLS.find(c => c.k === SEL.ord) || PCOLS[0];
-      const v = trechos().slice().sort((a, b) => (SEL.desc ? -1 : 1) * (col.val(a) - col.val(b)) || b.nae0 - a.nae0 || b.kmvs - a.kmvs || a.al.localeCompare(b.al) || a.t.localeCompare(b.t));
+      const v = trechos().slice().sort((a, b) => (SEL.desc ? -1 : 1) * (col.val(a) - col.val(b)) || b.nota - a.nota || b.nae - a.nae || b.dec - a.dec || b.kmvs - a.kmvs || a.al.localeCompare(b.al) || a.t.localeCompare(b.t));
       v.forEach((x, i) => { x.pos = i + 1; });
       return v;
     };
@@ -242,11 +305,12 @@
       if (!SEL) { pn.hidden = true; pn.innerHTML = ''; if (cb.pos) cb.pos(); return; }
       const v = ordena(), vis = v.slice(0, SEL.mostra), ts = SEL.ts, rolo = pn.querySelector('.pr-sc'), top = rolo ? rolo.scrollTop : 0;
       pn.hidden = false;
-      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${ts && !ts.fim ? `carregando ${NF0.format(ts.feitos)}/${NF0.format(ts.total)}…` : NF0.format(v.length)}</small>` +
+      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${ts && !ts.fim ? `carregando ${NF0.format(ts.feitos)}/${NF0.format(ts.total)}…` : NF0.format(v.length) + ' ativos'}</small>` +
         '<button type="button" class="pr-csv" data-csv="1" title="Baixar planilha (CSV)" aria-label="Baixar planilha (CSV)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;max-height:none!important"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></button></div>' +
-        '<div class="pr-sc">' + (vis.length ? '<table class="pr-tab"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">Trecho</span></th>' +
+        '<div class="pr-ord" role="group" aria-label="Ordenar"><span>Ordenar:</span>' + ORD.map(([k, n]) => `<button type="button" data-po="${k}" aria-pressed="${SEL.ord === k}">${n}</button>`).join('') + '</div>' +
+        '<div class="pr-sc">' + (vis.length ? '<table class="pr-tab pr-at"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">Ativo</span></th>' +
         PCOLS.map(c => `<th scope="col" class="${c.c}"${c.k === SEL.ord ? ` aria-sort="${SEL.desc ? 'descending' : 'ascending'}"` : ''}><button type="button" data-po="${c.k}" title="${esc(c.tip)}">${esc(c.rot)}</button></th>`).join('') + '</tr></thead><tbody>' +
-        vis.map((x, i) => `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(x.al + ' · ' + x.se + ' · ' + x.polo)}"><span>${esc(x.t)}</span><small>${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${SEL.tipo === 'reg' ? ' · ' + esc(x.polo) : ''}</small></button></td>` +
+        vis.map((x, i) => `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(x.tipo + ' ' + x.ativo + ' · ' + x.al + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + (x.f5 ? ' · T1 sem limpeza (F5)' : ''))}"><span>${esc(x.tipo)} ${esc(x.ativo)}${x.f5 ? ' <em class="pr-f5">F5</em>' : ''}</span><small>${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}</small></button></td>` +
           PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>').join('') + '</tbody></table>' +
         (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">' + (ts && !ts.fim ? 'carregando…' : '–') + '</p>') + '</div>';
       pn._v = vis;
@@ -262,19 +326,23 @@
         if (e.target.closest('button[data-csv]')) { baixaCsv(ordena()); return; }
         const li = e.target.closest('tbody tr');
         const x = li && (pn._v || [])[+li.dataset.p];
-        if (x) { cb.abreTrecho(x.al, x.t); cb.fecha(); }
+        if (x) { cb.abreTrecho(x.al, x.t, x.ll); cb.fecha(); }
       };
     }
     const baixaCsv = v => {
       const num = (n, d) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
       const cel = t => { t = String(t == null ? '' : t); return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-      const cab = ['Posição', 'Polo', 'Regional', 'Alimentador', 'Subestação', 'Trecho', 'Classe', 'Km', 'NAE', 'NAE/100 km', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'];
-      const lin = v.map(x => [x.pos, x.polo, x.reg, x.al, x.se, x.t, x.cls, num(x.m / 1000, 3), x.nae0, num(x.n100, 1), num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)]);
-      const txt = '\uFEFF' + [cab].concat(lin).map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
+      const cab = ['Posição', 'Ativo', 'Tipo', 'Elo', 'Latitude', 'Longitude', 'Localidade', 'Alimentador', 'Subestação', 'Polo', 'Regional', 'Classe', 'Trecho do ativo', 'Trechos na zona', 'Km',
+        'Nota', 'NAE', 'DEC (h)', 'FEC', 'Lente de imagem', 'T1 sem limpeza (F5)', 'Soma F5', 'Confiança (0 a 10)', 'Parcela NAE', 'Parcela DEC', 'Parcela FEC', 'Parcela Lente',
+        'Situação no trecho do ativo (OS de faixa)', 'Ocorrências sem DEC/FEC', 'Expurgadas', 'Ocorrências antes da última limpeza', 'NAE total do mapa', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'];
+      const lin = v.map(x => [x.pos, x.ativo, x.tipo, x.elo, x.ll ? num(x.ll[0], 6) : '', x.ll ? num(x.ll[1], 6) : '', x.loc, x.al, x.se, x.polo, x.reg, x.cls, x.t, x.n, num(x.m / 1000, 3),
+        num(x.nota, 4), x.nae, num(x.dec, 6), num(x.fec, 6), x.lente || '', x.f5 ? 'sim' : 'não', num(x.bonus, 2), num(10 * x.conf, 1), num(x.pNae, 4), num(x.pDec, 4), num(x.pFec, 4), num(x.pImg, 4),
+        x.sit || '', x.nSem, x.nExp, x.antes, x.nae0, num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)]);
+      const txt = '﻿' + [cab].concat(lin).map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
       const slug = SEM_ACENTO(SEL.nome).replace(/[^a-z0-9]+/g, '-');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
-      a.download = `trechos-${SEL.tipo === 'reg' ? 'regional-' : ''}${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `ativos-${SEL.tipo === 'reg' ? 'regional-' : ''}${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     };
