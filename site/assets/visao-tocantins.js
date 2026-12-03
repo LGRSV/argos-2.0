@@ -922,7 +922,7 @@
   const exCorAno = a => (a === -1 ? '#9ca3af' : fxCorAno(a));   // executadas.js: NAE DEOP (data padrão) cinza
   const IN_COR_ANO = { 2024: '#c084fc', 2025: '#818cf8', 2026: '#2dd4bf', 2027: '#a3e635' };
   const inCorAno = a => IN_COR_ANO[a] || (a < 2024 ? '#e879f9' : '#bef264');   // as de inspecao.js
-  const FX_FUNDO = '#cbd5e1', FX_SIT = ['#22c55e', '#facc15', '#ef4444', '#d946ef'];   // dia, vence, vencida, sem (limpeza.js)
+  const FX_FUNDO = '#cbd5e1', FX_SIT = ['#22c55e', '#facc15', '#ef4444', '#e5e7eb'];   // dia, vence, vencida, sem (limpeza.js)
   const FX_SIT_ORDEM = [3, 0, 1, 2];                     // de baixo para cima: sem registro, em dia, vence, vencida
   const MN_SIT = ['venc', 'pend', 'fora', 'exec'], MN_COR = ['#ef4444', '#f59e0b', '#0ea5e9', '#22c55e'];   // manutencao.js, da pior
   const Z_FX_CONTORNO = 10, Z_FX_ROT = 11, Z_NUM = 11, FOLGA_F = 0.15;

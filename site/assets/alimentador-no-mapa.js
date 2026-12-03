@@ -57,7 +57,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // situação da faixa: as cores e os nomes de limpeza.js e da camada Faixa do satélite
-  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
+  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#e5e7eb'] };
   const CURTO = { dia: 'em dia', vence: 'vence', vencida: 'vencida', sem: 'sem registro' };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];
   const FUNDOCOR = '#cbd5e1';
@@ -315,7 +315,7 @@
       const [c, t, x] = k.split('|'), w = PESO[c] * kZ(), vis = clsOn(c);
       let cor = corCls(c), dado = true;
       if (t === 'a') { const a = +x; if (!a || !anoOn(a)) { cor = FUNDOCOR; dado = false; } else cor = corAno(a); }
-      else if (t === 's') { if (!sitOn(x)) { cor = FUNDOCOR; dado = false; } else { cor = SIT[x] ? SIT[x][1] : FUNDOCOR; dado = x !== 'sem'; } }
+      else if (t === 's') { if (!sitOn(x)) { cor = '#4b5563'; dado = false; } else { cor = SIT[x] ? SIT[x][1] : FUNDOCOR; dado = x !== 'sem'; } }
       else if (t === 'n') { const cn = corNae(+x); cor = cn || FUNDOCOR; dado = !!cn; }
       const peso = t === 'r' ? w : dado ? Math.max(w, 2.2 * kZ() + 1.6) : Math.max(1.6, w * 0.6);
       return { color: cor, weight: peso, opacity: vis ? (dado ? 1 : 0.9) : 0, ord: (t === 'a' ? +x || 0 : t === 'n' ? +x : t === 's' ? 4 - PIOR.indexOf(x) : 0) };

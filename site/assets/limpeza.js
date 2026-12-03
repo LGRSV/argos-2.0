@@ -93,7 +93,7 @@
   const COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   const corAno = a => COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');
   // sem OS de faixa = situação desconhecida, tratada como pendente (regra aprovada): cor própria, nunca o cinza neutro
-  const SEMCOR = '#d946ef';
+  const SEMCOR = '#e5e7eb';     // (03/12, João: sem registro em branco)
   const FUNDOCOR = '#cbd5e1';     // vista Por ano: vão sem OS fica neutro no mapa (a cor é do ano da limpeza); na vista Vencimento ele é pendência (SEMCOR)
   const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro (pendente)', SEMCOR] };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];      // ordem de gravidade
