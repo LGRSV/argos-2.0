@@ -895,13 +895,13 @@
     if (!quer) { if (SOL) SOL.mostra(false); return; }
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
-      solEl.innerHTML = '<button type="button" class="sol-b" disabled>Solicitações…</button>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261202b'))
+      solEl.innerHTML = '<div class="sol-h"><button type="button" class="sol-t" disabled><i aria-hidden="true"></i>Solicitações…</button></div>';
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261204a'))
         .then(() => {
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
             alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax() });
           sincSol();
-        }).catch(() => { solP = null; solEl.innerHTML = '<span class="sol-b">Solicitações não carregaram</span>'; });
+        }).catch(() => { solP = null; solEl.innerHTML = '<div class="sol-h"><span class="sol-t">Solicitações não carregaram</span></div>'; });
     }
   }
   // a altura da legenda: o que sobra embaixo da coluna de cima (no celular, no máximo 40% da caixa)
@@ -2399,6 +2399,7 @@
   function estilizaLinhas() {
     if (!map) return;
     grupos.forEach(g => g.forEach(pl => pl.setStyle(estiloDe(pl, false))));
+    imaSujo();                                              // (o índice do ímã vê de novo quais linhas estão ligadas)
     if (niv.mun && escopo) escopo.forEach(cod => { const g = grupos.get(cod); if (g) g.forEach(pl => pl.bringToFront()); });
   }
   // canvas das linhas, redesenhado no fim de cada movimento (o pouso do voo entre níveis, o fim do zoom da roda, da pinça, do
@@ -2910,6 +2911,7 @@
       grupos = c.grupos;
       if (x) { grupos = new Map(c.grupos); x.grupos.forEach((g, cod) => grupos.set(cod, g.concat(grupos.get(cod) || []))); }
       trocando = false;
+      imaSujo();
       poeEscopo();
       rend._carregando = false;
       rend._sujo = true;
@@ -2920,7 +2922,12 @@
     };
     lote();
   }
-  const liga = (pl, cod) => pl.on('mouseover', () => { sobreT3 = false; realca(cod); }).on('mouseout', () => { if (sobre === cod) realca(null); }).on('click', e => cliqueLinha(cod, e));
+  // (04/12) com o ímã (ima.js) quem realça e quem escolhe no clique é a linha mais perto dentro do raio do zoom (fonteLinha,
+  // mais abaixo), não só a que fica exatamente embaixo do mouse: o mouseover/mouseout do Leaflet fica de reserva (sem o ima.js)
+  const rIma = toque => (window.ARGOS_IMA && map ? ARGOS_IMA.raio(map.getZoom(), toque) : toque ? 24 : 10);
+  const imaDe = e => { const w = e && e.originalEvent && e.originalEvent._ima; return w && w.src === 'linha' ? w.h.cod : null; };
+  const liga = (pl, cod) => pl.on('mouseover', () => { if (window.ARGOS_IMA) return; sobreT3 = false; realca(cod); }).on('mouseout', () => { if (window.ARGOS_IMA) return; if (sobre === cod) realca(null); })
+    .on('click', e => cliqueLinha(imaDe(e) || cod, e));
   // alimentador sem rede no cadastro (só o ponto do DJ, às vezes fora do estado): sem o ponto no satélite, em nenhuma
   // camada (pedido do usuário: "pontos suspensos" no mapa); ele continua contado no total
   const MOSTRA_PT = false;
@@ -3935,11 +3942,11 @@
     // (02/12) Ctrl+clique (⌘ no Mac) na linha de outro alimentador com um aberto: entra junto (mais de um selecionado, como o
     // "Alimentadores +" da página antiga); na linha de um dos abertos, escolhe o trecho (o do outro vira a aba ativa)
     if (alInt && ALM && oe && (oe.ctrlKey || oe.metaKey) && !ALM.tem(cod)) { ALM.adiciona(cod); cliqueDoAl(oe); return; }
-    if (alInt && (alInt.cod === cod || (ALM && ALM.tem(cod)))) { if (ALM && e && e.latlng) ALM.clique(e.latlng, tipo === 'touch' ? 24 : 14); cliqueDoAl(oe); return; }
+    if (alInt && (alInt.cod === cod || (ALM && ALM.tem(cod)))) { if (ALM && e && e.latlng) ALM.clique(e.latlng, rIma(tipo === 'touch')); cliqueDoAl(oe); return; }
     // (02/12, bug "dá um zoom e sai sem eu pedir") com um alimentador aberto, o clique na linha de OUTRO (as redes se cruzam
     // e encostam) não fecha o aberto nem voa: primeiro a rede do aberto perto do clique; senão, só o aviso de como trocar
     if (alInt && ALM) {
-      if (e && e.latlng && ALM.clique(e.latlng, tipo === 'touch' ? 24 : 14) >= 0) { cliqueDoAl(oe); return; }
+      if (e && e.latlng && ALM.clique(e.latlng, rIma(tipo === 'touch')) >= 0) { cliqueDoAl(oe); return; }
       cliqueDoAl(oe);
       avisoSob(`${cod}: ${MAC ? '⌘' : 'Ctrl'}+clique adiciona ao mapa · para abrir só ele, feche este (Esc) e clique nele`);
       clearTimeout(cliqueLinha.t); cliqueLinha.t = setTimeout(() => avisoSob(null), 3200);
@@ -4051,7 +4058,7 @@
     if (!map || estado !== 'on' || alInt || !e || !e.latlng) return;
     const ll = e.latlng, z = map.getZoom(), toque = ponteiro === 'touch';
     if (e.originalEvent) e.originalEvent._stLinha = true;
-    const g = window.ARGOS_T3 && ARGOS_T3.perto ? ARGOS_T3.perto(ll.lat, ll.lng, z, toque ? 24 : 12) : Promise.resolve(null);
+    const g = window.ARGOS_T3 && ARGOS_T3.perto ? ARGOS_T3.perto(ll.lat, ll.lng, z, rIma(toque)) : Promise.resolve(null);
     g.then(r => {
       if (!map || estado !== 'on' || alInt) return;
       const cod = (r && r.al) || al;
@@ -4064,11 +4071,72 @@
   function cliqueT3(e) {
     if (!t3On || !map || map.getZoom() < Z_T3_SEL || (!semApiVao() && map.getZoom() >= 15) || !e.latlng || voandoN || estado !== 'on') return;
     const z = map.getZoom(), toque = ponteiro === 'touch', ll = e.latlng;
-    t3Perto(ll, z, toque ? 24 : 10).then(al => {
+    t3Perto(ll, z, rIma(toque)).then(al => {
       if (!al || estado !== 'on' || !map || alInt || sob) return;
       selT3(al, e);
     });
   }
+  // ---------- ímã (ima.js): a linha T1/T2 mais perto do mouse, dentro do raio do zoom ----------
+  // O índice é uma grade dos segmentos das linhas que o canvas já recortou e simplificou para a vista (as _parts do Leaflet,
+  // as mesmas do mouse antigo), em px da camada: refeito só quando a vista, o desenho ou os estilos mudam (imaSujo), na
+  // 1ª consulta depois disso. A consulta olha só as células em volta do mouse. O T3 não é linha daqui (é raster ou
+  // vetorial do rede-t3.js): continua pelo t3Hover/cliqueT3, que também usam o raio do zoom (rIma).
+  var imaL = { g: null, ch: '', X1: null, Y1: null, X2: null, Y2: null, W: null, cods: [], n: 0, sujo: 0 };
+  function imaSujo() { if (imaL) imaL.sujo++; }
+  function imaChave() {
+    const b = rend._bounds, po = map.getPixelOrigin();
+    return map.getZoom() + '|' + po.x + '|' + po.y + '|' + (b ? b.min.x + ',' + b.min.y + ',' + b.max.x + ',' + b.max.y : '') + '|' + imaL.sujo;
+  }
+  function imaMonta(ch) {
+    const t0 = performance.now(), ls = [];
+    let ns = 0;
+    for (const id in rend._layers) {
+      const l = rend._layers[id], o = l.options;
+      if (!l._parts || !l._parts.length || !l._stAl || l._stCls === 'PT' || o.interactive === false || !(o.opacity > 0)) continue;
+      for (const q of l._parts) if (q.length > 1) ns += q.length - 1;
+      ls.push(l);
+    }
+    const X1 = new Float32Array(ns), Y1 = new Float32Array(ns), X2 = new Float32Array(ns), Y2 = new Float32Array(ns), W = new Uint32Array(ns), cods = [], cm = new Map(), g = new ARGOS_IMA.Grade(48);
+    let k = 0;
+    for (const l of ls) {
+      let ci = cm.get(l._stAl);
+      if (ci === undefined) { ci = cods.length; cods.push(l._stAl); cm.set(l._stAl, ci); }
+      for (const q of l._parts) for (let i = 1; i < q.length; i++) {
+        const a = q[i - 1], b = q[i];
+        X1[k] = a.x; Y1[k] = a.y; X2[k] = b.x; Y2[k] = b.y; W[k] = ci;
+        g.seg(a.x, a.y, b.x, b.y, k); k++;
+      }
+    }
+    g.fim(ns);
+    Object.assign(imaL, { g, ch, X1, Y1, X2, Y2, W, cods, n: ns });
+    ARGOS_IMA.montagem('linhas', performance.now() - t0, ns);
+  }
+  const fonteLinha = {
+    nome: 'linha', bonus: 0, exclusivo: false,
+    achar(ctx) {
+      if (estado !== 'on' || !map || !rend || voandoN || trocando || map._animatingZoom) return null;
+      const ch = imaChave();
+      if (ch !== imaL.ch) imaMonta(ch);
+      if (!imaL.n) return null;
+      const lp = map.containerPointToLayerPoint(ctx.cp), q = { x: 0, y: 0 }, b = { x: 0, y: 0 }, { X1, Y1, X2, Y2 } = imaL;
+      let mi = -1, md = Infinity;
+      imaL.g.consulta(lp.x, lp.y, ctx.r, i => {
+        const d = ARGOS_IMA.dSeg(lp.x, lp.y, X1[i], Y1[i], X2[i], Y2[i], q);
+        if (d < md) { md = d; mi = i; b.x = q.x; b.y = q.y; }
+      });
+      if (mi < 0) return null;
+      if (fronteira && !niv.mun && md > 8) return null;   // (navegando pelas áreas, sem o ímã largo: o clique perto da linha, mas fora dela, é da área)
+      if (pontos.em(ctx.cp)) return null;                 // (um losango ou foco exatamente embaixo: é dele)
+      const cod = imaL.cods[imaL.W[mi]];
+      return { id: cod, cod, d: md, pos: map.layerPointToContainerPoint(L.point(b.x, b.y)) };
+    },
+    realca(h, ctx) {
+      if (!h) { if (!sobreT3) realca(null); return; }
+      sobreT3 = false;
+      realca(h.cod);
+      if (ctx && ctx.ev) aoMover({ latlng: ctx.ll, containerPoint: L.point(ctx.cp.x, ctx.cp.y), originalEvent: ctx.ev }, true);
+    },
+  };
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
@@ -4076,10 +4144,11 @@
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
-      t3Perto(ll, z, 8)
+      t3Perto(ll, z, rIma(false))
         .then(al => {
           if (n !== t3Seq || estado !== 'on' || !map) return;
           if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
+          { const v = window.ARGOS_IMA && ARGOS_IMA.vencedor(map); if (v && v.src !== 'linha') return; }   // (um ativo ou solicitação mais perto: ele ganha)
           if (al && (grupos.has(al) || infoAl(al).se !== undefined)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
           else if (sobreT3) { sobreT3 = false; realca(null); map.getContainer().style.cursor = ''; }
         }).catch(() => {});
@@ -4518,13 +4587,17 @@
     caixa.append(balao);
     poeLado();
     map.on('mousemove', aoMover);
+    if (window.ARGOS_IMA) ARGOS_IMA.registra(map, fonteLinha);
+    map.on('zoomend moveend', imaSujo);
     map.on('mouseout', () => { realca(null); realceArea(null); balao.hidden = true; });
     // (o mouse saindo pelo canvas das linhas não chega ao mouseout do mapa: o Leaflet entrega esse evento só à linha)
     caixaSat.addEventListener('pointerleave', () => { realca(null); realceArea(null); balao.hidden = true; map.getContainer().style.cursor = ''; });
     map.on('click', e => {
+      // (04/12, ímã) o clique dentro do raio de uma linha T1/T2 que não foi exatamente nela: a mais perto, como se tivesse acertado
+      { const wi = imaDe(e); if (wi && !(e.originalEvent && e.originalEvent._stLinha) && !voandoN) cliqueLinha(wi, e); }
       const naLinha = !!(e.originalEvent && e.originalEvent._stLinha);
       // com um alimentador aberto, o clique perto da rede dele (também no T3, que não é linha daqui) escolhe o trecho
-      if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, ponteiro === 'touch' ? 24 : 12) >= 0) { cliqueDoAl(e.originalEvent); return; }
+      if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, rIma(ponteiro === 'touch')) >= 0) { cliqueDoAl(e.originalEvent); return; }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
       if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { selT3(sobre, e); return; }

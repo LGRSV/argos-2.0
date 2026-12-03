@@ -22,9 +22,12 @@
   const NF0 = new Intl.NumberFormat('pt-BR'), NF1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const CSS = '.st-solw{width:min(300px,calc(100vw - 40px));color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
     'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));font:500 12.5px/1.35 var(--f-body,sans-serif);box-sizing:border-box}' +
-    '.st-solw[hidden]{display:none}.sol-b{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 12px;cursor:pointer;font:600 13px var(--f-body,sans-serif)}' +
-    '.sol-b:focus-visible,.sol-p button:focus-visible,.sol-p input:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
-    '.sol-b i{width:10px;height:10px;border-radius:2px;background:#f97316;box-shadow:0 0 0 2px #0b0f14,0 0 0 3px #fff}.sol-b em{margin-left:auto;font-style:normal;font-weight:500;color:rgb(243 244 244 / .7)}' +
+    '.st-solw[hidden]{display:none}.sol-h{display:flex;align-items:stretch;min-height:40px}' +
+    '.sol-t{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;cursor:pointer;font:600 13px var(--f-body,sans-serif)}' +
+    '.sol-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;flex:none;cursor:pointer}' +
+    '.sol-t:focus-visible,.sol-b:focus-visible,.sol-p button:focus-visible,.sol-p input:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.sol-t i{flex:none;width:10px;height:10px;border-radius:2px;background:#f97316;box-shadow:0 0 0 2px #0b0f14,0 0 0 3px #fff}.sol-t[aria-pressed="false"] i{background:transparent;box-shadow:0 0 0 2px #0b0f14,0 0 0 3px rgb(255 255 255 / .75)}' +
+    '.sol-t em{margin-left:auto;font-style:normal;font-weight:500;color:rgb(243 244 244 / .7)}.sol-t[aria-pressed="false"]{color:rgb(243 244 244 / .65)}' +
     '.sol-b svg{width:14px!important;height:14px!important;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.sol-b[aria-expanded="true"] svg{transform:rotate(180deg)}' +
     '.sol-p{display:grid;gap:8px;padding:0 10px 10px;max-height:var(--sol-max,min(40vh,360px));overflow:auto;overscroll-behavior:contain}.sol-p[hidden]{display:none}' +
     '.sol-l{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.sol-l>b{width:100%;font:700 10.5px var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:rgb(243 244 244 / .6)}' +
@@ -71,6 +74,8 @@
     const grava = () => { try { localStorage.setItem('sol-cfg', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
     let S = null, carregou = null, aberto = false, aba = 'mapa', visivel = false, sel = null;
     let camada = null, trs = null, realce = null, pop = null;
+    let ultLista = [], idx = null, hovTr = null;                  // (ímã: os itens à vista, o índice em grade e o realce do trecho)
+    const marcas = new Map();                                     // (n da solicitação → quadradinho)
     if (!map.getPane('st-sol')) { const p = map.createPane('st-sol'); p.style.zIndex = 645; }
     const rend = L.canvas({ pane: 'st-sol', padding: 0.2 });
     // o quadradinho (no canvas do Leaflet: o clique e o mouse do Leaflet valem)
@@ -95,9 +100,12 @@
 
     function pintaBotao() {
       const n = S ? S.s.filter(passa).length : null;
-      el.innerHTML = `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" title="Solicitações de limpeza de faixa do app (planilha SOLICITAÇÕES APP)">` +
-        `<i aria-hidden="true"></i>Solicitações<em>${n === null ? (carregou ? '…' : '') : NF0.format(n) + (cfg.on ? '' : ' · ocultas')}</em>` +
-        '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px!important;height:14px!important;min-height:0!important;flex:none"><path d="m6 9 6 6 6-6"/></svg></button><div class="sol-p" id="sol-p"' + (aberto ? '' : ' hidden') + '></div>';
+      // (04/12) o quadradinho e o nome ligam e desligam as solicitações no mapa (cheio = no mapa, vazio = fora; guardado no
+      // navegador); a setinha só abre e fecha o painel de filtros
+      el.innerHTML = `<div class="sol-h"><button type="button" class="sol-t" aria-pressed="${cfg.on}" title="${cfg.on ? 'Tirar as solicitações do mapa' : 'Mostrar as solicitações no mapa'} (planilha SOLICITAÇÕES APP)">` +
+        `<i aria-hidden="true"></i>Solicitações<em>${n === null ? (carregou ? '…' : '') : NF0.format(n) + (cfg.on ? '' : ' · ocultas')}</em></button>` +
+        `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" aria-label="Filtros das solicitações" title="Abrir ou fechar os filtros">` +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px!important;height:14px!important;min-height:0!important;flex:none"><path d="m6 9 6 6 6-6"/></svg></button></div><div class="sol-p" id="sol-p"' + (aberto ? '' : ' hidden') + '></div>';
       if (aberto) pintaPainel();
     }
     function conta(f) { const c = {}; if (S) for (const o of S.s) if (!o.imp) { const k = f(o); c[k] = (c[k] || 0) + 1; } return c; }
@@ -124,6 +132,7 @@
     el.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.classList.contains('sol-t')) { liga(!cfg.on); foco('.sol-t'); return; }
       if (b.classList.contains('sol-b')) { aberto = !aberto; if (aberto && !S) carrega().then(() => { pintaBotao(); desenha(); }, () => pintaBotao()); pintaBotao(); foco('.sol-b'); ctx.mudou && ctx.mudou(); return; }
       if (b.dataset.solAba) { aba = b.dataset.solAba; pintaPainel(); foco(`[data-sol-aba="${aba}"]`); return; }
       if (b.dataset.solPri) { troca(cfg.pri, b.dataset.solPri); grava(); pintaBotao(); desenha(); foco(`[data-sol-pri="${b.dataset.solPri}"]`); return; }
@@ -133,21 +142,28 @@
     });
     el.addEventListener('change', e => {
       const t = e.target;
-      if (t.dataset.sol === 'on') { cfg.on = t.checked; grava(); pintaBotao(); desenha(); foco('[data-sol="on"]'); }
+      if (t.dataset.sol === 'on') { liga(t.checked); foco('[data-sol="on"]'); }
       else if (t.dataset.sol === 'impmapa') { cfg.impMapa = t.checked; grava(); desenha(); }
     });
+    // liga ou desliga as solicitações no mapa (o quadradinho do cabeçalho e a caixa "Mostrar no mapa" do painel)
+    function liga(on) {
+      cfg.on = !!on; grava(); pintaBotao(); desenha();
+      if (!cfg.on && sel && !sel.imp && pop) map.closePopup(pop);
+    }
     const troca = (l, k) => { const i = l.indexOf(k); if (i >= 0) l.splice(i, 1); else l.push(k); };
     const foco = s => { const f = el.querySelector(s); if (f) f.focus({ preventScroll: true }); };
 
     // ---------- no mapa ----------
-    function tira() { if (camada) { camada.remove(); camada = null; } if (trs) { trs.remove(); trs = null; } }
+    function tira() { if (camada) { camada.remove(); camada = null; } if (trs) { trs.remove(); trs = null; } ultLista = []; idx = null; marcas.clear(); }
     function desenha() {
       tira();
       if (!visivel || !S) return;
       const lista = S.s.filter(o => o.ll && ((cfg.on && passa(o)) || (o.imp && cfg.impMapa)));
       const r = map.getZoom() >= 13 ? 6 : map.getZoom() >= 9 ? 5 : 4.5;
+      ultLista = lista; idx = null; marcas.clear();
       camada = L.layerGroup(lista.map(o => {
         const m = new Quad(o.ll, { renderer: rend, pane: 'st-sol', radius: r, fillColor: corDe(o), opacity: o.imp ? 0.85 : 1, bubblingMouseEvents: false });
+        marcas.set(o.i, m);
         m.bindTooltip(`#${o.i} · ${esc(o.p)} · ${esc(o.c)} · ${esc(o.al)}${o.imp ? ' · improcedente' : ''}`, { direction: 'top', offset: [0, -6] });
         m.on('click', e => { L.DomEvent.stopPropagation(e); abre(o, m.getLatLng()); });
         return m;
@@ -193,6 +209,58 @@
       desenha();
       abre(o, L.latLng(o.ll));
     }
+    // ---------- ímã (ima.js): o quadradinho ou o trecho mais perto do mouse, dentro do raio do zoom ----------
+    // Índice em grade (px do mundo no zoom de agora: o arrasto não o invalida) dos quadradinhos e, de perto (Z_TR), dos
+    // segmentos dos trechos; refeito só quando o desenho muda (desenha) ou o zoom muda, na 1ª consulta depois disso.
+    function montaIdx() {
+      const t0 = performance.now(), z = map.getZoom(), IMA = window.ARGOS_IMA, g = new IMA.Grade(48), it = [];
+      const proj = ll => map.project(ll, z);
+      for (const o of ultLista) {
+        const p = proj(o.ll);
+        g.ponto(p.x, p.y, it.length); it.push({ o, x1: p.x, y1: p.y });
+        if (z >= Z_TR && o.tl && !o.imp) {
+          for (const l of o.tl) {
+            let a = null;
+            for (const ll of l) {
+              const q = proj(ll);
+              if (a) { g.seg(a.x, a.y, q.x, q.y, it.length); it.push({ o, x1: a.x, y1: a.y, x2: q.x, y2: q.y }); }
+              a = q;
+            }
+          }
+        }
+      }
+      g.fim(it.length);
+      idx = { z, g, it };
+      IMA.montagem('sol', performance.now() - t0, it.length);
+    }
+    const fonteIma = {
+      nome: 'sol', bonus: 10, exclusivo: true,
+      achar(ctx) {
+        if (!visivel || !S || !camada || map._animatingZoom) return null;
+        if (!idx || idx.z !== map.getZoom()) montaIdx();
+        const IMA = window.ARGOS_IMA, w = map.getPixelOrigin().add(map.containerPointToLayerPoint(ctx.cp)), q = { x: 0, y: 0 }, b = { x: 0, y: 0 };
+        let mi = -1, md = Infinity;
+        idx.g.consulta(w.x, w.y, ctx.r, i => {
+          const e = idx.it[i], d = e.x2 === undefined ? Math.hypot(w.x - e.x1, w.y - e.y1) : IMA.dSeg(w.x, w.y, e.x1, e.y1, e.x2, e.y2, q);
+          if (d < md) { md = d; mi = i; if (e.x2 !== undefined) { b.x = q.x; b.y = q.y; } }
+        });
+        if (mi < 0) return null;
+        const e = idx.it[mi], o = e.o;
+        const pw = e.x2 === undefined ? L.point(e.x1, e.y1) : L.point(b.x, b.y);
+        return { id: 's' + o.i, o, d: md, pos: map.layerPointToContainerPoint(pw.subtract(map.getPixelOrigin())) };
+      },
+      realca(h) {
+        if (hovTr) { hovTr.remove(); hovTr = null; }
+        for (const m of marcas.values()) if (m.isTooltipOpen && m.isTooltipOpen()) m.closeTooltip();
+        if (!h) return;
+        const m = marcas.get(h.o.i);
+        if (m) m.openTooltip();
+        if (!h.o.imp && h.o.tl && map.getZoom() >= Z_TR) hovTr = L.polyline(h.o.tl, { renderer: rend, pane: 'st-sol', color: '#ffffff', weight: 7, opacity: 0.55, interactive: false }).addTo(map);
+      },
+      abre(h) { abre(h.o, L.latLng(h.o.ll)); },
+    };
+    if (window.ARGOS_IMA) window.ARGOS_IMA.registra(map, fonteIma);
+
     // CSV das improcedentes (separador ; e BOM: abre certo no Excel em português)
     function csv() {
       if (!S) return;

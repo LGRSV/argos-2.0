@@ -244,7 +244,7 @@
   async function abre(ll, tipo) {
     const meu = ++pedido, z = map.getZoom();
     const cams = ['mt'].concat(ligadas.bt ? ['bs', 'bv'] : []).join(',');
-    const px = tipo === 'touch' ? 18 : 9;
+    const px = window.ARGOS_IMA ? Math.round(ARGOS_IMA.raio(z, tipo === 'touch')) : tipo === 'touch' ? 18 : 9;   // (04/12: o raio do ímã, por zoom)
     let j = null;
     try { j = await fetch(`${API}perto?lat=${ll.lat.toFixed(7)}&lon=${ll.lng.toFixed(7)}&z=${z.toFixed(2)}&px=${px}&cams=${cams}`).then(r => vaoFalhou(r).json()); } catch (e) { j = null; }
     if (meu !== pedido || !map) return;

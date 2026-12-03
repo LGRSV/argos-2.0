@@ -597,6 +597,20 @@
       }
       return melhor ? melhor.p.g : null;
     },
+    // ímã (ima.js, 04/12): o grupo mais perto do ponto (px do container) dentro do raio (ou do próprio símbolo, se maior); olha só
+    // as células da grade (24 px) em volta. {g, d, pos} ou null
+    perto(cp, raio) {
+      if (!this.d || !this.grade || this.cv.style.display === 'none' || map._animatingZoom || Math.abs(map.getZoom() - this.d.z) > 1e-6) return null;
+      const lp = map.containerPointToLayerPoint(cp), cel = 24, gx = Math.floor(lp.x / cel), gy = Math.floor(lp.y / cel), n = Math.ceil((raio + 8) / cel);
+      let melhor = null, dm = Infinity;
+      for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) {
+        for (const i of this.grade.get((gx + dx) + ',' + (gy + dy)) || []) {
+          const p = this.pos[i], dd = Math.hypot(p.x - lp.x, p.y - lp.y);
+          if (dd <= Math.max(p.r, raio) && (dd < dm - 0.5 || (Math.abs(dd - dm) <= 0.5 && i > melhor.i))) { melhor = { p, i }; dm = dd; }
+        }
+      }
+      return melhor ? { g: melhor.p.g, d: dm, pos: map.layerPointToContainerPoint(L.point(melhor.p.x, melhor.p.y)) } : null;
+    },
   };
   // dica ao passar o mouse (uma só, reaproveitada)
   let dicaL = null, dicaG = null;
@@ -627,6 +641,17 @@
     const el = map.getContainer();
     let x0 = 0, y0 = 0, raf = 0, ult = null, cursor = false;
     const cp = e => { const r = el.getBoundingClientRect(); return L.point(e.clientX - r.left, e.clientY - r.top); };
+    // (04/12) com o ímã (ima.js): o ativo mais perto do mouse, dentro do raio do zoom, fica realçado (dica + anel) e o clique
+    // abre ele; ganha da linha quando está a poucos px (bonus 10). Sem o ima.js, o mouse e o clique de antes (símbolo exato)
+    if (window.ARGOS_IMA) {
+      ARGOS_IMA.registra(map, {
+        nome: 'ativo', bonus: 10, exclusivo: true,
+        achar: ctx => { const r = camada.perto(ctx.cp, ctx.r); return r ? { id: r.g.id != null ? 'g' + r.g.id : 'g' + r.g.la + ',' + r.g.lo, g: r.g, d: r.d, pos: r.pos } : null; },
+        realca: h => dica(h ? h.g : null),
+        abre: h => { dica(null); seleciona(h.g); },
+      });
+      return;
+    }
     el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; }, true);
     el.addEventListener('click', e => {
       if (Math.hypot(e.clientX - x0, e.clientY - y0) > 6) return;   // (arrasto)
