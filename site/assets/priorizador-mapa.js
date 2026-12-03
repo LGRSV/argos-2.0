@@ -2,15 +2,17 @@
 // este menu suspenso, no estilo do das Solicitações: abas Polos | Regionais | Alimentadores, busca e uma tabela
 // RANQUEADA (posição, nome, 3 números), ordenável pelas colunas. Escolher um polo ou uma regional leva o mapa até a área, liga a
 // divisa entre polos (desmarcar desliga) e abre AO LADO o ranking dos TRECHOS dela (do mais crítico ao menos), com o ícone que
-// baixa a planilha (CSV com ; e UTF-8 com BOM). Os trechos são os de POLOS[].trs (os da página Alimentadores por polo, aba Trechos).
-// Clicar num trecho abre o alimentador no mapa e o escolhe; num alimentador (aba Alimentadores), abre o alimentador.
+// baixa a planilha (CSV com ; e UTF-8 com BOM). (03/12) Os trechos são os NOVOS (dados/trechos/<AL>.js, a classificação atual,
+// os mesmos do painel do alimentador no mapa): os arquivos dos alimentadores do polo são lidos sob demanda (cb.linhasAl, 3 por
+// vez, com cache) e a situação da faixa usa o prazo das Configurações (ARGOS_PRAZO). Clicar num trecho abre o alimentador no
+// mapa e o escolhe; num alimentador (aba Alimentadores), abre o alimentador.
 //
 // Os números são os da página "Alimentadores por polo" (polos/, ranking-polos.js), lidos do mesmo window.POLOS
 // (ranking-polos-dados.js, gerado por scripts/gera_trechos.py): nada é recalculado a partir dos trechos.
 //   NAE            = ocorrências de vegetação (NAE) da Crítica do período (P.meses) no polo/regional/alimentador
 //   NAE/100 km     = NAE da rede (nae_rede: onde o ativo está hoje no GIS) por 100 km de rede
-//   Faixa vencida + sem registro (km) = km de rede cuja última limpeza (OS executada, regra de cada classe: T1 3, T2 4, T3 5
-//                    anos, P.regra) já venceu, mais os km que nunca tiveram OS; a mesma conta de limpeza() de ranking-polos.js
+//   Faixa vencida + sem registro (km) = km de rede cuja última limpeza (OS executada, prazo de cada classe das Configurações,
+//                    ARGOS_PRAZO; sem ele, P.regra) já venceu, mais os km que nunca tiveram OS; a mesma conta de limpeza() de ranking-polos.js
 // A nota por trecho do priorizador (priorizacao/: 0,3 NAE + 0,3 DEC + 0,2 FEC + 0,1 lente de imagem) é de TRECHO e não vira
 // nota de polo; aqui o ranking é pelos indicadores acima (padrão: NAE, o mesmo da página dos polos).
 (function () {
@@ -61,13 +63,14 @@
     '@media (max-width:640px){.pr-tab th.c1{width:46px}.pr-tab th.c2{width:58px}.pr-tab th.c3{width:62px}.pr-tab td.v{font-size:11.5px}.pr-pan .pr-tab th.c1{width:44px}.pr-pan .pr-tab th.c2{width:58px}.pr-pan .pr-tab th.c3{width:58px}}';
 
   // a limpeza como em ranking-polos.js (limpeza()): metros por situação, pela regra de cada classe, contando da última OS
-  function limpeza(P, lp, hoje, umAno) {
-    const s = { dia: 0, vence: 0, vencida: 0, sem: 0 };
+  function limpeza(P, lp, hoje, umAno, hojeIso) {
+    const s = { dia: 0, vence: 0, vencida: 0, sem: 0 }, PZ = window.ARGOS_PRAZO;
     for (const cl in lp) {
       const ds = lp[cl];
       for (const d in ds) {
         const m = ds[d];
         if (!d) { s.sem += m; continue; }
+        if (PZ) { s[PZ.situacao(d, cl, hojeIso)] += m; continue; }
         const v = new Date(d + 'T00:00:00'); v.setFullYear(v.getFullYear() + (P.regra[cl] || 5));
         s[v < hoje ? 'vencida' : v < umAno ? 'vence' : 'dia'] += m;
       }
@@ -83,11 +86,12 @@
   function calcula(P) {
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const umAno = new Date(hoje); umAno.setFullYear(umAno.getFullYear() + 1);
+    const hojeIso = window.ARGOS_PRAZO ? window.ARGOS_PRAZO.hoje() : '';
     const als = new Map(), polos = [], regs = new Map();
     for (const p of P.polos) {
       const t = novo();
       for (const a of p.als) {
-        const s = limpeza(P, a.lp || {}, hoje, umAno);
+        const s = limpeza(P, a.lp || {}, hoje, umAno, hojeIso);
         const q = { m: a.km || 0, nae: a.nae_rede ?? a.nae ?? 0, nae0: a.nae || 0, vs: s.vencida + s.sem };
         soma(t, q);
         // alimentador que passa por mais de um polo: uma linha só (soma a rede, a NAE e a limpeza de cada polo)
@@ -112,7 +116,7 @@
   const COLS = [
     { k: 'nae', rot: 'NAE', tip: 'NAE: ocorrências de vegetação da Crítica no período', c: 'c1', val: x => x.nae0, fmt: x => NF0.format(x.nae0) },
     { k: 'n100', rot: 'NAE /100 km', tip: 'NAE da rede por 100 km de rede', c: 'c2', val: x => x.n100, fmt: x => NF1.format(x.n100) },
-    { k: 'vs', rot: 'Venc. km', tip: 'Km com a última limpeza vencida pelo prazo da classe, mais os km sem registro de limpeza', c: 'c3', val: x => x.kmvs, fmt: x => NF0.format(x.kmvs), sub: x => NF0.format(Math.round(x.pvs * 100)) + '%' },
+    { k: 'vs', rot: 'Venc. km', tip: 'Km com a última limpeza vencida pelo prazo da classe (Configurações), mais os km sem registro de limpeza. Classes e limpezas do ARGOS 1.0', c: 'c3', val: x => x.kmvs, fmt: x => NF0.format(x.kmvs), sub: x => NF0.format(Math.round(x.pvs * 100)) + '%' },
   ];
 
   // cria o menu dentro de `raiz` (o elemento já posicionado por mapa-sat-to.js)
@@ -179,25 +183,53 @@
 
     // ---- o ranking dos trechos do polo ou da regional escolhidos (ao lado do menu) ----
     const pn = cb.painel;
+    // alimentadores do polo/regional escolhido, do mais ao menos NAE; os trechos novos vêm de cb.linhasAl (3 por vez, com cache)
+    const NOVOS = window.ARGOS_PRIOR_CACHE || (window.ARGOS_PRIOR_CACHE = new Map());   // cod → { chave, se, rows }
+    const chaveAtual = () => { let r = ''; try { r = localStorage.getItem('argos-reclass') || ''; } catch (e) { /* sem storage */ } return JSON.stringify(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.get() : 0) + '|' + r; };
+    let agenda = 0;
+    const repinta = () => { if (agenda) return; agenda = setTimeout(() => { agenda = 0; if (SEL) painel(); }, 250); };
+    function carrega() {
+      const ts = SEL.ts = { k: SEL.k, mapa: new Map(), total: 0, feitos: 0, v: null, fim: false };
+      const ps = P.polos.filter(p => SEL.tipo === 'polo' ? p.nome === SEL.nome : p.regional === SEL.nome);
+      const fila = [];
+      for (const p of ps) for (const a of p.als) if (!ts.mapa.has(a.al)) { ts.mapa.set(a.al, p.nome); fila.push({ cod: a.al, nae: a.nae || 0 }); }
+      fila.sort((a, b) => b.nae - a.nae);
+      ts.total = fila.length;
+      const chave = chaveAtual();
+      let i = 0;
+      const un = async () => {
+        while (i < fila.length) {
+          const cod = fila[i++].cod;
+          const c = NOVOS.get(cod);
+          if (!c || c.chave !== chave) {
+            let r = null;
+            try { r = cb.linhasAl ? await cb.linhasAl(cod) : null; } catch (e) { r = null; }
+            NOVOS.set(cod, r || { chave, se: '', rows: [], vazio: true });
+          }
+          if (SEL && SEL.ts === ts) { ts.feitos++; ts.v = null; repinta(); } else return;
+        }
+      };
+      Promise.all([un(), un(), un()]).then(() => { if (SEL && SEL.ts === ts) { ts.fim = true; ts.v = null; painel(); } });
+    }
     const trechos = () => {
       if (!SEL) return [];
-      if (SEL.ts && SEL.ts.k === SEL.k) return SEL.ts.v;
-      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-      const umAno = new Date(hoje); umAno.setFullYear(umAno.getFullYear() + 1);
-      const ps = P.polos.filter(p => SEL.tipo === 'polo' ? p.nome === SEL.nome : p.regional === SEL.nome);
+      if (!SEL.ts || SEL.ts.k !== SEL.k) carrega();
+      const ts = SEL.ts;
+      if (ts.v) return ts.v;
       const v = [];
-      for (const p of ps) for (const t of (p.trs || [])) {
-        const s = limpeza(P, t.lp || {}, hoje, umAno), m = t.km || 0;
-        v.push({ al: t.al, t: t.t, se: t.se, polo: p.nome, reg: p.regional, mun: P.muns[t.mun] || t.mun || '', m, nae0: t.nae || 0, cons: t.cons || 0, chi: t.chi || 0, s,
-          n100: m ? (t.nae || 0) / m * 100000 : 0, kmvs: (s.vencida + s.sem) / 1000 });
+      for (const [cod, polo] of ts.mapa) {
+        const c = NOVOS.get(cod);
+        if (!c) continue;
+        const p = P.polos.find(q => q.nome === polo);
+        for (const r of c.rows) v.push({ al: cod, t: r.t, cls: r.cls, se: c.se, polo, reg: p ? p.regional : '', m: r.m, nae0: r.nae, s: { dia: r.dia, vence: r.vence, vencida: r.vencida, sem: r.sem },
+          n100: r.m ? r.nae / r.m * 100000 : 0, kmvs: (r.vencida + r.sem) / 1000 });
       }
-      SEL.ts = { k: SEL.k, v };
-      return v;
+      return (ts.v = v);
     };
     const PCOLS = [
-      { k: 'nae', rot: 'NAE', tip: COLS[0].tip, c: 'c1', val: x => x.nae0, fmt: x => NF0.format(x.nae0) },
-      { k: 'n100', rot: 'NAE /100 km', tip: COLS[1].tip, c: 'c2', val: x => x.n100, fmt: x => NF1.format(x.n100) },
-      { k: 'vs', rot: 'Venc. km', tip: COLS[2].tip, c: 'c3', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
+      { k: 'nae', rot: 'NAE', tip: 'NAE do trecho (Crítica)', c: 'c1', val: x => x.nae0, fmt: x => NF0.format(x.nae0) },
+      { k: 'n100', rot: 'NAE /100 km', tip: 'NAE do trecho por 100 km dele', c: 'c2', val: x => x.n100, fmt: x => NF1.format(x.n100) },
+      { k: 'vs', rot: 'Venc. km', tip: 'Km vencidos pelo prazo da classe (Configurações) mais os sem registro de limpeza', c: 'c3', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
     ];
     const ordena = () => {
       const col = PCOLS.find(c => c.k === SEL.ord) || PCOLS[0];
@@ -208,16 +240,17 @@
     function painel() {
       if (!pn) return;
       if (!SEL) { pn.hidden = true; pn.innerHTML = ''; if (cb.pos) cb.pos(); return; }
-      const v = ordena(), vis = v.slice(0, SEL.mostra);
+      const v = ordena(), vis = v.slice(0, SEL.mostra), ts = SEL.ts, rolo = pn.querySelector('.pr-sc'), top = rolo ? rolo.scrollTop : 0;
       pn.hidden = false;
-      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${NF0.format(v.length)}</small>` +
+      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${ts && !ts.fim ? `carregando ${NF0.format(ts.feitos)}/${NF0.format(ts.total)}…` : NF0.format(v.length)}</small>` +
         '<button type="button" class="pr-csv" data-csv="1" title="Baixar planilha (CSV)" aria-label="Baixar planilha (CSV)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;max-height:none!important"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></button></div>' +
         '<div class="pr-sc">' + (vis.length ? '<table class="pr-tab"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">Trecho</span></th>' +
         PCOLS.map(c => `<th scope="col" class="${c.c}"${c.k === SEL.ord ? ` aria-sort="${SEL.desc ? 'descending' : 'ascending'}"` : ''}><button type="button" data-po="${c.k}" title="${esc(c.tip)}">${esc(c.rot)}</button></th>`).join('') + '</tr></thead><tbody>' +
-        vis.map((x, i) => `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(x.al + ' · ' + x.se + ' · ' + x.polo + (x.mun ? ' · ' + x.mun : ''))}"><span>${esc(x.t)}</span><small>${esc(x.al)}${SEL.tipo === 'reg' ? ' · ' + esc(x.polo) : ''}</small></button></td>` +
+        vis.map((x, i) => `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(x.al + ' · ' + x.se + ' · ' + x.polo)}"><span>${esc(x.t)}</span><small>${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${SEL.tipo === 'reg' ? ' · ' + esc(x.polo) : ''}</small></button></td>` +
           PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>').join('') + '</tbody></table>' +
-        (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">–</p>') + '</div>';
+        (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">' + (ts && !ts.fim ? 'carregando…' : '–') + '</p>') + '</div>';
       pn._v = vis;
+      const r2 = pn.querySelector('.pr-sc'); if (r2 && top) r2.scrollTop = top;
       if (cb.pos) cb.pos();
     }
     if (pn) {
@@ -235,8 +268,8 @@
     const baixaCsv = v => {
       const num = (n, d) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
       const cel = t => { t = String(t == null ? '' : t); return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-      const cab = ['Posição', 'Polo', 'Regional', 'Alimentador', 'Subestação', 'Trecho', 'Município', 'NAE', 'CI', 'CHI', 'Km no polo', 'NAE/100 km', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'];
-      const lin = v.map(x => [x.pos, x.polo, x.reg, x.al, x.se, x.t, x.mun, x.nae0, x.cons, x.chi, num(x.m / 1000, 3), num(x.n100, 1), num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)]);
+      const cab = ['Posição', 'Polo', 'Regional', 'Alimentador', 'Subestação', 'Trecho', 'Classe', 'Km', 'NAE', 'NAE/100 km', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'];
+      const lin = v.map(x => [x.pos, x.polo, x.reg, x.al, x.se, x.t, x.cls, num(x.m / 1000, 3), x.nae0, num(x.n100, 1), num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)]);
       const txt = '\uFEFF' + [cab].concat(lin).map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
       const slug = SEM_ACENTO(SEL.nome).replace(/[^a-z0-9]+/g, '-');
       const a = document.createElement('a');

@@ -1007,7 +1007,7 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261205p1'),
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261205p2'),
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
   // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
@@ -1066,6 +1066,7 @@
       raiz: prMenu, painel: prPan, P, esc,
       divisao: on => poeDivPolo(on), rotulo: t => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = t || (P.polos.length + ' polos'); prCard.classList.toggle('pr-on', !!t); },
       abreTrecho: (cod, nome) => abreTrechoAl(cod, nome),
+      linhasAl: async cod => { const M = await carregaAlm(); return M.linhas ? M.linhas(cod) : null; },
       vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAl(cod),
       corPolo: n => { const a = achaArea(Dv.pol, n); return a && a.cor ? `var(--polo-${a.cor})` : '#8a949b'; },
       fecha: () => priorizador(false, false), pos: posPr,
@@ -3940,7 +3941,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204tab1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204tab2'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

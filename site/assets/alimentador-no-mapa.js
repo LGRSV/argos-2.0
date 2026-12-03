@@ -1350,7 +1350,24 @@
         os: { exec: soma(r => r.os.exec), cri: soma(r => r.os.cri), pend: soma(r => r.os.pend), kmLimpo: soma(r => r.os.kmLimpo), kmRede: soma(r => r.os.kmRede), tem: rs.some(r => r.os.tem) } };
     }
 
+    // (03/12) para o ranking de trechos do Priorizador: os trechos novos de um alimentador (dados/trechos/<COD>.js) com a
+    // mesma conta do painel (classe, km, NAE por nome de trecho, situação pelo prazo das Configurações e reclassificações),
+    // sem guardar a rede. Baixa por fetch (vários ao mesmo tempo); em file:// cai no <script> da fila de leScript
+    function linhasAl(cod) {
+      const url = RAIZ + 'dados/trechos/' + encodeURIComponent(cod) + '.js';
+      const le = location.protocol === 'file:' ? leScript(url, 'ALREDE')
+        : fetch(url).then(r => (r.ok ? r.text() : null)).then(t => { if (!t) return null; const w = {}; new Function('window', t)(w); return w.ALREDE || null; }).catch(() => null);
+      return le.then(X => {
+        const u = X && decodifica(X);
+        if (!u) return null;
+        const B = prepara(cod, u.D, u.LP);
+        return { cod, se: (u.D.meta && u.D.meta.se) || '', chave: JSON.stringify(PZ() ? PZ().get() : 0) + '|' + rcVersao(),
+          rows: B.R.filter(r => r.ext > 0).map(r => ({ t: r.nome, cls: r.cls, m: r.ext, nae: r.nae, dia: r.m.dia, vence: r.m.vence, vencida: r.m.vencida, sem: r.m.sem })) };
+      });
+    }
+
     return {
+      linhasAl, linhas: linhasAl,
       abre, fecha: () => fecha(false), modo: m => (m ? poeModo(m) : modo), clique, escolhe, solta, enquadra, restiliza,
       noTopo: () => topo, noLista: () => lista, noChips: () => chipsEl, aberto: () => (A ? A.cod : AS.length ? AS[0].cod : null), carregando: () => carregando,
       // (03/12) o cartão de cada alimentador aberto (para a legenda: km da faixa por ano e por situação do ativo)
