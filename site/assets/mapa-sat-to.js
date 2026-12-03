@@ -691,7 +691,7 @@
   // ---------- telas: coluna (aviso e município), balão e trilha ----------
   let cfgEl = null, solEl = null, SOL = null, solP = null;   // (Configurações e solicitações: poeLado, configuracoes, sincSol)
   let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null, engBt = null, prCard = null, prMenu = null, prPan = null, prCtl = null;
-  let btOn = lsGet('st-bt') !== '0';                          // o botão BT (rede-raster.js: camada 'bt', do zoom 14)
+  let btOn = lsGet('st-bt2') === '1';   // (05/12, João: a BT "ligava do nada") começa DESLIGADA; só o botão liga (chave nova: zera o que ficou guardado)                          // o botão BT (rede-raster.js: camada 'bt', do zoom 14)
   // (pedido do usuário: "um usuário novo acha que não tem T3") o T3 só é desenhado do zoom Z_T3_VIS em diante (rede-raster.js
   // e rede-t3.js): de longe, o botão T3 ligado fica com o filete tracejado e o aviso no title (o mais leve: nenhum quadro a
   // mais para baixar de longe)
@@ -746,7 +746,7 @@
       const c = b.dataset.c;
       if (c === 'BT') {
         btOn = !btOn;
-        lsSet('st-bt', btOn ? '1' : '0');
+        lsSet('st-bt2', btOn ? '1' : '0');
         b.setAttribute('aria-pressed', String(btOn));
         if (window.ARGOS_RASTER) window.ARGOS_RASTER.liga('bt', btOn);
         // (03/12/2026) avisa os ativos (busca-gis.js, ligações): sem isso os postes/ativos de BT só mudavam no 2º clique
@@ -1377,7 +1377,7 @@
     avisaCams();
     if (!camsEl) return;
     camsEl.hidden = clsCard.hidden = !map || (estado !== 'on' && estado !== 'abrindo');
-    clsCard.querySelectorAll('button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === 'T3' ? t3On : !clsOff.has(b.dataset.c))));
+    clsCard.querySelectorAll('button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === 'T3' ? t3On : b.dataset.c === 'BT' ? btOn : !clsOff.has(b.dataset.c))));
     camsEl.querySelectorAll('button[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(cams.has(b.dataset.cam))));
     sincSol();
   }

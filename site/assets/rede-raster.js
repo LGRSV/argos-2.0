@@ -49,7 +49,7 @@
   const ligadas = { t1: true, t2: true, t3: true, mt: true, bt: true, ativos: false };
   // (02/12) a BT começa como o botão BT de mapa-sat-to.js a deixou (localStorage 'st-bt'): este arquivo carrega depois
   // (defer) e antes a camada vinha ligada com o botão desligado
-  try { if (localStorage.getItem('st-bt') === '0') ligadas.bt = false; } catch (e) { /* sem localStorage: ligada */ }   // (raster de ativos desligado: tinha pontos de entrega e círculos antigos)
+  try { ligadas.bt = localStorage.getItem('st-bt2') === '1'; } catch (e) { ligadas.bt = false; }   // (05/12) a BT começa desligada, como o botão   // (raster de ativos desligado: tinha pontos de entrega e círculos antigos)
   let map = null, L = null, ind = null, tema = false, cls = { T1: true, T2: true, T3: true }, opL = 1;
   const est = {};                                           // por camada: {ex, layer, carregando}
   const med = { t0: performance.now(), primeiro: {}, carregados: 0, vazios: 0, erros: 0, novas: 0 };
