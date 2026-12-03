@@ -95,7 +95,7 @@
   // 11.652 km sem registro e 8.199 km limpos de 2024 a 2026 na vista Por ano, do mesmo arquivo. Agora as duas vistas batem.)
   const SIT = ['dia', 'vence', 'vencida', 'sem'];
   const PRAZO_PADRAO = { T1: 3, T2: 48, T3: 60 };          // (meses; só sem config-faixa.js: o normal é ARGOS_PRAZO, mais abaixo)
-  const SIT_COR = { dia: '#22c55e', vence: '#facc15', vencida: '#ef4444', sem: '#d946ef' };
+  const SIT_COR = { dia: '#22c55e', vence: '#facc15', vencida: '#ef4444', sem: '#e5e7eb' };   // (03/12, João: sem registro em branco)
   const SIT_NOME = { dia: 'Em dia', vence: 'Vence em breve (até 12 meses, ou 1/3 do prazo curto)', vencida: 'Vencida', sem: 'Sem registro (pendente)' };
   const SIT_LEG = ['vencida', 'sem', 'vence', 'dia'];    // a ordem da lista da camada Faixa (a mais grave em cima)
   const SIT_DESENHO = ['sem', 'dia', 'vence', 'vencida'];   // a mais grave por cima
@@ -3622,7 +3622,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261202g'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204b'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

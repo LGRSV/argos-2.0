@@ -57,7 +57,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const semAc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // situação da faixa: as cores e os nomes de limpeza.js e da camada Faixa do satélite
-  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#d946ef'] };
+  const SIT = { dia: ['Em dia', '#22c55e'], vence: ['Vence em breve', '#facc15'], vencida: ['Vencida', '#ef4444'], sem: ['Sem registro', '#e5e7eb'] };
   const CURTO = { dia: 'em dia', vence: 'vence', vencida: 'vencida', sem: 'sem registro' };
   const PIOR = ['vencida', 'sem', 'vence', 'dia'];
   const FUNDOCOR = '#cbd5e1';
