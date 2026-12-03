@@ -1,0 +1,541 @@
+# Trechos de cada alimentador na MESMA classificação do mapa (pedido do dono, 03/12/2026: "unificar a visão dos
+# alimentadores com a página inicial do mapa"; a rede do modo "no mapa" vinha do dados.js do ARGOS 1.0, com trechos que
+# não batiam com as cores do mapa).
+#
+# De onde vem:
+#   - a rede: o grafo verdadeiro do GIS (gera_faixa_gis.Rede: vão, alimentador, nó de montante up, vão de cima span_pai,
+#     chaves chave_info, metros m), o mesmo que a Faixa, a NAE e a classificação usam;
+#   - a classe de cada vão: gis/classes_vao.json (gis_lib.classe_vao, as regras do classifica_regras.py), a mesma das
+#     imagens T1/T2/T3 (gera_tiles.py), do estado.txt e da faixa.txt;
+#   - o dispositivo na entrada de cada vão: classifica_regras.efeitos (religador 'RL', proteção com elo 'FU').
+# Como os trechos são cortados (descendo do DJ pela árvore da fonte):
+#   - T1: todos os vãos T1 do alimentador, um trecho só ("T1");
+#   - um trecho novo começa em cada mudança de classe e em cada dispositivo que a classificação usou: T2 depois de cada
+#     religador (T2-A, T2-B...), T3 depois de cada chave fusível (T3-A, T3-B...); fusível que a classificação ignorou (em
+#     série no tronco) não corta, como não muda a cor;
+#   - nomes na ordem da rede (distância do DJ até o começo do trecho), letras como no ARGOS 1.0 (A..Z, AA, AB...);
+#   - "ordem": a sequência da rede (árvore, de cima para baixo), a ordem "Sequência" do painel.
+# O que vai junto, religado aos trechos novos (o mesmo casamento dos geradores atuais):
+#   - limpeza de faixa: as OS do OS_STATUS localizadas nos vãos do GIS (gera_faixa_gis.localiza: a mesma cobertura do
+#     faixa.txt), por vão;
+#   - NAE: as ocorrências da Crítica (nae.oc / nae.ext do dados.js da página do alimentador), no vão pelo ativo (o vão que
+#     sai dele para jusante) ou pelo ponto (o nó mais perto, até 150 m): o casamento de gera_faixa_gis.gera_nae;
+#   - inspeção: os vãos do inspecao.js da página (vãos do dados.js) levados ao vão do GIS pelo par de postes (os Ids são os
+#     do GIS) ou, sem ele, o vão do GIS mais perto do meio (até 12 m): o casamento de gera_faixa_gis.exporta_limpeza_js;
+#   - manutenção gerada pela inspeção: o poste da OS (o vão que chega nele vindo do DJ), senão o ponto (até 100 m).
+# Saída: site/dados/trechos/<AL>.js (window.ALREDE, lido por assets/alimentador-no-mapa.js) e site/dados/trechos/indice.json.
+# Sem dado de cliente (nome, telefone, CPF, IP): só números operativos, postes, datas, km e a situação das OS (sem a
+# descrição das OS de faixa nem a obra).
+# Uso: py -3 -X utf8 gis/gera_trechos_al.py [--als COD,COD] [--sem-os] [--saida pasta]
+#   (a Rede do GIS leva 2-4 min e bastante memória: tudo sai no mesmo processo, um alimentador por vez)
+import collections
+import datetime as dt
+import gc
+import json
+import math
+import os
+import re
+import sys
+import time
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import gis_lib as G  # noqa: E402
+import gera_faixa_gis as GF  # noqa: E402
+
+SITE = os.path.join(G.ARGOS, 'site')
+SAIDA = os.path.join(SITE, 'dados', 'trechos')
+PREC = 100000                                  # 1e-5 grau (~1,1 m), a grade da faixa.txt
+
+
+def acha_os_dir():
+    """A pasta do OS_STATUS: a do gera_faixa_gis; num worktree (.claude/worktrees/x) ela fica acima do repositório."""
+    if os.path.isdir(GF.OS_DIR):
+        return GF.OS_DIR
+    d = G.ARGOS
+    for _ in range(8):
+        d = os.path.dirname(d)
+        p = os.path.join(d, 'Critica', 'OS_STATUS_parquet')
+        if os.path.isdir(p):
+            return p
+    return GF.OS_DIR
+
+
+def letras(i):
+    s = ''
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def enc(vals):
+    """Polilinha do Google (inteiros já multiplicados), em deltas."""
+    out, ant = [], [0] * 2
+    for par in vals:
+        for k in range(2):
+            v = par[k] - ant[k]
+            ant[k] = par[k]
+            v = ~(v << 1) if v < 0 else v << 1
+            while v >= 0x20:
+                out.append(chr((0x20 | (v & 0x1f)) + 63))
+                v >>= 5
+            out.append(chr(v + 63))
+    return ''.join(out)
+
+
+def rle(xs):
+    out = []
+    for x in xs:
+        if out and out[-2] == x:
+            out[-1] += 1
+        else:
+            out += [x, 1]
+    return out
+
+
+def le_js(p):
+    if not os.path.isfile(p):
+        return None
+    with open(p, encoding='utf-8') as f:
+        t = f.read()
+    try:
+        return json.loads(t[t.index('=') + 1:].strip().rstrip(';'))
+    except ValueError:
+        return None
+
+
+def os_de_faixa(R, log=print):
+    """As OS de limpeza de faixa localizadas nos vãos do GIS (o laço do gera_faixa_gis.main: a mesma regra e cobertura
+    do faixa.txt). Devolve as OS com os vãos."""
+    import pandas as pd
+    GF.OS_DIR = acha_os_dir()
+    df = GF.le_os()
+    regs = []
+    for r in df.itertuples(index=False):
+        if not GF.conta(r.SITUACAO, r.NUMERO_OS):
+            continue
+        desc = str(r.DESCRICAO_OS) if not pd.isna(r.DESCRICAO_OS) else ''
+        u = GF.sem_acento(re.sub(r'\s+', ' ', desc.upper()))
+        crit, _ = GF.OSF.criterio(desc, (GF.km_da_descricao(u) or 0) / 1000 or None)
+        if crit == 'insp':
+            continue
+        ss, metodo, det = GF.localiza(R, r, u)
+        data = GF.data_exec(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO) if r.SITUACAO == 'EXECUTADA' else None
+        if r.SITUACAO == 'EXECUTADA' and not data:
+            continue
+        if data and int(str(data)[:4]) < GF.ANO_MIN_FAIXA:
+            continue
+        n = re.sub(r'\s+', ' ', str(r.NUMERO_OS))
+        regs.append({'os': n, 'sit': r.SITUACAO, 'data': data,
+                     'criada': r.DATA_CRIACAO.date().isoformat() if not pd.isna(r.DATA_CRIACAO) else None,
+                     'al_os': r.ALIMENTADOR, 'metodo': metodo, 'km_desc': det.get('km_desc') if isinstance(det, dict) else None,
+                     'm': round(sum(R.m[s] for s in ss), 1), 'vaos': ss})
+    log('OS de faixa: %d (localizadas %d)' % (len(regs), sum(1 for x in regs if x['vaos'])))
+    return regs
+
+
+class Trechos:
+    """Os trechos de um alimentador (índices dos vãos do GIS)."""
+
+    def __init__(self, R, al, ss, cls, ef):
+        self.R, self.al = R, al
+        meus = set(ss)
+        # vão repetido no GIS (outro vão entre os mesmos dois postes, como o by-pass do religador): entra uma vez só
+        par, fica = {}, []
+        for s in sorted(ss, key=lambda s: (R.dist[s], s)):
+            if R.n1[s] == R.n2[s]:
+                continue
+            a_, b_ = R.pp[s] if R.pp[s][0] and R.pp[s][1] else (R.n1[s], R.n2[s])
+            k = (str(a_), str(b_)) if str(a_) < str(b_) else (str(b_), str(a_))
+            if k in par:
+                continue
+            par[k] = s
+            fica.append(s)
+        meus = set(fica)
+        self.n_rep = len(ss) - len(fica)
+        # árvore só dos vãos que ficam: o pai é o 1º de cima que ficou
+        def pai_de(s):
+            p, k = R.span_pai[s], 0
+            while p is not None and p not in meus and k < 50:
+                p, k = R.span_pai[p], k + 1
+            return p if p in meus else None
+        filhos = collections.defaultdict(list)
+        raizes = []
+        self.pai = {}
+        for s in fica:
+            p = pai_de(s)
+            self.pai[s] = p
+            if p is None:
+                raizes.append(s)
+            else:
+                filhos[p].append(s)
+        for p in filhos:
+            filhos[p].sort(key=lambda s: (R.dist[s], s))
+        raizes.sort(key=lambda s: (R.dist[s], s))
+        # trecho de cada vão: a ZONA do dispositivo que abriu a classe dele (descendo do DJ, o último religador e a última
+        # chave fusível que valeram): T1 um só; T2 = a zona de cada religador (as partes dela que o caminho T1 intermunicipal
+        # separa continuam o mesmo trecho, como a cor); T3 = a zona de cada chave fusível. Sem dispositivo acima (pedaço
+        # sem ligação no GIS, ou a classe mudou sem chave), a zona é a do pedaço
+        tr = {}                                     # vão -> índice do trecho
+        T = []                                      # [classe, vão de começo, trecho pai, dispositivo, tipo]
+        chave_z = {}                                # (classe, vão do dispositivo ou do começo) -> índice do trecho
+        ordem = []                                  # vãos na ordem da árvore (de cima para baixo)
+        pilha = [(s, None, None) for s in reversed(raizes)]
+        while pilha:
+            s, d2, d3 = pilha.pop()
+            ordem.append(s)
+            c = cls[s]
+            p = self.pai[s]
+            e = ef[0][s]
+            if e == 'RL':
+                d2 = s                              # (o religador abre T2 mesmo dentro de T3, e no caminho T1 a zona dele começa)
+                d3 = None
+            if e == 'FU' and c == 'T3':
+                d3 = s
+            if c == 'T1':
+                z = ('T1', None)
+            elif c == 'T2':
+                if d2 is None:
+                    d2 = ('raiz', s)
+                z = ('T2', d2)
+            else:
+                if d3 is None:
+                    d3 = ('raiz', s)
+                z = ('T3', d3)
+            k = chave_z.get(z)
+            if k is None:
+                dv = z[1] if isinstance(z[1], int) else None
+                s0 = dv if dv is not None else s
+                if c == 'T1':
+                    tipo, nome = 'DJ', None
+                elif dv is not None:
+                    tipo, nome = ef[0][dv], ef[1][dv]
+                else:
+                    tipo, nome = ('classe' if p is not None else 'raiz'), None
+                pz = self.pai.get(s0, p) if dv is not None else p
+                k = chave_z[z] = len(T)
+                T.append([c, s0, tr.get(pz) if pz is not None else None, nome, tipo])
+            tr[s] = k
+            for f in reversed(filhos[s]):
+                pilha.append((f, d2, d3))
+        for t in T:                                 # (o trecho de cima do dispositivo que fica no próprio trecho)
+            if t[2] is not None and T[t[2]] is t:
+                t[2] = None
+        self.tr, self.T, self.ordem = tr, T, ordem
+        # nomes: na ordem da distância do DJ até o começo de cada trecho
+        nomes = [None] * len(T)
+        for c in ('T2', 'T3'):
+            ks = sorted((k for k, t in enumerate(T) if t[0] == c), key=lambda k: (R.dist[T[k][1]] - R.m[T[k][1]], T[k][1]))
+            # (o vão do dispositivo pode ficar fora do alimentador ou da árvore: a distância é a dele no GIS)
+            for i, k in enumerate(ks):
+                nomes[k] = '%s-%s' % (c, letras(i))
+        for k, t in enumerate(T):
+            if t[0] == 'T1':
+                nomes[k] = 'T1'
+        self.nomes = nomes
+        # sequência da rede: a ordem em que cada trecho aparece descendo a árvore (o tronco antes)
+        seq, vis = [], set()
+        for s in ordem:
+            k = tr[s]
+            if k not in vis:
+                vis.add(k)
+                seq.append(k)
+        self.seq = {k: i for i, k in enumerate(seq)}
+
+
+def fase_de(f):
+    f = re.sub(r'[^ABC]', '', str(f or '').upper())
+    return 'trifásico' if len(set(f)) >= 3 else 'bifásico' if len(set(f)) == 2 else 'monofásico' if f else ''
+
+
+def main():
+    a = sys.argv[1:]
+    so = set(a[a.index('--als') + 1].split(',')) if '--als' in a else None
+    saida = os.path.abspath(a[a.index('--saida') + 1]) if '--saida' in a else SAIDA
+    t0 = time.time()
+    log = lambda *x: print('[%4.0fs]' % (time.time() - t0), *x, flush=True)
+    base = G.pasta_gpkg()
+    if not base:
+        raise SystemExit('Não achei a base GIS.')
+    R = GF.Rede(base)
+    log('rede pronta')
+    # a classe de cada vão (a do classes_vao.json, já aplicada na topologia; conferida aqui)
+    cls = ['T' + (t if t in ('1', '2', '3') else '3') for t in R.tt]
+    with open(G.CLASSES_VAO, encoding='utf-8') as f:
+        cv = json.load(f)
+    cv_ger, cvv = cv.get('gerado', ''), cv.get('vaos', {})
+    dif = sum(1 for s in range(len(R.vid)) if str(R.vid[s]) in cvv and cvv[str(R.vid[s])] != cls[s])
+    log('classes_vao.json (%s): %d vãos; diferentes da topologia: %d' % (cv_ger, len(cvv), dif))
+    del cv, cvv
+    import classifica_regras as CR                    # (depois da Rede: ele liga ARGOS_SEM_CLASSES ao ser importado)
+    os.environ.pop('ARGOS_SEM_CLASSES', None)
+    ef = CR.efeitos(R, CR.le_caps(base))
+    log('dispositivos: RL %d, FU %d' % (sum(1 for e in ef[0] if e == 'RL'), sum(1 for e in ef[0] if e == 'FU')))
+    regs = [] if '--sem-os' in a else os_de_faixa(R, log)
+    os_do_vao = collections.defaultdict(list)
+    for k, o in enumerate(regs):
+        for s in o['vaos']:
+            os_do_vao[s].append(k)
+    hoje = dt.date.today().isoformat()
+    try:
+        with open(os.path.join(SITE, 'dados', 'alimentadores_gis.json'), encoding='utf-8') as f:
+            no_mapa = set(json.load(f).get('no_mapa') or [])
+    except (OSError, ValueError):
+        no_mapa = set()
+    pags = set(os.listdir(os.path.join(SITE, 'alimentadores')))
+    por_al = collections.defaultdict(list)
+    for s, al in enumerate(R.al):
+        por_al[al].append(s)
+    als = sorted((no_mapa | pags) & set(por_al)) if not so else sorted(so & set(por_al))
+    # chaves por alimentador (para o nome, o poste e o ponto do começo de cada trecho)
+    os.makedirs(saida, exist_ok=True)
+    indice = {}
+    tot = collections.Counter()
+    ll_no = {}
+
+    def ll(n):
+        if n not in ll_no:
+            ll_no[n] = G.para_ll(R.srs, *R.xy[n])
+        return ll_no[n]
+    for al in als:
+        TT = Trechos(R, al, por_al[al], cls, ef)
+        if not TT.T:
+            continue
+        pasta = os.path.join(SITE, 'alimentadores', al)
+        D0 = le_js(os.path.join(pasta, 'dados.js')) or {}
+        # vãos na ordem da árvore, cada um da ponta de cima para a de baixo
+        js = TT.ordem
+        J = {s: j for j, s in enumerate(js)}
+        nos, nidx, postes = [], {}, []
+
+        def no(n, s, lado):
+            if n not in nidx:
+                nidx[n] = len(nos)
+                nos.append(n)
+                postes.append(R.pp[s][lado] or '')
+            return nidx[n]
+        va, vb, vt, vid, vm = [], [], [], [], []
+        for s in js:
+            up = R.up[s]
+            ladoA = 0 if up == R.n1[s] else 1
+            na, nb = (R.n1[s], R.n2[s]) if ladoA == 0 else (R.n2[s], R.n1[s])
+            va.append(no(na, s, ladoA))
+            vb.append(no(nb, s, 1 - ladoA))
+            vt.append(TT.tr[s])
+            vid.append(int(R.vid[s]) if str(R.vid[s]).isdigit() else R.vid[s])
+            vm.append(round(R.m[s] * 10))
+        pts = [(round(ll(n)[0] * PREC), round(ll(n)[1] * PREC)) for n in nos]
+        # trechos
+        ext = collections.Counter()
+        qtd = collections.Counter()
+        fases = collections.defaultdict(collections.Counter)
+        vs_tr = collections.defaultdict(list)
+        for j, s in enumerate(js):
+            k = TT.tr[s]
+            ext[k] += R.m[s]
+            qtd[k] += 1
+            fases[k][fase_de(R.fase[s])] += R.m[s]
+            vs_tr[k].append(j)
+        filhos = collections.defaultdict(list)
+        for k, t in enumerate(TT.T):
+            if t[2] is not None and t[2] != k:
+                filhos[t[2]].append(k)
+        trechos = []
+        principais, fusiveis = [], []
+        for k, (c, s0, kp, disp, tipo) in enumerate(TT.T):
+            n0 = R.up[s0]
+            la, lo = ll(n0)
+            pz = R.pp[s0][0 if R.up[s0] == R.n1[s0] else 1] or ''
+            if c == 'T1':
+                ini, itp = 'DJ ' + al, 'DJ'
+            elif disp:
+                ini, itp = disp, tipo
+            else:
+                ini, itp = ('derivação (muda a classe)' if tipo == 'classe' else 'início sem ligação no GIS'), tipo
+            vj = vs_tr[k]
+            meio = js[vj[len(vj) // 2]] if vj else s0
+            ml = ll(R.n2[meio] if R.up[meio] == R.n1[meio] else R.n1[meio])
+            fz = max(fases[k], key=lambda x: fases[k][x]) if fases[k] else ''
+            trechos.append({'nome': TT.nomes[k], 'inicio': ini, 'inicio_tipo': itp, 'inicio_poste': pz,
+                            'pai': TT.nomes[kp] if kp is not None else None, 'ext': round(ext[k], 1),
+                            'ordem': TT.seq.get(k, k), 'fase': fz, 'rotulo': [round(ml[0], 5), round(ml[1], 5)]})
+            if itp == 'RL' or c == 'T1':
+                principais.append({'nome': ini, 't': 'DJ' if c == 'T1' else 'RL', 'lat': round(la, 6), 'lon': round(lo, 6), 'poste': pz, 'trecho': TT.nomes[k]})
+            elif itp == 'FU':
+                fusiveis.append([round(la, 6), round(lo, 6), ini, TT.nomes[k]])
+        # ---- limpeza de faixa (OS do OS_STATUS nos vãos do GIS) ----
+        ks = sorted({k for s in js for k in os_do_vao.get(s, ())} | {k for k, o in enumerate(regs) if o['al_os'] == al and not o['vaos']},
+                    key=lambda k: (regs[k]['data'] or regs[k]['criada'] or '', regs[k]['os']))
+        pos = {k: i for i, k in enumerate(ks)}
+        lp_os = []
+        for k in ks:
+            o = regs[k]
+            lp_os.append({'os': o['os'].split(' ', 1)[-1], 'os_completa': o['os'], 'sit': o['sit'], 'data': o['data'], 'criada': o['criada'],
+                          'al_os': o['al_os'], 'metodo': (o['metodo'] or '') + ' (GIS)', 'km_desc': o['km_desc'], 'm': o['m']})
+            # (sem a descrição da OS nem a obra: o painel não usa, e a descrição pode trazer nome de fazenda/pessoa)
+        lp_v = {}
+        for j, s in enumerate(js):
+            kk = sorted({pos[k] for k in os_do_vao.get(s, ()) if k in pos})
+            if kk:
+                lp_v[str(vid[j])] = kk
+        com = {k for v in lp_v.values() for k in v}
+        lp = {'regra_anos': GF.REGRA, 'fonte': 'OS_STATUS + GIS (gis/gera_faixa_gis.py: a cobertura do faixa.txt)', 'gerado': hoje,
+              'equipes': list(GF.EQUIPES), 'os': lp_os, 'vaos': lp_v, 'sem_local': [i for i in range(len(lp_os)) if i not in com]}
+        # ---- NAE (a Crítica do dados.js, no vão pelo ativo ou pelo ponto: o casamento do gera_nae) ----
+        N0 = D0.get('nae') or {}
+        nae = {'meses': N0.get('meses') or [], 'oc': [], 'ext': []}
+        res_nae = collections.Counter()
+        for campo_l in ('oc', 'ext'):
+            for o in N0.get(campo_l) or []:
+                s, como = None, ''
+                for campo in ('ativo', 'prob'):
+                    kk = G.chave(o.get(campo))
+                    if not kk or kk not in R.ativo:
+                        continue
+                    r_ = GF.no_do_ativo(R, kk, al)
+                    if not r_:
+                        continue
+                    n, tp, b, aberta, al_r = r_
+                    if al_r != al:
+                        continue
+                    sx = R.saidas(n, b, al) or [x for x in R.adj.get(n, ()) if R.al[x] == al]
+                    sx = [x for x in sx if x in TT.tr] or sx
+                    if sx:
+                        s, como = min(sx, key=lambda x: (R.dist[x], x)), 'ativo'
+                        break
+                if s is None and o.get('lonlat') and o['lonlat'][0] is not None:
+                    x, y = GF.ll_utm(o['lonlat'][1], o['lonlat'][0])
+                    n, d = R.gnos.perto(x, y, 150.0, lambda v: any(R.al[t] == al for t in R.adj.get(v, ())))
+                    if n is not None:
+                        sx = [t for t in R.adj.get(n, ()) if R.al[t] == al]
+                        sx = [t for t in sx if t in TT.tr] or sx
+                        s, como = min(sx, key=lambda x: (R.dist[x], x)), 'ponto'
+                while s is not None and s not in TT.tr:       # (vão repetido: o de cima que ficou)
+                    s = R.span_pai[s]
+                q = {k2: o.get(k2) for k2 in ('mes', 'dia', 'col', 'abr', 'ativo', 'causa', 'sub', 'prog', 'cons', 'dur', 'lonlat', 'de') if o.get(k2) is not None}
+                q['trecho'] = TT.nomes[TT.tr[s]] if s is not None else None
+                q['trecho_antigo'] = o.get('trecho')
+                q['casou'] = como or 'sem'
+                res_nae[como or 'sem'] += 1
+                nae[campo_l].append(q)
+        # ---- inspeção (vãos do inspecao.js, do dados.js para o GIS) e manutenção (poste da OS) ----
+        I0 = le_js(os.path.join(pasta, 'inspecao.js'))
+        M0 = le_js(os.path.join(pasta, 'manutencao.js'))
+        ins = None
+        if I0 and D0.get('vaos'):
+            pp_j = {}
+            for j, s in enumerate(js):
+                a_, b_ = R.pp[s]
+                if a_ and b_:
+                    pp_j.setdefault((a_, b_) if a_ < b_ else (b_, a_), j)
+            gr = None
+            velho = {}
+            for v in D0['vaos']:
+                p1, p2 = str(v[6]), str(v[7])
+                k2 = (p1, p2) if p1 < p2 else (p2, p1)
+                if k2 in pp_j:
+                    velho[str(v[5])] = pp_j[k2]
+                    continue
+                if str(v[5]) not in (I0.get('vaos') or {}):
+                    continue
+                if gr is None:
+                    gr = GF.Grade(25.0)
+                    for j, s in enumerate(js):
+                        (x1, y1), (x2, y2) = R.xy[R.n1[s]], R.xy[R.n2[s]]
+                        nn = max(1, int(math.hypot(x2 - x1, y2 - y1) // 10))
+                        for i in range(nn + 1):
+                            gr.poe(x1 + (x2 - x1) * i / nn, y1 + (y2 - y1) * i / nn, j)
+                x, y = GF.ll_utm((v[0] + v[2]) / 2, (v[1] + v[3]) / 2)
+                j, d = gr.perto(x, y, 12.0)
+                if j is not None:
+                    velho[str(v[5])] = j
+            iv = {}
+            for vid0, kk in (I0.get('vaos') or {}).items():
+                j = velho.get(vid0)
+                if j is not None:
+                    iv.setdefault(str(vid[j]), set()).update(kk)
+            ins = {'fonte': I0.get('fonte'), 'gerado': I0.get('gerado'), 'base_ate': I0.get('base_ate'),
+                   'os': [{k2: o.get(k2) for k2 in ('os', 'os_completa', 'eq', 'data', 'crit')} for o in I0.get('os') or []],
+                   'vaos': {k2: sorted(v) for k2, v in iv.items()}}
+            tot['insp_vaos_antes'] += len(I0.get('vaos') or {})
+            tot['insp_vaos_casados'] += sum(1 for k2 in (I0.get('vaos') or {}) if k2 in velho)
+        man = None
+        if M0 and isinstance(M0.get('os'), list):
+            nos_al = None
+            lst = []
+            for o in M0['os']:
+                j = None
+                p = str(o.get('poste') or '')
+                for n in R.nos_poste.get(p, ()):
+                    sp = R.pred.get((al, n))
+                    if sp is not None and sp in J:
+                        j = J[sp]
+                        break
+                    sx = [x for x in R.sai.get((al, n), []) if x in J]
+                    if sx:
+                        j = J[sx[0]]
+                        break
+                if j is None and o.get('ll') and o['ll'][0] is not None:
+                    x, y = GF.ll_utm(o['ll'][0], o['ll'][1])
+                    n, d = R.gnos.perto(x, y, 100.0, lambda v: any(R.al[t] == al and t in J for t in R.adj.get(v, ())))
+                    if n is not None:
+                        sx = [t for t in R.adj.get(n, ()) if R.al[t] == al and t in J]
+                        if sx:
+                            j = J[min(sx, key=lambda x: (R.dist[x], x))]
+                q = {k2: o.get(k2) for k2 in ('os', 'os_completa', 'sit', 'tipo', 'crit', 'criada', 'limite', 'exec', 'eq', 'poste', 'll') if o.get(k2) is not None}
+                q['tr_argos'] = TT.nomes[vt[j]] if j is not None else None    # (o trecho novo; o leitor filtra por ele)
+                q['tr_antigo'] = o.get('tr_argos')
+                q['vao'] = vid[j] if j is not None else None
+                tot['manut'] += 1
+                tot['manut_casada'] += j is not None
+                lst.append(q)
+            man = {'fonte': M0.get('fonte'), 'gerado': M0.get('gerado'), 'base_ate': M0.get('base_ate'),
+                   'situacao_ate': M0.get('situacao_ate'), 'os': lst}
+        meta0 = D0.get('meta') or {}
+        km = collections.Counter()
+        nT = collections.Counter()
+        for k, t in enumerate(TT.T):
+            km[t[0]] += ext[k]
+            nT[t[0]] += 1
+        out = {'v': 2, 'al': al, 'gerado': hoje, 'classes': cv_ger, 'prec': PREC,
+               'fonte': 'GIS vaos_mt (gis/gera_faixa_gis.Rede) + gis/classes_vao.json (classifica_regras.py)',
+               'gerador': 'gis/gera_trechos_al.py',
+               'meta': {'al': al, 'se': meta0.get('se'), 'se_nome': meta0.get('se_nome'), 'polo': meta0.get('polo'),
+                        'resumo': {'extensao_m': round(sum(ext.values()), 1), 'trechos': len(TT.T),
+                                   **{c: {'n': nT[c], 'm': round(km[c], 1)} for c in ('T1', 'T2', 'T3')},
+                                   'repetidos_fora': TT.n_rep}},
+               'trechos': trechos, 'principais': principais, 'fusiveis': fusiveis,
+               # vãos (na ordem da árvore): vb = nó de baixo (em delta do anterior; quase sempre 1), va = nó de cima (o nó de
+               # baixo do vão anterior menos ele: 0 quando a linha continua), vt = trecho em corridas [trecho, quantos, ...],
+               # vid = Id do vão no GIS (delta), vm = metros x10
+               'nos': enc(pts), 'postes': [int(x) if str(x).isdigit() and not str(x).startswith('0') else x for x in postes],
+               'vb': [vb[0]] + [vb[i] - vb[i - 1] for i in range(1, len(vb))],
+               'va': [va[0]] + [vb[i - 1] - va[i] for i in range(1, len(va))],
+               'vt': rle(vt), 'vid': [vid[0]] + [vid[i] - vid[i - 1] for i in range(1, len(vid))], 'vm': vm,
+               'nae': nae, 'limpeza': lp, 'inspecao': ins, 'manutencao': man}
+        txt = 'window.ALREDE = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+        tmp = os.path.join(saida, al + '.js.tmp')
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(txt)
+        os.replace(tmp, os.path.join(saida, al + '.js'))
+        indice[al] = {'n': len(TT.T), 'm': round(sum(ext.values())), 'km': {c: round(km[c]) for c in ('T1', 'T2', 'T3')},
+                      'nae': dict(res_nae), 'kb': round(len(txt.encode('utf-8')) / 1024)}
+        tot['als'] += 1
+        tot['vaos'] += len(js)
+        tot['bytes'] += len(txt.encode('utf-8'))
+        for c in ('T1', 'T2', 'T3'):
+            tot['m_' + c] += km[c]
+        for k2, v in res_nae.items():
+            tot['nae_' + k2] += v
+        if tot['als'] % 25 == 0:
+            log('%d alimentadores (%s)' % (tot['als'], al))
+            gc.collect()
+    with open(os.path.join(saida, 'indice.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({'gerado': hoje, 'classes': cv_ger, 'gerador': 'gis/gera_trechos_al.py', 'als': indice}, f, ensure_ascii=False, separators=(',', ':'))
+    log('pronto: %s' % json.dumps({k: (round(v / 1000) if k.startswith('m_') else round(v / 1048576, 1) if k == 'bytes' else v) for k, v in tot.items()}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

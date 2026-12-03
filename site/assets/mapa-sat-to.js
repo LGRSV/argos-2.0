@@ -548,6 +548,7 @@
       '.st-cls button.st-longe[aria-pressed="true"]{box-shadow:none;background-image:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 9px);background-size:100% 3px;background-repeat:no-repeat;background-position:0 100%;color:rgb(243 244 244 / .7)}' +
       '.st-cls button.st-longe[aria-pressed="true"]::after{content:"+";margin-left:2px;font-size:10px;vertical-align:super;opacity:.8}' +
       '.st-cls button[aria-disabled="true"]{opacity:.35;cursor:not-allowed;box-shadow:inset 0 -3px 0 #5a636a}.st-cls button[aria-disabled="true"]:hover{background:transparent}' +
+      '.st-lado>.alm-chips{max-width:min(460px,100%)}.st-lado>.alm-chips[hidden]{display:none}' +
       '.st-lado[hidden]{display:none}.st-lado>*{pointer-events:auto}#mapa-to:not(.sat-to) .st-mun{display:none}' +
       // no alto: o aviso e, ao lado (embaixo, se não couber), o botão Fronteira (o card e o botão NAE do mapa do alimentador,
       // .ctl-card/.ctl-nae de extras.js: ligado, o filete colorido embaixo, nas cores dos polos; desligado, riscado)
@@ -577,7 +578,8 @@
       '.lg-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:26px;padding:0 4px}.st-leg>.lg-s:first-child>.lg-h{padding-right:30px}' +
       '.lg-h b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
       '.lg-sub{min-width:0;font:500 11.5px/1.25 var(--f-body,sans-serif);color:var(--lg-mute)}' +
-      '.lg-g{display:grid;grid-template-columns:repeat(3,118px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2) .lg-l{grid-column:span 2}' +
+      '.lg-g{display:grid;grid-template-columns:repeat(3,118px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2):not(.c1) .lg-l{grid-column:span 2}' +
+      '.lg-g.c1{grid-template-columns:minmax(0,362px)}.lg-dz{font:500 11px/1.2 var(--f-body,sans-serif);opacity:.72;margin-left:2px}' +
       '.lg-ctl{display:flex;padding:1px 4px 3px}' +
       '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:26px;padding:0 6px;border-radius:6px;' +
       'font:500 12.5px/1.2 var(--f-body,sans-serif);color:var(--vidro-fg,#f3f4f4);cursor:pointer}' +
@@ -667,7 +669,7 @@
       // celular: a coluna de cima para antes do Tela cheia (a fileira das camadas vai até a beira); a legenda na largura
       // toda, acima do Satélite | Ruas (que no celular fica embaixo à esquerda)
       '@media (max-width:640px){.st-lado{left:8px;top:8px;gap:6px;max-width:calc(100% - 16px)}.st-lado>.st-topo,.st-lado>.st-olho{max-width:calc(100% - 48px)}' +
-      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}' +
+      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c1{grid-template-columns:minmax(0,1fr)}' +
       '.st-mun{width:auto;padding:9px 10px 10px;gap:4px}.st-mun-h b{font-size:var(--t-lg,17px)}.st-mun .st-mun-pr{display:none}' +
       '.st-sat.leaflet-container .leaflet-control-attribution{font-size:9px}}' +
       '@media (prefers-reduced-motion:reduce){.st-card,.st-sat .mt-mn,.st-sat .mt-fio,.st-sat .mt-pino{animation:none}.lg-min svg{transition:none}}';
@@ -883,13 +885,13 @@
     cfgEl.innerHTML = '<div class="st-pop-h"><span>Configurações</span><button type="button" aria-label="Fechar as configurações">×</button></div>';
     cfgEl.firstChild.lastChild.addEventListener('click', () => configuracoes(false));
     cfgEl.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel() : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
-    // (02/12) Abrir alimentador: a pagina completa (padrao) ou no mapa (alimentador-no-mapa.js)
+    // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js, o padrão desde 03/12) ou a página completa antiga
     const ab = document.createElement('div');
     ab.className = 'st-cfg-ab';
-    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="pagina">Página completa (padrão)</option><option value="mapa">No mapa</option></select></label>';
+    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="mapa">No mapa (padrão)</option><option value="pagina">Página completa (a antiga)</option></select></label>';
     const sel = ab.querySelector('select');
     sel.value = alAbrir();
-    sel.addEventListener('change', () => { lsSet('st-al-abrir', sel.value); });
+    sel.addEventListener('change', () => { lsSet('st-al-abrir2', sel.value); });
     cfgEl.append(ab);
     cfgEl.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); configuracoes(false); } };
     cfgEl.hidden = false;
@@ -917,8 +919,31 @@
     }
   }
   // a altura da legenda: o que sobra embaixo da coluna de cima (no celular, no máximo 40% da caixa)
+  // (03/12) no celular, com o painel do alimentador embaixo, a legenda e os botões Satélite | Ruas | ? sobem para cima dele
+  // (antes o painel os cobria); sem o painel, voltam ao lugar de sempre (o CSS)
+  let roPainel = null;
+  function posMovel() {
+    const gv = caixa.querySelector('.gis-vis') || document.querySelector('#mapa-to .gis-vis');
+    const quer = !!(lgs && celular() && alInt && cartaoAl && !cartaoAl.hidden && cartaoAl.getClientRects().length);
+    if (!quer) {
+      if (lgs) { lgs.style.bottom = ''; lgs.style.right = ''; lgs.classList.remove('st-estreita'); }
+      if (gv) { gv.style.bottom = ''; gv.style.left = ''; gv.style.right = ''; }
+      return;
+    }
+    const ph = Math.round(caixa.getBoundingClientRect().bottom - cartaoAl.getBoundingClientRect().top);
+    // a legenda à esquerda e os botões à direita, na mesma altura, logo acima do painel
+    if (gv) { gv.style.bottom = (ph + 8) + 'px'; gv.style.left = 'auto'; gv.style.right = '8px'; }
+    lgs.style.bottom = (ph + 8) + 'px';
+    lgs.style.right = gv ? (Math.round(gv.getBoundingClientRect().width) + 16) + 'px' : '';
+    lgs.classList.add('st-estreita');
+  }
   function lgsMax() {
     if (!lgs || !lado) return;
+    posMovel();
+    // (03/12) onde a coluna da esquerda termina (com os chips dos alimentadores abertos): a pílula do Ctrl+M e as ajudas dele
+    // (faixa-no-mapa.js) começam abaixo dela
+    if (!lado.hidden) caixa.style.setProperty('--st-lado-fim', Math.round(lado.offsetTop + lado.offsetHeight + 8) + 'px');
+    if (cartaoAl && !roPainel && window.ResizeObserver) { roPainel = new ResizeObserver(() => { posMovel(); }); roPainel.observe(cartaoAl); }
     // (02/12) o painel das solicitações e o das Configurações cabem acima da legenda (no mínimo a ficha dela, ~110 px)
     // (no celular, o painel do alimentador embaixo também: o das solicitações para acima dele)
     const pRect = celular() && cartaoAl && !cartaoAl.hidden ? cartaoAl.getBoundingClientRect() : null, cRect = pRect ? caixa.getBoundingClientRect() : null;
@@ -926,8 +951,11 @@
     if (solEl && !solEl.hidden) solEl.style.setProperty('--sol-max', Math.round(Math.max(110, fundo - (lado.offsetTop + solEl.offsetTop + 44))) + 'px');
     if (cfgEl && !cfgEl.hidden) cfgEl.style.maxHeight = Math.round(Math.max(160, caixa.clientHeight - (lado.offsetTop + cfgEl.offsetTop) - (lgs.hidden ? 20 : 120))) + 'px';
     const h = caixa.clientHeight, pe = lado.hidden ? 0 : lado.offsetTop + lado.offsetHeight, base = parseFloat(getComputedStyle(lgs).bottom) || 12;
-    const m = Math.max(90, h - pe - base - 10);
-    lgs.style.setProperty('--st-lgs-max', Math.round(celular() ? Math.min(m, Math.max(140, h * 0.4)) : m) + 'px');
+    // (03/12) no celular com o painel do alimentador, a legenda fica entre a coluna de cima e o painel: o espaço que sobra,
+    // sem o mínimo de 140 px (ele a jogava por cima das Solicitações)
+    const apertado = celular() && alInt && cartaoAl && !cartaoAl.hidden;
+    const m = Math.max(apertado ? 48 : 90, h - pe - base - 10);
+    lgs.style.setProperty('--st-lgs-max', Math.round(celular() ? (apertado ? m : Math.min(m, Math.max(140, h * 0.4))) : m) + 'px');
     // e a lista da busca (presa ao olho) vai até o pé do mapa
     if (olhoEl && !lado.hidden) lado.style.setProperty('--st-res-max', Math.round(Math.max(160, h - (lado.offsetTop + olhoEl.offsetTop + olhoEl.offsetHeight) - 22)) + 'px');
   }
@@ -1174,7 +1202,7 @@
   function legenda() {
     const d = dono();
     let h = d === 'faixa' ? legFaixa() : d === 'insp' ? legInsp() : d === 'nae' ? legNae() : legRede(d === 'neutro');
-    if (d === 'faixa') h += legT3();
+    if (d === 'faixa' && !legAl()) h += legT3();         // (com alimentador aberto, a Faixa dele já conta T1, T2 e T3)
     if (cams.has('faixa')) h += legOs();
     if (cams.has('faixa')) h += legSol();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
@@ -1187,7 +1215,19 @@
   const SIT_CURTO = { dia: 'Em dia', vence: 'Vence em breve', vencida: 'Vencida', sem: 'Sem registro' };
   const MN_CURTO = { venc: 'Vencidas', pend: 'No prazo', fora: 'Exec. fora do prazo', exec: 'Exec. no prazo' };
   const naoCarregou = nome => `<span class="st-fa st-semreg lg-carrega">${nome} não carregou</span>`;
+  // (03/12, pedido do dono: "uma legenda só") com um alimentador aberto, a legenda é a mesma, com os km dele (o ativo: a
+  // classificação do mapa, T1/T2/T3 ligados); null sem alimentador aberto
+  const legAl = () => { try { return alInt && ALM && !ALM.carregando() ? ALM.legenda() : null; } catch (e) { return null; } };
   function legFaixa() {
+    const la = legAl();
+    if (la && vistaFx === 'ano') {
+      const anos = Object.keys(la.ano).map(Number).filter(a => la.ano[a] > 0).sort((x, y) => y - x);
+      return secao('Faixa', `${esc(la.cod)} · km pelo ano da última limpeza (T1/T2/T3 ligados)`,
+        anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(la.ano[a]), dica: `Mostrar ou esconder o que foi limpo em ${a}` })).join('') +
+        ficha({ cor: FUNDOCOR, nome: 'Sem registro', num: kmC(la.sem), dica: 'Vãos sem limpeza registrada (pendentes)' }), seletorFx());
+    }
+    if (la) return secao('Faixa', `${esc(la.cod)} · km · situação hoje (prazo da classe de cada vão)`,
+      SIT_LEG.map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(la.sit[x]), dica: `${SIT_NOME[x]}: mostrar ou esconder` })).join(''), seletorFx(), 2);
     if (vistaFx === 'ano') {
       const pronta = ativo === conjA && F, k = kmAno(), sub = 'km de T1/T2 pelo ano da última limpeza' + onde();
       if (!pronta) return secao('Faixa', sub, conjA.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
@@ -1229,6 +1269,13 @@
       ficha({ cls: 'osa', nome: 'Abertas', num: NF0.format(ab), dica: 'Criadas, programadas, despachadas e a reprogramar' }) + nota, '', 2);
   }
   function legRede(neutro) {
+    const la = legAl();
+    // (03/12) alimentador aberto: o que cada cor é, com os km dele (a mesma classificação das cores do mapa inteiro)
+    if (la && !neutro) {
+      const DIZ = { T1: 'tronco: DJ até o 1º religador e o caminho entre cidades', T2: 'depois de religador', T3: 'depois de chave fusível' };
+      return secao('Rede', `${esc(la.cod)} · ${NF0.format(la.nT)} trechos · km · as outras redes ficam apagadas`,
+        ['T1', 'T2', 'T3'].map(c => ficha({ cor: COR[c], nome: `${c} <small class="lg-dz">${DIZ[c]}</small>`, num: kmC(la.km[c]), dica: `${c}: ${DIZ[c]}` })).join(''), '', 1);
+    }
     let n = '';
     // (as classes ligadas no T1 T2 T3; o T3 é desenhado por rede-t3.js)
     const cl = ['T1', 'T2', 'T3'].filter(c => (c === 'T3' ? t3On : !clsOff.has(c))).join('/') || 'nenhuma classe ligada';
@@ -3421,7 +3468,8 @@
     '#mapa-to .st-volta svg{width:20px;height:20px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
     '@media (max-width:640px){.st-olho>.st-volta{width:44px;height:44px;min-height:44px}}' +
     // o alimentador aberto aqui (abreAl): o aviso curto embaixo; o cartão vira o painel dele, mais largo e mais alto
-    '.st-alc.alc-int{width:min(400px,calc(100% - 24px));max-height:calc(100% - 76px)}' +
+    // (03/12) o painel termina acima dos botões Satélite | Ruas | ? do canto (eles ficavam cobertos)
+    '.st-alc.alc-int{width:min(400px,calc(100% - 24px));max-height:calc(100% - 156px)}' +
     // a tabela de classes do alimentador aberto (a do painel antigo)
     '.alc-tab{width:100%;border-collapse:collapse;font:500 12.5px/1.3 var(--f-body,sans-serif);font-variant-numeric:tabular-nums}' +
     '.alc-tab th,.alc-tab td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--vidro-borda,rgba(255,255,255,.1))}.alc-tab th:first-child,.alc-tab td:first-child{text-align:left}' +
@@ -3429,7 +3477,10 @@
     '.alc-tab td i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--c)}.alc-r small{color:rgb(243 244 244 / .7)}' +
     '.alc-antiga{justify-self:start;font:500 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .55);text-decoration:underline dotted;text-underline-offset:3px}' +
     '.alc-antiga:hover{color:rgb(243 244 244 / .85)}.alc-antiga:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
-    '@media (max-width:640px){.st-alc.alc-int{max-height:55%}}' +
+    // (03/12) no celular o painel aberto fica mais baixo (o mapa precisa aparecer entre a coluna de cima e ele); a legenda e
+    // os botões Satélite | Ruas | ? ficam lado a lado logo acima dele (posMovel), a legenda numa linha só quando recolhida
+    '@media (max-width:640px){.st-alc.alc-int{max-height:38%}.st-lgs.st-estreita .lg-fechada .lg-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
+    '.st-lgs.st-estreita .lg-fechada .lg-h{min-width:0;flex-wrap:nowrap}}' +
     // com o alimentador aberto, a rede dos outros esmaecida (as linhas T1/T2, o T3 vetorial e os quadros de T1/T2/T3); a BT,
     // os ativos, os pontos das camadas (st-pts) e o realce do mouse (st-realce) ficam como estão
     '.st-al-on .leaflet-st-linhas-pane>canvas:not(.st-realce):not(.st-pts),.st-al-on .leaflet-st-t3-pane>.leaflet-layer,' +
@@ -3552,8 +3603,7 @@
     // (aberto: a tabela de classes do painel antigo, trechos e km de T1/T2/T3 e o total)
     const km = P ? [P[0], P[1], P[2]] : null;
     // (02/12) com mais de um alimentador aberto, os números são a soma de todos (a lista de trechos é a da aba escolhida)
-    const kmH = (R0 && R0.n > 1 ? `<p class="alc-soma" style="margin:0 0 4px;font:600 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .75)">Soma de ${R0.n} alimentadores: ${R0.cods.map(esc).join(' + ')}</p>` : '') +
-      (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
+    const kmH = (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
       '<tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>' +
       ['T1', 'T2', 'T3'].map(c => `<tr><td><i style="--c:${COR[c]}"></i>${c}</td><td>${NF0.format(R0.classes[c][0])}</td><td>${kmTxt(R0.classes[c][1])}</td></tr>`).join('') +
       `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
@@ -3640,7 +3690,7 @@
       `${muns.length ? `<div class="alc-mun" aria-label="Municípios">${muns.slice(0, 6).map(x => `<span>${esc(x.m.nome)}</span>`).join('')}${muns.length > 6 ? `<span>+${muns.length - 6}</span>` : ''}</div>` : ''}` +
       kmH + `<div class="alc-l">${linhas.map(([t, v]) => `<div class="alc-r"><span>${t}</span><div>${v}</div></div>`).join('')}</div>` +
       `${blocos ? '<div data-alm="lista"></div>' : ''}${blocoOs(cod)}` +
-      `<a class="alc-antiga" href="${urlAntiga}" target="_blank" rel="noopener" title="A página do alimentador de antes (croqui, Ctrl+M, relatórios), numa aba nova">abrir a página antiga do alimentador ↗</a></div>` +
+      `<a class="alc-antiga" href="${urlAntiga}" target="_blank" rel="noopener" title="A página do alimentador de antes (classificação do ARGOS 1.0, croqui, relatórios), numa aba nova">abrir página completa ↗</a></div>` +
       `<div class="alc-b"><button type="button" data-acao="zoom">${IC_ZOOM}Zoom na rede</button>` +
       (integ ? '<button type="button" data-acao="fecha-al" title="Fechar o alimentador e voltar ao mapa como estava (Esc)">Fechar alimentador</button>'
         : `<button type="button" data-acao="faixa" title="Abrir o alimentador aqui no mapa, já no modo Faixa (limpeza de faixa por trecho)">${IC_FX}Faixa <kbd>${MAC_M}</kbd></button>` +
@@ -3665,7 +3715,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204c'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261203un1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -3681,20 +3731,30 @@
         mudou: () => {
           if (!alInt) return;
           const p = ALM.aberto();
-          if (p && p !== alInt.cod && !ALM.carregando()) { alInt.cod = p; cartaoCod = p; if (cartaoAl) cartaoAl.setAttribute('aria-label', 'Alimentador ' + p); }
+          if (p && p !== alInt.cod && !ALM.carregando()) {
+            alInt.cod = p; cartaoCod = p;
+            if (cartaoAl) { cartaoAl.setAttribute('aria-label', 'Alimentador ' + p); const c = cartaoAl.querySelector('.alc-c'); if (c) c.scrollTop = 0; }   // (outro ativo: o painel do topo)
+          }
           if (cartaoCod === alInt.cod) enchCartao();
           if (FXM) FXM.confere();
         },
         fechaTudo: () => fechaAl(true),
         faixa: () => ligaFaixa(), faixaAtiva: () => !!(FXM && FXM.ativo()), mac: MAC,
         codigos: () => { infoAl(''); return [...als.keys()].sort(); },
+        // (03/12) os chips mudaram: a coluna da esquerda cresceu ou encolheu (a legenda e o enquadramento acompanham), e a
+        // legenda passa a contar o ativo
+        chipsMudou: () => { lgsMax(); if (alInt && estado === 'on') poeAviso(legenda()); },
       });
+      // os chips dos alimentadores abertos ficam na coluna da esquerda, logo abaixo da fileira de camadas (perto da busca;
+      // nunca por cima do painel nem da legenda: a coluna e a legenda já se repartem a altura, lgsMax)
+      poeLado();
+      if (camsEl && camsEl.parentNode === lado) camsEl.after(ALM.noChips()); else lado.append(ALM.noChips());
       return ALM;
     }).catch(e => { almP = null; throw e; }));
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
   // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
   let FXM = null, fxmP = null;
-  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261202c'))
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261203un1'))
     .then(() => {
       if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
       FXM = window.ARGOS_FAIXAMAPA.cria({
@@ -3772,6 +3832,9 @@
   function abreAlMapa(cod, modo) {
     if (!cod || !map || estado !== 'on') return false;
     if (alInt && alInt.cod === cod) { if (modo) alModo(modo); return true; }   // (clique repetido não recomeça)
+    // (03/12, pedido do dono: chips) com um aberto, abrir outro (a busca, ARGOS_SATMAP.abreAl) põe mais um chip e faz dele
+    // o ativo do painel; o aberto continua na tela
+    if (alInt && ALM && ALM.lista().length && !ALM.carregando()) { if (modo) alModo(modo); ALM.adiciona(cod, { enquadra: true }); return true; }
     if (!alInt) {
       alInt = { cod, antes: { c: map.getCenter(), z: map.getZoom(), cams: [...cams] } };
       // o limite do arrasto (limites: o estado com 6% de folga) mais largo enquanto o alimentador está aberto: o da beira do
@@ -3860,6 +3923,8 @@
       map.setView(a.antes.c, a.antes.z, { animate: false });   // (02/12, pedido do dono: sem voo ao sair)
     }
     pedeRotulos();
+    posMovel();
+    if (estado === 'on') poeAviso(legenda());              // (a legenda volta a contar o mapa todo)
     return true;
   }
 
@@ -3960,10 +4025,11 @@
   }
   function fechaAlPag() { const s = sob; if (!s) return false; tiraSob(s, true); return true; }
 
-  // (02/12, pedido do dono: "restaura aquele painel do alimentador anterior") Abrir alimentador: pagina completa (padrao: o
-  // mapa e o painel de sempre da pagina dele, num quadro por cima do satelite) ou no mapa (alimentador-no-mapa.js, a opcao
-  // das Configuracoes), guardado em localStorage ('st-al-abrir')
-  const alAbrir = () => (lsGet('st-al-abrir') === 'mapa' ? 'mapa' : 'pagina');
+  // (02/12, pedido do dono: "restaura aquele painel do alimentador anterior") Abrir alimentador: pagina completa ou no mapa.
+  // (03/12, pedido do dono: "unificar a visão dos alimentadores com a página inicial do mapa") o padrão passa a ser NO MAPA
+  // (alimentador-no-mapa.js, com os trechos da mesma classificação do mapa: dados/trechos/<COD>.js); a página completa antiga
+  // fica no link do painel e nas Configurações. Chave nova ('st-al-abrir2'): a escolha antiga ('pagina' era o padrão) não vale
+  const alAbrir = () => (lsGet('st-al-abrir2') === 'pagina' ? 'pagina' : 'mapa');
   function abreAl(cod, modo) {
     if (!cod || !map || estado !== 'on') return false;
     if (alAbrir() === 'mapa') { if (sob) tiraSob(sob, false); return abreAlMapa(cod, modo); }
@@ -4003,11 +4069,12 @@
     if (alInt && (alInt.cod === cod || (ALM && ALM.tem(cod)))) { if (ALM && e && e.latlng) ALM.clique(e.latlng, rIma(tipo === 'touch')); cliqueDoAl(oe); return; }
     // (02/12, bug "dá um zoom e sai sem eu pedir") com um alimentador aberto, o clique na linha de OUTRO (as redes se cruzam
     // e encostam) não fecha o aberto nem voa: primeiro a rede do aberto perto do clique; senão, só o aviso de como trocar
+    // (03/12, chips) sem a rede dos abertos perto do clique, o outro entra junto (mais um chip, ativo no painel), sem mexer na
+    // vista; o × do chip tira só ele
     if (alInt && ALM) {
       if (e && e.latlng && ALM.clique(e.latlng, rIma(tipo === 'touch')) >= 0) { cliqueDoAl(oe); return; }
       cliqueDoAl(oe);
-      avisoSob(`${cod}: ${MAC ? '⌘' : 'Ctrl'}+clique adiciona ao mapa · para abrir só ele, feche este (Esc) e clique nele`);
-      clearTimeout(cliqueLinha.t); cliqueLinha.t = setTimeout(() => avisoSob(null), 3200);
+      if (!ALM.carregando()) ALM.adiciona(cod);
       return;
     }
     if (abreAl(cod)) { cliqueDoAl(oe); return; }
