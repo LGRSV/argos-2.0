@@ -1136,10 +1136,12 @@
     if (!map.getPane('st-divisas')) { const pn = map.createPane('st-divisas'); pn.style.zIndex = 390; pn.style.pointerEvents = 'none'; }
     if (!divRend) divRend = L.canvas({ pane: 'st-divisas', padding: 0.3 });
     // arestas únicas (a mesma aresta nos dois municípios vizinhos conta uma vez) e encadeadas em linhas
-    const kp = p => p[0] + ',' + p[1], arestas = new Map(), viz = new Map();
+    const kp = p => p[0] + ',' + p[1], arestas = new Map(), viz = new Map(), polosAr = new Map();
     for (const a of Object.values(Dv.mun)) for (const { s: P } of a.aneis) for (let i = 1; i < P.length; i++) {
       const u = kp(P[i - 1]), v = kp(P[i]); if (u === v) continue;
       const k = u < v ? u + '|' + v : v + '|' + u;
+      const pl = (a.m && a.m.polo) || '';                   // (03/12) os polos de cada aresta: divisa entre polos = linha grossa
+      let ps = polosAr.get(k); if (!ps) polosAr.set(k, ps = new Set()); ps.add(pl);
       if (arestas.has(k)) continue;
       arestas.set(k, [u, v]);
       for (const [x, y] of [[u, v], [v, u]]) { let l = viz.get(x); if (!l) viz.set(x, l = []); l.push(y); }
@@ -1155,6 +1157,18 @@
     const op = { pane: 'st-divisas', renderer: divRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#000', weight: 3.2, opacity: 0.35 }, op)));
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#fff', weight: 1.6, opacity: 0.95, dashArray: '6 5' }, op)));
+    // (03/12, pedido do João) a divisa entre dois POLOS: linha contínua mais grossa por cima do tracejado dos municípios
+    const vizP = new Map(), arP = [];
+    for (const [k, ps] of polosAr) if (ps.size > 1) { const [u, v] = arestas.get(k); arP.push([u, v]); for (const [x, y] of [[u, v], [v, u]]) { let l = vizP.get(x); if (!l) vizP.set(x, l = []); l.push(y); } }
+    const usadaP = new Set(), linP = [];
+    const andaP = (u, v) => { const ln = [u, v]; usadaP.add(ek(u, v)); let a = u, b = v;
+      while (vizP.get(b).length === 2) { const c = vizP.get(b).find(x => x !== a && !usadaP.has(ek(b, x))); if (c === undefined) break; usadaP.add(ek(b, c)); ln.push(c); a = b; b = c; }
+      return ln; };
+    for (const [u, l] of vizP) if (l.length !== 2) for (const v of l) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
+    for (const [u, v] of arP) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
+    const llP = linP.map(ln => simplifica(ln.map(k => k.split(',').map(Number)), 0.12).map(([x, y]) => svgLL(x, y))).filter(l => l.length > 1);
+    divL.addLayer(L.polyline(llP, Object.assign({ color: '#000', weight: 6.5, opacity: 0.45 }, op)));
+    divL.addLayer(L.polyline(llP, Object.assign({ color: '#fff', weight: 3.4, opacity: 0.95 }, op)));
     const nomes = [];                                       // [{a, mk}]: o marcador de cada nome (segue a tela: nomesNaTela)
     for (const a of Object.values(Dv.mun)) {
       const r = a.rot; if (!r) continue;
