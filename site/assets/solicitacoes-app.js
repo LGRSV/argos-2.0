@@ -22,14 +22,15 @@
   const NF0 = new Intl.NumberFormat('pt-BR'), NF1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const CSS = '.st-solw{width:min(300px,calc(100vw - 40px));color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
     'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));font:500 12.5px/1.35 var(--f-body,sans-serif);box-sizing:border-box}' +
-    '.st-solw[hidden]{display:none}.sol-h{display:flex;align-items:stretch;min-height:40px}' +
+    '.st-solw[hidden]{display:none}.st-solw{position:relative;z-index:6}.sol-h{display:flex;align-items:stretch;min-height:40px}' +
     '.sol-t{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;cursor:pointer;font:600 13px var(--f-body,sans-serif)}' +
     '.sol-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;flex:none;cursor:pointer}' +
     '.sol-t:focus-visible,.sol-b:focus-visible,.sol-p button:focus-visible,.sol-p input:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.sol-t i{flex:none;width:10px;height:10px;border-radius:2px;background:#f97316;box-shadow:0 0 0 2px #0b0f14,0 0 0 3px #fff}.sol-t[aria-pressed="false"] i{background:transparent;box-shadow:0 0 0 2px #0b0f14,0 0 0 3px rgb(255 255 255 / .75)}' +
     '.sol-t em{margin-left:auto;font-style:normal;font-weight:500;color:rgb(243 244 244 / .7)}.sol-t[aria-pressed="false"]{color:rgb(243 244 244 / .65)}' +
-    '.sol-b svg{width:14px!important;height:14px!important;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.sol-b[aria-expanded="true"] svg{transform:rotate(180deg)}' +
-    '.sol-p{display:grid;gap:8px;padding:0 10px 10px;max-height:var(--sol-max,min(40vh,360px));overflow:auto;overscroll-behavior:contain}.sol-p[hidden]{display:none}' +
+    '.sol-b svg{width:17px!important;height:17px!important;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;opacity:.85}.sol-b:hover,.sol-b[aria-expanded="true"]{background:rgb(255 255 255 / .12);border-radius:0 var(--r2,10px) var(--r2,10px) 0}' +
+    '.sol-p{position:absolute;left:0;top:calc(100% + 4px);z-index:30;box-sizing:border-box;width:min(340px,calc(100vw - 24px));display:grid;gap:8px;padding:10px;border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);background:rgba(15,20,23,.97);box-shadow:var(--sh-vidro,0 4px 16px rgb(0 0 0 / .5));max-height:var(--sol-max,min(60vh,520px));overflow:auto;overscroll-behavior:contain}.sol-p[hidden]{display:none}' +
+    '.sol-cfg{display:grid;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid rgb(255 255 255 / .16)}.sol-cfg>b{font:700 10.5px var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:rgb(243 244 244 / .6)}' +
     '.sol-l{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.sol-l>b{width:100%;font:700 10.5px var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:rgb(243 244 244 / .6)}' +
     '.sol-f{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 8px;border:0;border-radius:7px;background:rgb(255 255 255 / .07);color:inherit;font:600 12px var(--f-body,sans-serif);cursor:pointer}' +
     '.sol-f i{width:9px;height:9px;border-radius:2px;background:var(--c)}.sol-f small{font-weight:500;color:rgb(243 244 244 / .65)}' +
@@ -73,7 +74,7 @@
     const cfg = (() => { try { return Object.assign({ on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }, JSON.parse(localStorage.getItem('sol-cfg') || '{}')); } catch (e) { return { on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }; } })();
     const grava = () => { try { localStorage.setItem('sol-cfg', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
     let S = null, carregou = null, aberto = false, aba = 'mapa', visivel = false, sel = null;
-    let camada = null, trs = null, realce = null, pop = null;
+    let camada = null, trs = null, realce = null, pop = null, cfgBloco = null;
     let ultLista = [], idx = null, hovTr = null;                  // (ímã: os itens à vista, o índice em grade e o realce do trecho)
     const marcas = new Map();                                     // (n da solicitação → quadradinho)
     if (!map.getPane('st-sol')) { const p = map.createPane('st-sol'); p.style.zIndex = 645; }
@@ -104,8 +105,8 @@
       // navegador); a setinha só abre e fecha o painel de filtros
       el.innerHTML = `<div class="sol-h"><button type="button" class="sol-t" aria-pressed="${cfg.on}" title="${cfg.on ? 'Tirar as solicitações do mapa' : 'Mostrar as solicitações no mapa'} (planilha SOLICITAÇÕES APP)">` +
         `<i aria-hidden="true"></i>Solicitações<em>${n === null ? (carregou ? '…' : '') : NF0.format(n) + (cfg.on ? '' : ' · ocultas')}</em></button>` +
-        `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" aria-label="Filtros das solicitações" title="Abrir ou fechar os filtros">` +
-        '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px!important;height:14px!important;min-height:0!important;flex:none"><path d="m6 9 6 6 6-6"/></svg></button></div><div class="sol-p" id="sol-p"' + (aberto ? '' : ' hidden') + '></div>';
+        `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" aria-haspopup="true" aria-label="Filtros das solicitações e configurações da faixa" title="Filtros das solicitações e configurações da faixa">` +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;flex:none"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h16"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div><div class="sol-p" id="sol-p"' + (aberto ? '' : ' hidden') + '></div>';
       if (aberto) pintaPainel();
     }
     function conta(f) { const c = {}; if (S) for (const o of S.s) if (!o.imp) { const k = f(o); c[k] = (c[k] || 0) + 1; } return c; }
@@ -121,6 +122,11 @@
           `<div class="sol-l" role="group" aria-label="Prioridade"><b>Prioridade</b>${PRI.map(k => `<button type="button" class="sol-f" data-sol-pri="${k}" aria-pressed="${cfg.pri.includes(k)}" style="--c:${PRI_COR[k]}"><i></i>${k}<small>${NF0.format(cp[k] || 0)}</small></button>`).join('')}</div>` +
           `<div class="sol-l" role="group" aria-label="Classe do trecho"><b>Classe</b>${CLS.map(k => `<button type="button" class="sol-f" data-sol-cls="${k}" aria-pressed="${cfg.cls.includes(k)}" style="--c:${CLS_COR[k]}"><i></i>${k}<small>${NF0.format(cc[k] || 0)}</small></button>`).join('')}</div>` +
           `<p class="sol-n">${NF0.format(S.s.filter(passa).length)} de ${NF0.format(S.total - S.improcedentes)} procedentes · o quadradinho é o ativo inicial; de perto, o trecho tracejado. ${NF0.format(S.loc.trecho)} com o trecho pela rede, as outras só pelos ativos.</p>`;
+        // (05/12, pedido do dono) as Configurações da faixa no mesmo menu (prazo de vencimento T1/T2/T3 e abrir alimentador)
+        if (ctx.config) {
+          if (!cfgBloco) { cfgBloco = document.createElement('div'); cfgBloco.className = 'sol-cfg'; cfgBloco.innerHTML = '<b>Configurações da faixa</b>'; cfgBloco.append(ctx.config()); }
+          p.append(cfgBloco);
+        }
       } else {
         imps.sort((a, b) => String(b.d).localeCompare(String(a.d)));
         p.innerHTML = tabs + `<p class="sol-n">Improcedentes: <b>Contratada = NÃO</b> na planilha (não há coluna de procedência). Ficam fora do mapa.</p>` +
@@ -145,6 +151,8 @@
       if (t.dataset.sol === 'on') { liga(t.checked); foco('[data-sol="on"]'); }
       else if (t.dataset.sol === 'impmapa') { cfg.impMapa = t.checked; grava(); desenha(); }
     });
+    // (05/12) o menu fecha sozinho ~400 ms depois de o mouse sair dele; no toque, ao tocar fora
+    if (ctx.autoFecha) ctx.autoFecha([el], () => aberto, () => { aberto = false; pintaBotao(); ctx.mudou && ctx.mudou(); });
     // liga ou desliga as solicitações no mapa (o quadradinho do cabeçalho e a caixa "Mostrar no mapa" do painel)
     function liga(on) {
       cfg.on = !!on; grava(); pintaBotao(); desenha();

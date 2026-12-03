@@ -3,7 +3,7 @@
 // - Cada coisa clicável (solicitações do app, linhas T1/T2, ativos da base GIS...) se registra aqui como FONTE:
 //   registra(map, { nome, bonus, exclusivo, achar(ctx) -> {id, d, pos, ...} | null, realca(h|null, ctx), abre(h, ctx) }).
 // - O raio do ímã depende do zoom: de longe é maior (o alvo tem poucos pixels), de perto menor; no toque, maior ainda
-//   (o dedo). raio(z, toque): mouse 28 px (zoom 7 ou menos) a 18 px (zoom 16 ou mais); toque 36 a 28 px.
+//   (o dedo). raio(z, toque): mouse 10 px (zoom 7 ou menos) a 6 px (zoom 16 ou mais); toque 22 a 16 px (05/12: só bem de perto, a pedido do dono).
 // - Leve: o mouse só é lido no pointermove, no máximo uma vez por quadro (requestAnimationFrame), e cada fonte consulta o
 //   índice em grade (Grade) dos itens à vista, refeito só quando a vista muda: nada de varrer tudo a cada movimento.
 // - Quem ganha: a menor distância, com um bônus em px para os pontos (ativos, solicitações: bonus 10 = ganham da linha quando
@@ -19,7 +19,7 @@
   const MED = { n: 0, soma: 0, max: 0, ult: [], montagens: {} };
   const raio = (z, toque) => {
     const t = Math.max(0, Math.min(1, ((+z || 0) - 7) / 9));
-    return Math.round((toque ? 36 - 8 * t : 28 - 10 * t) * 10) / 10;
+    return Math.round((toque ? 22 - 6 * t : 10 - 4 * t) * 10) / 10;
   };
   function mede(ms) {
     MED.n++; MED.soma += ms; if (ms > MED.max) MED.max = ms;
