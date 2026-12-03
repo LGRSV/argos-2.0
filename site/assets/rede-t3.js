@@ -216,7 +216,7 @@
       if (!N) return { t: 'perto', id: m.id, al: null };
       const K = 256 * Math.pow(2, m.z), r = m.px / K, wx = X(m.lon), wy = Y(m.lat);
       const ds = await Promise.all(nomesDe(N, wx - r, wy - r, 2 * r, 0).map(n => celula(N, n, ++vez)));
-      let best = r * r, ai = -1;
+      let best = r * r, ai = -1, bd = null, bi = -1;
       for (const d of ds) {
         const { xs, ys, ini, bb, al } = d, np = ini.length - 1;
         for (let i = 0; i < np; i++) {
@@ -227,11 +227,27 @@
             let t = l2 ? ((wx - ax) * dx + (wy - ay) * dy) / l2 : 0;
             t = t < 0 ? 0 : t > 1 ? 1 : t;
             const ex = ax + t * dx - wx, ey = ay + t * dy - wy, d2 = ex * ex + ey * ey;
-            if (d2 < best) { best = d2; ai = al[i]; }
+            if (d2 < best) { best = d2; ai = al[i]; bd = d; bi = i; }
           }
         }
       }
-      return { t: 'perto', id: m.id, al: ai >= 0 ? ind.als[ai] : null, px: ai >= 0 ? Math.sqrt(best) * K : null };
+      if (ai < 0) return { t: 'perto', id: m.id, al: null, px: null };
+      // (03/12) a geometria, para o realce na tela: o pedaço mais perto (lin, em [lat, lon], e o comprimento em metros) e os
+      // outros pedaços do mesmo alimentador nas células lidas (irm, no máximo ~3000 pontos)
+      const ll = (xs, ys, a, b) => { const o = []; for (let j = a; j < b; j++) o.push([+LAT(ys[j]).toFixed(6), +(xs[j] * 360 - 180).toFixed(6)]); return o; };
+      const lin = ll(bd.xs, bd.ys, bd.ini[bi], bd.ini[bi + 1]);
+      let mt = 0;
+      for (let j = bd.ini[bi]; j < bd.ini[bi + 1] - 1; j++) mt += Math.hypot(bd.xs[j + 1] - bd.xs[j], bd.ys[j + 1] - bd.ys[j]);
+      mt *= 40075016.686 * Math.cos(LAT(wy) * Math.PI / 180);
+      const irm = []; let np = 0;
+      for (const d of ds) {
+        for (let i = 0; i < d.ini.length - 1 && np < 3000; i++) {
+          if (d.al[i] !== ai || (d === bd && i === bi)) continue;
+          np += d.ini[i + 1] - d.ini[i];
+          irm.push(ll(d.xs, d.ys, d.ini[i], d.ini[i + 1]));
+        }
+      }
+      return { t: 'perto', id: m.id, al: ind.als[ai], px: Math.sqrt(best) * K, lin, m: Math.round(mt), irm };
     }
     // as células que o quadro (z, x, y) toca, com a margem mg (em coordenadas do mundo)
     function nomesDe(N, X0, Y0, sp, mg) {
@@ -361,7 +377,7 @@
   });
   function recebe(e) {
     const m = e.data;
-    if (m.t === 'perto') { const f = pertoEsp.get(m.id); pertoEsp.delete(m.id); if (f) f(m.al ? { al: m.al, px: m.px } : null); return; }
+    if (m.t === 'perto') { const f = pertoEsp.get(m.id); pertoEsp.delete(m.id); if (f) f(m.al ? { al: m.al, px: m.px, lin: m.lin, m: m.m, irm: m.irm } : null); return; }
     if (m.t === 'mem') { if (memResp) { memResp(m); memResp = null; } return; }
     if (m.t !== 'q') return;
     const cv = espera.get(m.id);

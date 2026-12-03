@@ -678,7 +678,7 @@
   // (pedido do usuário: "um usuário novo acha que não tem T3") o T3 só é desenhado do zoom Z_T3_VIS em diante (rede-raster.js
   // e rede-t3.js): de longe, o botão T3 ligado fica com o filete tracejado e o aviso no title (o mais leve: nenhum quadro a
   // mais para baixar de longe)
-  const Z_T3_VIS = 9;
+  const Z_T3_VIS = 0;                                          // (03/12: o T3 aparece em todo zoom e se seleciona já na tela inicial)
   function avisoT3() {
     const b = clsCard && clsCard.querySelector('button[data-c="T3"]');
     if (!b || !map) return;
@@ -3425,6 +3425,7 @@
       caixa.append(cartaoAl);
     }
     const novo = cartaoCod !== cod;
+    if (!t3Entra) tiraT3Sel();
     cartaoCod = cod; cartaoPonto = ll || null;
     if (novo) { osSel = null; realcaOs(null); delete cartaoAl.dataset.todas; }
     cartaoAl.hidden = false;
@@ -3444,6 +3445,7 @@
     const dentro = cartaoAl.contains(document.activeElement);
     cartaoAl.hidden = true;
     cartaoCod = null; cartaoPonto = null; osSel = null; alFixo = null;
+    tiraT3Sel();
     realcaOs(null); poeRealceLinha();
     if (dentro || foco) caixaSat.focus({ preventScroll: true });
     return true;
@@ -3492,6 +3494,9 @@
       `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
       : `<div class="alc-km">${['T1', 'T2', 'T3'].map((c, i) => `<div style="--c:${COR[c]}"><span>${c}</span><b>${km ? kmMini(km[i]) : '…'}</b></div>`).join('')}</div>`);
     const linhas = [];
+    // (03/12) T3 selecionado na tela (clique no ramal): o trecho e a parte do alimentador em T3
+    if (t3Sel && t3Sel.al === cod) linhas.push(['T3', `<span style="color:${COR.T3}">●</span> <b>ramal T3 selecionado</b>${t3Sel.m ? ` · trecho de ${t3Sel.m < 1000 ? t3Sel.m + ' m' : kmTxt(t3Sel.m)}` : ''}` +
+      `${P && P[2] ? `<br><em>${kmTxt(P[2])} em T3 neste alimentador</em>` : ''}`]);
     // NAE (Crítica, 12 meses: o nae.txt; aberto aqui, a Crítica da página dele, todos os trechos)
     const N = DADOS.nae, an = N && N.als.find(x => x.cod === cod);
     // (aberto: o detalhe do painel antigo, resumoNae: o total no alimentador, por tipo, e por que a soma dos trechos dá outro número)
@@ -4005,6 +4010,7 @@
   // O T3 é imagem (rede-raster.js / rede-t3.js), sem linha interativa: parado o mouse 90 ms, o vão de MT mais perto a até 8 px
   // (/api/vao/perto?leve=1, gis/api_vao.py) diz o alimentador, que fica escolhido como ao passar numa linha T1/T2 (realce,
   // balão, Ctrl+M e o clique abrem o dele). Sem vão perto, solta.
+  const Z_T3_SEL = 5;
   let sobreT3 = false, t3T = 0, t3Seq = 0, t3Ult = null;
   const API_VAO = new URL('/api/vao/perto', location.href).href;
   // sem o servidor da /api/vao/ (o site publicado no github.io, ?estatico=1, ou um 404 dela antes nesta página): não pede
@@ -4021,18 +4027,52 @@
   }
   // clique (ou toque) no T3 sem o servidor da /api/vao/: o alimentador do vão mais perto (até 10 px; 24 no toque) abre como o da
   // linha T1/T2 (cliqueLinha). Com o servidor local, o clique segue o caminho de antes (sobreT3, rede-raster.js)
+  // (03/12, pedido do dono: "era pra eu poder selecionar o T3 na tela inicial") clique ou toque no ramal T3: seleciona o trecho
+  // (realce amarelo com halo, e os outros ramais do alimentador ao redor mais finos) e abre o cartão do alimentador, com a
+  // linha "T3" (trecho e km em T3) e os botões Zoom na rede / Faixa / Abrir alimentador. Geometria do vetorial do T3
+  // (ARGOS_T3.perto, no navegador; vale com e sem servidor)
+  let t3Sel = null, t3Entra = false, t3Lay = null;
+  function tiraT3Sel() { t3Sel = null; if (t3Lay) { t3Lay.remove(); t3Lay = null; } }
+  function poeT3Sel(r, cod, ll) {
+    tiraT3Sel();
+    if (!r || !r.lin || !map) return;
+    if (!map.getPane('st-t3sel')) { const p = map.createPane('st-t3sel'); p.style.zIndex = 420; p.style.pointerEvents = 'none'; }
+    const rd = L.canvas({ pane: 'st-t3sel', padding: 0.3 });
+    t3Sel = { al: cod, m: r.m };
+    t3Lay = L.layerGroup([
+      ...(r.irm && r.irm.length ? [L.polyline(r.irm, { renderer: rd, interactive: false, color: '#fff3b0', weight: 2.8, opacity: 0.95 })] : []),
+      L.polyline(r.lin, { renderer: rd, interactive: false, color: '#ffffff', weight: 8, opacity: 0.9, lineCap: 'round' }),
+      L.polyline(r.lin, { renderer: rd, interactive: false, color: '#facc15', weight: 4.5, opacity: 1, lineCap: 'round' }),
+      // (de longe o trecho tem poucos pixels: o anel marca onde ele está)
+      L.circleMarker(ll || r.lin[Math.floor(r.lin.length / 2)], { renderer: rd, interactive: false, radius: 12, color: '#ffffff', weight: 2.5, fillColor: '#facc15', fillOpacity: 0.25, opacity: 0.95 }),
+    ]).addTo(map);
+  }
+  function selT3(al, e) {
+    if (!map || estado !== 'on' || alInt || !e || !e.latlng) return;
+    const ll = e.latlng, z = map.getZoom(), toque = ponteiro === 'touch';
+    if (e.originalEvent) e.originalEvent._stLinha = true;
+    const g = window.ARGOS_T3 && ARGOS_T3.perto ? ARGOS_T3.perto(ll.lat, ll.lng, z, toque ? 24 : 12) : Promise.resolve(null);
+    g.then(r => {
+      if (!map || estado !== 'on' || alInt) return;
+      const cod = (r && r.al) || al;
+      if (!cod) return;
+      t3Entra = true;
+      try { abreCartao(cod, ll); poeT3Sel(r && r.al === cod ? r : null, cod, ll); } finally { t3Entra = false; }
+      enchCartao();
+    });
+  }
   function cliqueT3(e) {
-    if (!semApiVao() || !t3On || !map || map.getZoom() < 9 || !e.latlng || voandoN || estado !== 'on') return;
+    if (!t3On || !map || map.getZoom() < Z_T3_SEL || (!semApiVao() && map.getZoom() >= 15) || !e.latlng || voandoN || estado !== 'on') return;
     const z = map.getZoom(), toque = ponteiro === 'touch', ll = e.latlng;
     t3Perto(ll, z, toque ? 24 : 10).then(al => {
-      if (!al || estado !== 'on' || !map || alInt || sob || !grupos.has(al)) return;
-      cliqueLinha(al, e);
+      if (!al || estado !== 'on' || !map || alInt || sob) return;
+      selT3(al, e);
     });
   }
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
-    if (!t3On || !map || map.getZoom() < 9 || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
+    if (!t3On || !map || map.getZoom() < Z_T3_SEL || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
@@ -4040,7 +4080,7 @@
         .then(al => {
           if (n !== t3Seq || estado !== 'on' || !map) return;
           if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
-          if (al && grupos.has(al)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
+          if (al && (grupos.has(al) || infoAl(al).se !== undefined)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
           else if (sobreT3) { sobreT3 = false; realca(null); map.getContainer().style.cursor = ''; }
         }).catch(() => {});
     }, 90);
@@ -4487,7 +4527,7 @@
       if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, ponteiro === 'touch' ? 24 : 12) >= 0) { cliqueDoAl(e.originalEvent); return; }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
-      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { cliqueLinha(sobre, e); return; }
+      if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { selT3(sobre, e); return; }
       if (!naLinha && !alInt && !sob && !sobre && !pontos.em(e.containerPoint) && !(ponteiro === 'touch' && fronteira && !niv.mun)) cliqueT3(e);   // (o T3 sem a /api/vao/: o vão mais perto, no navegador)
       if (ponteiro === 'touch' && !naLinha) { if (rotAl) { rotAl = null; pedeRotulos(); } realca(null); if (balao) balao.hidden = true; }
       // um ponto (losango, foco, número da NAE): no toque, o balão dele (o mouse já o mostra ao passar); não abre nada

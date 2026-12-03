@@ -45,7 +45,7 @@
   };
   const TEMAS = ['faixa', 'nae', 'insp', 'imn', 'man'];
   const Z_CLIQUE = 15;
-  const Z_T3_DE = 9, Z_MT = 12;                             // T3 aparece do zoom 9 (some de longe); "mt" do 12
+  const Z_T3_DE = 0, Z_MT = 12;                             // T3 aparece em todo zoom (03/12: selecionável já na tela inicial); "mt" do 12
   const ligadas = { t1: true, t2: true, t3: true, mt: true, bt: true, ativos: false };
   // (02/12) a BT começa como o botão BT de mapa-sat-to.js a deixou (localStorage 'st-bt'): este arquivo carrega depois
   // (defer) e antes a camada vinha ligada com o botão desligado
@@ -164,7 +164,7 @@
         const neutro = c === 't3' && tema;
         // T3 de longe (o estado inteiro): mais apagado, para os ~76 mil km não esconderem o T1/T2 e o satélite
         // (30/11: de longe o T3 sujava a pré-visualização) do zoom 9 ao 12 vai de 0,3 a 1 (mais forte a cada zoom)
-        const longe = c === 't3' ? Math.max(0, Math.min(1, 0.3 + (z - Z_T3_DE) * 0.7 / (Z_MT - Z_T3_DE))) : 1;
+        const longe = c === 't3' ? Math.max(0.55, Math.min(1, 0.55 + (z - 7) * 0.45 / (Z_MT - 7))) : 1;   // (03/12) estado inteiro 0,55 (o T3 já aparece na tela inicial, sem esconder T1/T2) até 1 no zoom 12
         p.style.opacity = String(opL * k.op * longe * (neutro ? 0.6 : 1));
         p.style.filter = neutro ? 'saturate(0) brightness(.8)' : '';
       }
