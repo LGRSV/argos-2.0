@@ -5,6 +5,10 @@
 #      conta).
 #   3. T3: depois de chave fusível (ou fusível religadora) ou de outro dispositivo de proteção.
 # Uma derivação sem dispositivo continua com a classe de onde saiu. Chave aberta (NA) não muda a classe.
+# Revisão dos trechos (03/12/2026): religador é o Style Subcode "RD" mesmo com "LAM" no campo do elo (62 religadores
+# monofásicos eram ignorados e deixavam T3 depois deles); a chave do bloco que começa num vão também age quando está
+# cadastrada a até CHAVE_PERTO_M do nó (religador na outra ponta do jumper/by-pass); elo H com ponto ("0.5H") também é
+# elo de transformador. diag_t3.py usa a mesma leitura dos dispositivos (efeitos).
 # Grava gis/classes_vao.json com a classe de TODOS os vãos de MT (os geradores leem dali: gis_lib.classe_vao).
 # Uso: py -3 -X utf8 gis/classifica_regras.py [--simula]    e depois   py -3 -X utf8 gis/reclassifica_tudo.py --de 2
 import collections
@@ -30,6 +34,7 @@ RL = {'RD'}                        # religador de linha (Style Subcode "RD - Rel
 # Proteção (João, 02/12/2026): chave fusível, fusível religadora, interruptora sob carga e faca, todas COM elo cadastrado
 # ("Cap. do dispositivo de Proteção E S" diferente de vazio/0/LAM). Sem elo e LAM = manobra (não muda a classe).
 FUS = {'FU', 'FR', 'IS', 'CF'}
+CHAVE_PERTO_M = 30.0   # chave do bloco a até isso do nó onde o bloco começa (mesmo poste/estrutura) também age nele
 
 
 def sem_acento(s):
@@ -76,50 +81,93 @@ class Poligonos:
         return None
 
 
-def main():
-    t0 = time.time()
-    simula = '--simula' in sys.argv
-    base = G.pasta_gpkg()
+def le_caps(base):
+    """Name -> "Cap. do dispositivo de Proteção E S" (o elo) de cada chave."""
     con = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_eto.gpkg').replace(os.sep, '/'), uri=True)
     cap = {r[0]: str(r[1] or '').strip() for r in con.execute('select Name, "Cap. do dispositivo de Proteção E S" from equipamentos_isolacao')}
-    lam = {k for k, v in cap.items() if v == 'LAM'}
     con.close()
+    return cap
+
+
+def le_areas(base):
     cc = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_complementares.gpkg').replace(os.sep, '/'), uri=True)
     URB = Poligonos(cc, 'urbano_rural', 'Urbano')
     MUN = Poligonos(cc, 'municipios_gsa')
     cc.close()
+    return URB, MUN
+
+
+def main():
+    t0 = time.time()
+    simula = '--simula' in sys.argv
+    base = G.pasta_gpkg()
+    cap = le_caps(base)
+    URB, MUN = le_areas(base)
     R = F.Rede(base)
+    cls = classifica(R, cap, URB, MUN)
     N = len(R.vid)
-    print('tipos de chave:', collections.Counter(v[4] for v in R.chave_info.values()).most_common(12), flush=True)
-    # dispositivo que encabeça o bloco de cada vão (o vão está logo depois dele)
+    print('%.0f s' % (time.time() - t0))
+    if simula:
+        return
+    out = {R.vid[s]: 'T%d' % cls[s] for s in range(N)}
+    with open(G.CLASSES_VAO, 'w', encoding='utf-8') as f:
+        json.dump({'regra': 'classifica_regras.py: T1 DJ até o 1º RL ou intermunicipal até a área urbana; T2 RL até RL/fusível '
+                            '(LAM não conta); T3 depois de fusível', 'gerado': time.strftime('%Y-%m-%d %H:%M'), 'vaos': out}, f)
+
+
+def protecao(nome, tipo, cap):
+    """Chave de proteção (muda para T3): FU/FR/IS/CF com elo cadastrado (nem vazio, nem 0, nem LAM)."""
+    return tipo in FUS and cap.get(nome, '') not in ('', '0', '0,0', 'LAM')
+
+
+def efeitos(R, cap):
+    """Dispositivo na entrada de cada vão (no nó de montante dele): (ef, nome, elo), listas/dict por vão, com ef[s] =
+    'RL' (religador), 'FU' (proteção com elo) ou None. Também usado pelo diag_t3.py."""
+    lam = {k for k, v in cap.items() if v == 'LAM'}
     disp = {}                                  # nó -> [(nome, tipo, aberta)]
     for nome, (n, aberta, al, xy, tipo) in R.chave_info.items():
         disp.setdefault(n, []).append((nome, tipo, aberta))
+    N = len(R.vid)
+    ef, nome_s, elo_s = [None] * N, [None] * N, {}
+    for s in range(N):
+        u = R.up[s]
+        if u is None:
+            continue
+        cands = disp.get(u, [])
+        # (03/12/2026, revisão dos trechos) a chave do bloco que COMEÇA neste vão, cadastrada a poucos metros do nó (no
+        # mesmo poste, na outra ponta do jumper/by-pass): ex. religador 7900618193 (PS01112193) a 2,6 m do nó onde o bloco
+        # dele começa; no nó exato só há a faca de isolamento, e o religador nunca agia
+        b, p = R.blo[s], R.span_pai[s]
+        ci = R.chave_info.get(b)
+        if ci is not None and ci[0] != u and (p is None or R.blo[p] != b) and \
+                math.hypot(R.xy[ci[0]][0] - R.xy[u][0], R.xy[ci[0]][1] - R.xy[u][1]) <= CHAVE_PERTO_M:
+            cands = list(cands) + [(b, ci[4], ci[1])]
+        for nome, tipo, aberta in cands:
+            if aberta or (nome in lam and tipo not in RL):
+                continue                       # (religador é religador pelo Style Subcode, mesmo com "LAM" no elo)
+            if R.head.get(nome) == u and R.blo[s] != nome:
+                continue                       # o dispositivo encabeça outro ramo neste nó
+            if tipo in RL:
+                ef[s], nome_s[s] = 'RL', nome
+                break
+            if protecao(nome, tipo, cap):
+                ef[s], nome_s[s], elo_s[s] = 'FU', nome, cap.get(nome, '')
+                break
+    return ef, nome_s, elo_s
+
+
+def classifica(R, cap, URB, MUN, log=print, etapas=None):
+    """Classe (1, 2 ou 3) de cada vão da Rede R (índice do vão). etapas (dict): recebe a cópia das classes depois de
+    cada passo ('protecao', 'intermunicipal', 'zonas_urbanas'), para os diagnósticos."""
+    etapas = {} if etapas is None else etapas
+    N = len(R.vid)
+    log('tipos de chave:', collections.Counter(v[4] for v in R.chave_info.values()).most_common(12))
     ll = {}
 
     def pll(n):
         if n not in ll:
             ll[n] = G.para_ll(R.srs, *R.xy[n])
         return ll[n]
-
-    elo_s = {}                                 # vão -> elo da proteção na entrada dele
-
-    def efeito(s):
-        """Dispositivo na entrada do vão s (no nó de montante): 'RL', 'FU' ou None."""
-        u = R.up[s]
-        if u is None:
-            return None
-        for nome, tipo, aberta in disp.get(u, ()):
-            if aberta or nome in lam:
-                continue
-            if R.head.get(nome) == u and R.blo[s] != nome:
-                continue                       # o dispositivo encabeça outro ramo neste nó
-            if tipo in RL:
-                return 'RL'
-            if tipo in FUS and cap.get(nome, '') not in ('', '0', '0,0', 'LAM'):
-                elo_s[s] = cap.get(nome, '')
-                return 'FU'
-        return None
 
     # filhos de cada vão, por alimentador (árvore da fonte)
     filhos = collections.defaultdict(list)
@@ -133,7 +181,7 @@ def main():
             filhos[p].append(s)
     # fusível de tronco (João, 02/12/2026; caso LD01414027: chave fusível a 1,3 km do DJ antes do 1º RL): proteção com
     # religador a jusante está em série no tronco e não muda a classe; só vira T3 o que vem depois da proteção de derivação
-    ef = [efeito(s) for s in range(N)]
+    ef, nome_s, elo_s = efeitos(R, cap)
     tem_rl = [False] * N
     ordem, pil = [], [s for rs in raizes.values() for s in rs]
     while pil:
@@ -145,6 +193,7 @@ def main():
         tem_rl[s] = any(ef[f] == 'RL' or tem_rl[f] for f in filhos[s])
         sub[s] = R.m[s] + sum(sub[f] for f in filhos[s])
     n_tronco = [0]
+    serie = []                                 # vãos com proteção ignorada (em série no tronco / elo H)
     cls = [3] * N
     cont = collections.Counter()
     for al, rs in raizes.items():
@@ -157,10 +206,11 @@ def main():
             # (03/12/2026, diag_t3.py) 1) proteção com religador a jusante está em série no caminho até ele: não abre T3
             # (antes só se levasse metade da zona; sobravam 559 religadores dentro de T3). 2) elo H (de transformador) com
             # mais de 5 km a jusante é erro de cadastro (elo de trafo não protege linha): não abre T3.
-            elo_h = bool(re.match(r'^\d+(,\d+)?H$', elo_s.get(s, '').replace(' ', '').upper()))
+            elo_h = bool(re.match(r'^\d+([.,]\d+)?H$', elo_s.get(s, '').replace(' ', '').upper()))   # 0,5H 0.5H 05H 1H
             if e == 'FU' and c < 3 and (tem_rl[s] or (elo_h and sub[s] > ELO_H_MAX_M)):
                 e = None
                 n_tronco[0] += 1
+                serie.append(s)
             if e == 'RL':                       # religador sempre abre T2 (regra 2), até dentro de zona T3
                 c, z = 2, sub[s]
             elif e == 'FU':
@@ -168,7 +218,9 @@ def main():
             cls[s] = c
             for f in filhos[s]:
                 pilha.append((f, c, z))
-    print('proteções em série no tronco, ignoradas: %d' % n_tronco[0], flush=True)
+    log('proteções em série no tronco, ignoradas: %d' % n_tronco[0])
+    etapas['protecao'] = list(cls)
+    etapas['efeito'], etapas['dispositivo'], etapas['elo'], etapas['serie'] = ef, nome_s, elo_s, serie
     # regra máxima: caminho do DJ até a área urbana de outra cidade vira T1
     km_t1 = collections.Counter()
     for al, rs in raizes.items():
@@ -201,6 +253,7 @@ def main():
                     km_t1[al] += R.m[s]
                     cls[s] = 1
                 s = R.span_pai[s]
+    etapas['intermunicipal'] = list(cls)
     # T1 entre as zonas urbanas (pedido do João, 02/12/2026: os T1 têm que se interligar entre as zonas urbanas municipais):
     # na rede inteira (todos os alimentadores, ligados no mesmo nó ou pela chave NA até 15 m), o caminho mais curto entre
     # cada par de áreas urbanas vizinhas (Dijkstra a partir de todas as áreas ao mesmo tempo) vira T1, de borda a borda
@@ -270,18 +323,13 @@ def main():
             if cls[v] != 1:
                 km_zu += R.m[v]
                 cls[v] = 1
-    print('T1 entre zonas urbanas: %d ligações (até %.0f km), %.0f km viraram T1' % (n_par, MAX_ENTRE_URB / 1000, km_zu / 1000), flush=True)
+    log('T1 entre zonas urbanas: %d ligações (até %.0f km), %.0f km viraram T1' % (n_par, MAX_ENTRE_URB / 1000, km_zu / 1000))
+    etapas['zonas_urbanas'] = list(cls)
     for s in range(N):
         cont[cls[s]] += R.m[s]
-    out = {R.vid[s]: 'T%d' % cls[s] for s in range(N)}
-    print('km por classe:', {'T%d' % k: round(v / 1000) for k, v in sorted(cont.items())},
-          '| intermunicipal virou T1: %.0f km em %d alimentadores' % (sum(km_t1.values()) / 1000, len(km_t1)),
-          '| %.0f s' % (time.time() - t0))
-    if simula:
-        return
-    with open(G.CLASSES_VAO, 'w', encoding='utf-8') as f:
-        json.dump({'regra': 'classifica_regras.py: T1 DJ até o 1º RL ou intermunicipal até a área urbana; T2 RL até RL/fusível '
-                            '(LAM não conta); T3 depois de fusível', 'gerado': time.strftime('%Y-%m-%d %H:%M'), 'vaos': out}, f)
+    log('km por classe:', {'T%d' % k: round(v / 1000) for k, v in sorted(cont.items())},
+        '| intermunicipal virou T1: %.0f km em %d alimentadores' % (sum(km_t1.values()) / 1000, len(km_t1)))
+    return cls
 
 
 if __name__ == '__main__':
