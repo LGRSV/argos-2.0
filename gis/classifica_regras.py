@@ -115,9 +115,28 @@ def main():
                             '(LAM não conta); T3 depois de fusível', 'gerado': time.strftime('%Y-%m-%d %H:%M'), 'vaos': out}, f)
 
 
+# Regras do João (03/12/2026), pelo prefixo do número operativo da chave:
+#   religador: Style Subcode RD que não seja do grupo fusível (79.. é o religador de tronco) -> abre T2 (sempre, até dentro
+#     de T3: não existe T3 com religador);
+#   fusível: prefixos 03, 33, 02 e 40 (40.. inclui o religador monofásico de ramal) -> abre T3; LAM e sem elo = manobra
+#     (o 40 religador conta mesmo sem elo); fusível depois de fusível continua T3;
+#   não dividem trecho: prefixos 88, 80, 90, 31 e 68 (e os que não estão em nenhuma lista).
+PREF_FUS = ('03', '33', '02', '40')
+PREF_IGN = ('88', '80', '90', '31', '68')
+FTR_M = 300.0          # fusível no tronco: 1ª chave fusível depois do religador, na linha principal, a menos disso
+
+
 def protecao(nome, tipo, cap):
-    """Chave de proteção (muda para T3): FU/FR/IS/CF com elo cadastrado (nem vazio, nem 0, nem LAM)."""
-    return tipo in FUS and cap.get(nome, '') not in ('', '0', '0,0', 'LAM')
+    """Chave fusível que abre T3 (prefixo 03/33/02/40), sem LAM; com elo (o religador 40.. conta mesmo sem elo)."""
+    n, c = str(nome), cap.get(nome, '')
+    if n.startswith(PREF_IGN) or not n.startswith(PREF_FUS) or c == 'LAM':
+        return False
+    return tipo in RL or c not in ('', '0', '0,0')
+
+
+def religador(nome, tipo):
+    n = str(nome)
+    return tipo in RL and not n.startswith(PREF_FUS) and not n.startswith(PREF_IGN)
 
 
 def efeitos(R, cap):
@@ -147,7 +166,7 @@ def efeitos(R, cap):
                 continue                       # (religador é religador pelo Style Subcode, mesmo com "LAM" no elo)
             if R.head.get(nome) == u and R.blo[s] != nome:
                 continue                       # o dispositivo encabeça outro ramo neste nó
-            if tipo in RL:
+            if religador(nome, tipo):
                 ef[s], nome_s[s] = 'RL', nome
                 break
             if protecao(nome, tipo, cap):
@@ -192,6 +211,25 @@ def classifica(R, cap, URB, MUN, log=print, etapas=None):
     for s in reversed(ordem):
         tem_rl[s] = any(ef[f] == 'RL' or tem_rl[f] for f in filhos[s])
         sub[s] = R.m[s] + sum(sub[f] for f in filhos[s])
+    # regra 5 (FTR): de cada religador, desce pela linha principal (o filho com mais rede a jusante) até a 1ª chave fusível
+    # que não seja seccionamento; se ela está a menos de FTR_M do religador (pela rede), não abre T3
+    ftr = [False] * N
+    for r in range(N):
+        if ef[r] != 'RL':
+            continue
+        s, d = r, 0.0
+        while True:
+            fs = filhos[s]
+            if not fs:
+                break
+            d += R.m[s]
+            s = max(fs, key=lambda f: sub[f])
+            if ef[s] == 'RL' or d >= FTR_M:
+                break
+            if ef[s] == 'FU' and not tem_rl[s]:
+                ftr[s] = True
+                break
+    log('fusíveis no tronco (FTR, < %.0f m do religador): %d' % (FTR_M, sum(ftr)))
     n_tronco = [0]
     serie = []                                 # vãos com proteção ignorada (em série no tronco / elo H)
     cls = [3] * N
@@ -206,19 +244,20 @@ def classifica(R, cap, URB, MUN, log=print, etapas=None):
             # (03/12/2026, diag_t3.py) 1) proteção com religador a jusante está em série no caminho até ele: não abre T3
             # (antes só se levasse metade da zona; sobravam 559 religadores dentro de T3). 2) elo H (de transformador) com
             # mais de 5 km a jusante é erro de cadastro (elo de trafo não protege linha): não abre T3.
-            elo_h = bool(re.match(r'^\d+([.,]\d+)?H$', elo_s.get(s, '').replace(' ', '').upper()))   # 0,5H 0.5H 05H 1H
-            if e == 'FU' and c < 3 and (tem_rl[s] or (elo_h and sub[s] > ELO_H_MAX_M)):
+            # regra 4: fusível com religador depois dele é seccionamento (não abre trecho, não muda a zona)
+            # regra 5: fusível no tronco (FTR), 1ª chave fusível depois do religador, na linha principal, a < 300 m dele
+            if e == 'FU' and (tem_rl[s] or ftr[s]):
                 e = None
                 n_tronco[0] += 1
                 serie.append(s)
-            if e == 'RL':                       # religador sempre abre T2 (regra 2), até dentro de zona T3
+            if e == 'RL':                       # regra 2: depois de qualquer religador é T2 (até dentro de ramal T3)
                 c, z = 2, sub[s]
-            elif e == 'FU':
+            elif e == 'FU':                     # regra 3: T3 (fusível depois de fusível continua T3)
                 c = 3
             cls[s] = c
             for f in filhos[s]:
                 pilha.append((f, c, z))
-    log('proteções em série no tronco, ignoradas: %d' % n_tronco[0])
+    log('fusíveis ignorados (seccionamento ou FTR): %d' % n_tronco[0])
     etapas['protecao'] = list(cls)
     etapas['efeito'], etapas['dispositivo'], etapas['elo'], etapas['serie'] = ef, nome_s, elo_s, serie
     # regra máxima: caminho do DJ até a área urbana de outra cidade vira T1
