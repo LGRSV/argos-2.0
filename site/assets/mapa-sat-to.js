@@ -70,6 +70,17 @@
   const svg = alvo && alvo.querySelector('.mt-mapa svg'), caixa = svg && svg.parentNode;
   if (!M || !svg || !eu) return;
   const RAIZ = new URL('../', eu.src).href;              // a pasta do site (teste/)
+  // (05/12, pedido do João: "está aparecendo uma animação antiga do mapa de calor") até o satélite abrir, o mapa antigo dos
+  // municípios (laranja, com NORTE/CENTRO/SUL) fica escondido: só o fundo escuro e o satélite chegando
+  if (!document.getElementById('st-pre-css')) {
+    const s = document.createElement('style'); s.id = 'st-pre-css';
+    s.textContent = '#mapa-to.st-pre .mt-mapa>*:not(.st-sat):not(.st-abrindo):not(.mt-abrindo){visibility:hidden!important}';
+    document.head.append(s);
+  }
+  alvo.classList.add('st-pre');
+  const tiraPre = () => alvo.classList.remove('st-pre');
+  document.addEventListener('argos-sat-estado', e => { const es = e.detail && e.detail.estado; if (es === 'on' || es === 'off') tiraPre(); });
+  setTimeout(tiraPre, 12000);                             // (sem satélite: o mapa volta a aparecer)
   const calmo = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const cheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement) || alvo.classList.contains('mt-cheia');
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
