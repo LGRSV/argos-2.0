@@ -1385,7 +1385,9 @@
           lente: Number.isInteger(meta.lente) ? meta.lente : null, ocAte: (N.decfec && N.decfec.oc_ate) || null, d0: (N.decfec && N.decfec.d0) || '2026-01-01', temDf: !!N.decfec,
           rows: B.R.map((r, i) => { const t = u.D.trechos[i];   // (todos, também os de 0 m: o do ativo da zona tem de estar)
             return { t: r.nome, cls: r.cls, m: r.ext, nae: r.nae, dia: r.m.dia, vence: r.m.vence, vencida: r.m.vencida, sem: r.m.sem,
-              ini: t.inicio, tipo: t.inicio_tipo, sub: t.sub || '', elo: t.elo || '', loc: t.loc || '', ll: t.ll || null, z: zona(t), oc: ocT[r.nome] || [], os: osDe(i) }; }) };
+              ini: t.inicio, tipo: t.inicio_tipo, sub: t.sub || '', elo: t.elo || '', loc: t.loc || '', ll: t.ll || null, z: zona(t), oc: ocT[r.nome] || [], os: osDe(i),
+              // (03/12) lentes do ativo [imagem, Meio Ambiente, Segurança, origem], solicitações do app 2025-26 e o trecho de cima
+              li: t.li || null, sol: t.sol || null, pai: t.pai || null }; }) };
       });
     }
 

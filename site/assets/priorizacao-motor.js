@@ -5,7 +5,9 @@
 // Nota no modelo da planilha do Ranking de faixa (RANKING_FAIXA_APP, aba Base de solicitações, coluna Ranking2; decisão do
 // dono em 16/11/2026): soma ponderada dos valores crus do trecho, sem dividir pela extensão:
 //   0,3 × NAE (ocorrências) + 0,3 × DEC (h) + 0,2 × FEC + 0,1 × Lente de imagem (1 a 4) + 3 no T1 da regra F5,
-// sem as lentes de Meio Ambiente e de Segurança. Opcionais, desligados no padrão: Clientes (0,3 por mil UCs ligadas a
+// sem as lentes de Meio Ambiente e de Segurança. (03/12/2026, nova regra da planilha do dono) Dois grupos de pesos, T1 e
+// demais (GRUPOS abaixo), com as lentes de Meio Ambiente (T1) e de Segurança (demais); o T1 da F5 vai ao topo sem somar
+// (t1Bonus 0); os pesos editáveis na tela Pesos do priorizador ficam no navegador. Opcionais, desligados no padrão: Clientes (0,3 por mil UCs ligadas a
 // jusante) e Grupo A (regra F2, mínimo P2, no trecho marcado na ficha; ainda não há cadastro). Faixas: P1 nota ≥ 3,
 // P2 ≥ 1,2, P3 ≥ 0,6, P4 abaixo. Pesos, bônus e cortes editáveis na tela.
 // DEC e FEC: contribuição das ocorrências do trecho no DEC (horas) e no FEC (interrupções) do conjunto ANEEL, pela Crítica, já
@@ -29,6 +31,10 @@ const VERA = (() => {
     { k: 'fec', b: 'his', nome: 'FEC', curto: 'FEC' },
     // Lente de imagem da planilha (aba Lente de imagem): risco de imagem do alimentador, 1 a 4 (4 = maior); sem lente vale 0
     { k: 'img', b: 'imp', nome: 'Lente de imagem', curto: 'Lente' },
+    // (03/12/2026, regra da planilha do dono) Lente de Meio Ambiente (só no grupo T1) e Lente de Segurança (só nos demais),
+    // por ativo no mapa (dados/trechos); o priorizacao/ não tem essas lentes por trecho: valem 0 (sem dado)
+    { k: 'ma', b: 'imp', nome: 'Lente de Meio Ambiente', curto: 'MA' },
+    { k: 'seg', b: 'imp', nome: 'Lente de Segurança', curto: 'Seg.' },
     { k: 'cli', b: 'imp', nome: 'Clientes', curto: 'Clientes', opc: true, mil: true },
   ];
   const BLOCOS = [
@@ -38,8 +44,42 @@ const VERA = (() => {
   ];
   // pesos da planilha (Ranking2 = DEC 0,3 + NAE 0,3 + FEC 0,2 + Lente de imagem 0,1 + Lente de Meio Ambiente 0,1, sem a de
   // Meio Ambiente). Clientes não está na planilha: 0,3 por mil UCs (proposta de 16/11/2026), desligado no padrão
-  const PESOS = { nae: 0.3, dec: 0.3, fec: 0.2, img: 0.1, cli: 0.3 };
-  const VERSAO = 'planilha-2026-11-16';   // gravada nas validações; as de antes usavam a nota de 0 a 100 por faixas
+  const PESOS = { nae: 0.3, dec: 0.3, fec: 0.2, img: 0.1, ma: 0, seg: 0, cli: 0.3 };
+  const VERSAO = 'planilha-2026-12-03';   // gravada nas validações; as de antes usavam a nota de 0 a 100 por faixas
+  // (03/12/2026, planilha do dono) dois grupos de pesos, a MESMA fórmula (soma de peso × componente):
+  //   Priorização de T1: Lente de imagem 10%, Lente de Meio Ambiente 10%, NAE Veg 30%, DEC Veg 30%, FEC Veg 20%
+  //   Priorização dos demais trechos: Lente de imagem 10%, Lente de Segurança 10%, NAE Veg 30%, DEC Veg 30%, FEC Veg 20%
+  // O trecho (ou a zona do ativo) T1 usa o grupo t1; os outros, o dem. Os pesos editados na tela "Pesos do priorizador"
+  // (priorizacao/pesos.html) ficam no navegador (localStorage 'argos-pesos-prior'); mudar avisa pelo evento 'argos-pesos'.
+  const GRUPOS = Object.freeze({
+    t1: Object.freeze({ img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }),
+    dem: Object.freeze({ img: 0.1, seg: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }),
+  });
+  const CHAVE_PESOS = 'argos-pesos-prior';
+  const copiaG = (g) => ({ t1: Object.assign({}, g.t1), dem: Object.assign({}, g.dem) });
+  // os pesos em uso neste navegador (os da planilha, se nada foi editado ou o guardado estiver estragado)
+  function pesosNavegador() {
+    const o = copiaG(GRUPOS);
+    try {
+      const j = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem(CHAVE_PESOS) || 'null') : null;
+      if (j && typeof j === 'object') for (const g of ['t1', 'dem']) for (const k of Object.keys(o[g])) { const v = j[g] && +j[g][k]; if (Number.isFinite(v) && v >= 0 && v <= 10) o[g][k] = v; }
+    } catch (e) { /* sem storage: o padrão */ }
+    return o;
+  }
+  // grava (null = restaura o padrão) e avisa a página
+  function gravaPesos(g) {
+    const o = g ? copiaG(GRUPOS) : null;
+    if (o) for (const x of ['t1', 'dem']) for (const k of Object.keys(o[x])) { const v = +(g[x] || {})[k]; if (Number.isFinite(v) && v >= 0 && v <= 10) o[x][k] = Math.round(v * 1e4) / 1e4; }
+    const padrao = !o || JSON.stringify(o) === JSON.stringify(copiaG(GRUPOS));
+    try { if (padrao) localStorage.removeItem(CHAVE_PESOS); else localStorage.setItem(CHAVE_PESOS, JSON.stringify(o)); } catch (e) { /* sem storage */ }
+    const r = pesosNavegador();
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('argos-pesos', { detail: r }));
+    return r;
+  }
+  const editados = () => JSON.stringify(pesosNavegador()) !== JSON.stringify(copiaG(GRUPOS));
+  // peso do critério k para o trecho t: com grupos (T.t1 e T.dem), o do grupo da classe; senão o plano (T[k]). Clientes
+  // (opcional) fica fora dos grupos
+  const pesoDe = (T, t, k) => (T.t1 && T.dem && k !== 'cli' ? ((t && t.c === 1 ? T.t1 : T.dem)[k] || 0) : T[k] || 0);
 
   // referência padrão: o último dia com ocorrência nos dados (D.oc_ate); a janela de 12 meses (U12M) conta dela
   function parametrosPadrao(D) {
@@ -50,7 +90,8 @@ const VERA = (() => {
       lim: { p1: 3, p2: 1.2, p3: 0.6 }, planoPolos: [], bonus: 0.3,
       t1Anos: 3,   // regra F5: T1 sem limpeza efetiva há mais que isso (ou sem registro) vai a P1 e ao topo
       t1KmMin: 0.5,   // regra F5: T1 mais curto que isso (km) fica fora dela (decisão de 16/11/2026)
-      t1Bonus: 3,   // regra F5: o "+3" da planilha na nota
+      // regra F5: quanto soma na nota. A planilha de 03/12/2026 põe o T1 acima dos demais pela ordenação (topo), sem somar: 0
+      t1Bonus: 0,
       usa: { cli: false, ga: false },   // critérios opcionais ligados na tela
     };
   }
@@ -82,7 +123,7 @@ const VERA = (() => {
   }
 
   // valor cru do critério como aparece no extrato e na justificativa
-  const valor = (k, x) => (k === 'nae' ? fmtN(x) : k === 'dec' ? fmtH(x) + ' h' : k === 'fec' ? fmtH(x) : k === 'img' ? 'nota ' + fmtN(x) : fmtD(x / 1000) + ' mil UCs');
+  const valor = (k, x) => (k === 'nae' ? fmtN(x) : k === 'dec' ? fmtH(x) + ' h' : k === 'fec' ? fmtH(x) : k === 'img' || k === 'ma' || k === 'seg' ? 'nota ' + fmtN(x) : fmtD(x / 1000) + ' mil UCs');
   // desempate entre notas iguais: mais ocorrências, depois mais DEC, depois o trecho mais longo
   const cmpNota = (a, b) => b.score - a.score || b.f.n - a.f.n || b.f.dec - a.f.dec || b.t.km - a.t.km;
 
@@ -258,6 +299,8 @@ const VERA = (() => {
         dec: { x: f.dec, st: sem ? 'falta' : 'real' },
         fec: { x: f.fec, st: sem ? 'falta' : 'real' },
         img: t.lente ? { x: t.lente, st: 'real' } : { x: 0, st: 'falta' },
+        ma: t.ma > 0 ? { x: t.ma, st: 'real' } : { x: 0, st: 'falta' },
+        seg: t.seg > 0 ? { x: t.seg, st: 'real' } : { x: 0, st: 'falta' },
         cli: uc ? { x: uc[1], st: 'real', uc } : ucAl ? { x: 0, st: 'falta', fora: true }
           : f.cliMax > 0 ? { x: f.cliMax, st: 'real' } : { x: med.cli[t.c], st: 'est' },
       };
@@ -267,7 +310,7 @@ const VERA = (() => {
       let score = 0, conf = 0, pesoTot = 0;
       const pts = {}, segs = { imp: 0, his: 0, man: 0 };
       for (const c of CRIT) {
-        const liga = !c.opc || P.usa[c.k], w = liga ? T[c.k] || 0 : 0, x = v[c.k];
+        const liga = !c.opc || P.usa[c.k], w = liga ? pesoDe(T, t, c.k) : 0, x = v[c.k];
         const p = w * (c.mil ? x.x / 1000 : x.x);
         pts[c.k] = p; score += p; segs[c.b] += p;
         pesoTot += w; conf += w * (x.st === 'real' ? 1 : x.st === 'est' ? 0.5 : 0);
@@ -362,6 +405,8 @@ const VERA = (() => {
       img: [t.lente ? 'nota ' + t.lente + ' de 4 no ' + t.al : ctx.img ? 'sem dado: alimentador sem Lente de imagem na planilha' : 'sem dado: Lente de imagem não carregada',
         t.lente ? 'risco de imagem do alimentador (planilha RANKING_FAIXA_APP, aba Lente de imagem); 4 = maior' : ''],
       cli: [cli, ''],
+      ma: [t.ma > 0 ? 'nota ' + t.ma : 'sem dado: Lente de Meio Ambiente por ativo só no mapa', ''],
+      seg: [t.seg > 0 ? 'nota ' + t.seg : 'sem dado: Lente de Segurança por ativo só no mapa', ''],
       ga: [S_GA(r) ? 'tem (marcado neste teste): mínimo P2 (regra F2)' : 'sem dado na base (marque na ficha, em Testar exceções)', ''],
       limp: [L.semReg ? 'sem registro de limpeza efetiva' : (L.vencida ? 'vencida em ' : L.aVencer ? 'vence em ' : 'em dia, vence em ') + dataDe(ctx, L.vence), origem + (L.semReg ? '' : ' · ' + ciclo)],
     };
@@ -374,7 +419,7 @@ const VERA = (() => {
     partes.push(t.id + ' (T' + t.c + ', ' + fmtKm(t.km) + ' km, ' + t.mun + ', regional ' + t.reg + ', polo ' + t.polo + ').');
     partes.push('Prioridade P' + r.faixa + ' com nota ' + fmtV(r.score) + '.');
     if (r.faixa < r.fScore) partes.push('A nota sozinha daria P' + r.fScore + '; a faixa subiu por regra.');
-    const lin = CRIT.filter((c) => r.pts[c.k] > 0).map((c) => c.curto + ' ' + fmtV(r.pts[c.k]) + ' (' + fmtP(T[c.k]) + ' × ' + valor(c.k, r.v[c.k].x) + (r.v[c.k].st === 'est' && c.k === 'cli' ? ', típico de T' + t.c : '') + ')');
+    const lin = CRIT.filter((c) => r.pts[c.k] > 0).map((c) => c.curto + ' ' + fmtV(r.pts[c.k]) + ' (' + fmtP(pesoDe(T, t, c.k)) + ' × ' + valor(c.k, r.v[c.k].x) + (r.v[c.k].st === 'est' && c.k === 'cli' ? ', típico de T' + t.c : '') + ')');
     if (r.bonusT1 > 0) lin.push('T1 da regra F5 +' + fmtP(r.bonusT1));
     if (r.bonus > 0) lin.push('plano climático +' + fmtP(r.bonus));
     partes.push(lin.length ? 'Nota: ' + lin.join('; ') + '.' : 'Nenhum critério somou na nota.');
@@ -472,7 +517,7 @@ const VERA = (() => {
     return { total, totalH, linhas, n: res.length };
   }
 
-  return { CRIT, BLOCOS, PESOS, VERSAO, parametrosPadrao, preparar, avaliar, textos, periodo, deProtecao, justificar, pacotes, retroativo, valor, dataDe, diaDe, fmtN, fmt1, fmtP, fmtD, fmtH, fmtV, fmtKm, pct, qtd };
+  return { CRIT, BLOCOS, PESOS, GRUPOS, CHAVE_PESOS, pesosNavegador, gravaPesos, editados, pesoDe, VERSAO, parametrosPadrao, preparar, avaliar, textos, periodo, deProtecao, justificar, pacotes, retroativo, valor, dataDe, diaDe, fmtN, fmt1, fmtP, fmtD, fmtH, fmtV, fmtKm, pct, qtd };
 })();
 if (typeof window !== 'undefined') window.VERA = VERA;
 if (typeof module !== 'undefined') module.exports = VERA;

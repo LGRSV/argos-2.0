@@ -19,11 +19,15 @@
   const salvarVal = () => { try { localStorage.setItem(CHAVE_VAL, JSON.stringify(validacoes)); } catch (e) {} };
 
   const clonaT = (t) => JSON.parse(JSON.stringify(t));
-  // pesos editados: diferentes dos da planilha (ou o +3 do T1 da F5 mudado)
-  const editada = () => JSON.stringify(S.T) !== JSON.stringify(V.PESOS) || S.P.t1Bonus !== V.parametrosPadrao(D).t1Bonus;
+  // (03/12/2026) os pesos são os dois grupos da planilha do dono (T1 e demais), os mesmos do mapa, editados na tela "Pesos do
+  // priorizador" (pesos.html, guardados no navegador); aqui ficam só Clientes (opcional) e a soma do T1 da F5
+  const PESO_CLI = V.PESOS.cli;
+  const pesosT = () => Object.assign(V.pesosNavegador(), { cli: S && S.T ? S.T.cli : PESO_CLI });
+  // pesos editados: diferentes dos da planilha (ou Clientes, ou a soma do T1 da F5)
+  const editada = () => V.editados() || S.T.cli !== PESO_CLI || S.P.t1Bonus !== V.parametrosPadrao(D).t1Bonus;
   // filtros: conjunto vazio = todos (seleção múltipla, como o segmentador do Power BI); faixa idem, pelos quadros P1–P4
   const S = {
-    T: clonaT(V.PESOS), P: V.parametrosPadrao(D),
+    T: Object.assign(V.pesosNavegador(), { cli: PESO_CLI }), P: V.parametrosPadrao(D),
     flags: { ga: new Set(), plano: new Set() },
     f: { reg: new Set(), polo: new Set(), cls: new Set(), zona: new Set(), sol: new Set(), mun: new Set(), faixa: new Set(), busca: '', ocultos: false },
     out: null, sel: null,
@@ -120,18 +124,24 @@
     dec: () => 'Horas que essas ocorrências pesam no DEC do conjunto ANEEL, pela Crítica (momentânea, dia crítico e expurgada valem 0).' + semDF,
     fec: () => 'Interrupções que elas pesam no FEC do conjunto ANEEL, pela Crítica (mesmas exclusões).' + semDF,
     img: () => 'Nota do alimentador de 1 a 4 (aba Lente de imagem da planilha); sem lente vale 0.' + (ctx.img ? '' : ' Lente de imagem não carregada.'),
+    ma: () => 'Só no grupo T1. Por ativo de proteção (mapa); aqui, sem dado por trecho: vale 0.',
+    seg: () => 'Só no grupo dos demais trechos. Por ativo de proteção (mapa); aqui, sem dado por trecho: vale 0.',
     cli: () => 'UCs ligadas nos trafos do trecho e a jusante (planilha UC por trafo), por mil. Entra só com Clientes marcado no topo.',
-    f5: () => 'O "+3" da planilha: T1 com a última limpeza efetiva há mais de ' + anos() + ', ou sem nenhuma, e com ' + fmtP(S.P.t1KmMin ?? 0.5) + ' km ou mais. Vai também a P1 e ao topo (regra F5).',
+    f5: () => 'Soma na nota (padrão 0: a planilha de 03/12 põe o T1 acima dos demais pela ordem). T1 com a última limpeza efetiva há mais de ' + anos() + ', ou sem nenhuma, e com ' + fmtP(S.P.t1KmMin ?? 0.5) + ' km ou mais. Vai também a P1 e ao topo (regra F5).',
   };
   function formula() {
-    const w = (k) => fmtP(S.T[k]);
-    $('#formula').innerHTML = '<b>Nota</b> = ' + w('nae') + ' × NAE + ' + w('dec') + ' × DEC + ' + w('fec') + ' × FEC + ' + w('img') + ' × Lente' +
-      (S.P.usa.cli ? ' + ' + w('cli') + ' × mil UCs' : '') + ' <span>+ ' + fmtP(S.P.t1Bonus) + ' no T1 da F5</span>';
+    const g = (G) => ['nae', 'dec', 'fec', 'img', 'ma', 'seg'].filter((k) => k in G).map((k) => fmtP(G[k]) + ' × ' + V.CRIT.find((c) => c.k === k).curto).join(' + ');
+    $('#formula').innerHTML = '<b>Nota T1</b> = ' + g(S.T.t1) + '<br><b>Nota demais</b> = ' + g(S.T.dem) +
+      (S.P.usa.cli ? ' + ' + fmtP(S.T.cli) + ' × mil UCs' : '') + (S.P.t1Bonus ? ' <span>+ ' + fmtP(S.P.t1Bonus) + ' no T1 da F5</span>' : ' <span>· T1 da F5 no topo</span>') +
+      ' · <a href="pesos.html">Pesos do priorizador</a>';
   }
   function desenharPesos() {
     const linha = (cor, nome, k, campo) => '<div class="pt-crit"><div class="pt-nome"><span class="amostra" style="background:' + cor + '"></span><b>' + esc(nome) + '</b><span class="pt-max">' +
       (k === 'cli' ? (S.P.usa.cli ? 'marcado' : 'desmarcado') : '') + '</span><p class="pt-regra" id="regra-' + k + '"></p></div><div class="pt-faixas">' + campo + '</div></div>';
-    $('#pesos').innerHTML = V.CRIT.map((c) => linha(corGrupo(c), c.nome, c.k, '<label class="fx"><span>' + (c.mil ? 'peso por mil UCs' : 'peso') + '</span><input type="number" data-k="' + c.k + '" min="0" max="10" step="0.05" value="' + S.T[c.k] + '" aria-label="Peso de ' + esc(c.nome) + '"></label>')).join('') +
+    // os critérios dos grupos só mostram o peso (T1 · demais); editar é na tela Pesos do priorizador
+    const so = (k) => [S.T.t1[k], S.T.dem[k]].map((x) => (x === undefined ? '–' : fmtP(x))).join(' · ');
+    $('#pesos').innerHTML = V.CRIT.map((c) => linha(corGrupo(c), c.nome, c.k, c.k === 'cli' ? '<label class="fx"><span>peso por mil UCs</span><input type="number" data-k="cli" min="0" max="10" step="0.05" value="' + S.T.cli + '" aria-label="Peso de Clientes"></label>'
+      : '<span class="fx"><span>T1 · demais</span><b>' + so(c.k) + '</b></span>')).join('') +
       linha('var(--c-man)', 'T1 sem limpeza (F5)', 'f5', '<label class="fx"><span>soma na nota</span><input type="number" id="p-t1b" min="0" max="20" step="0.5" value="' + S.P.t1Bonus + '" aria-label="Quanto o T1 da regra F5 soma na nota"></label>');
     atualizarRegras(); formula();
   }
@@ -173,9 +183,13 @@
   };
 
   $('#restaurar').addEventListener('click', () => {
-    S.T = clonaT(V.PESOS); S.P.t1Bonus = V.parametrosPadrao(D).t1Bonus;
+    S.T = Object.assign(V.pesosNavegador(), { cli: PESO_CLI }); S.P.t1Bonus = V.parametrosPadrao(D).t1Bonus;
     desenharPesos(); agendar();
   });
+  // pesos mudados na tela Pesos do priorizador (outra aba: 'storage'; esta: 'argos-pesos')
+  const novosPesos = () => { S.T = pesosT(); desenharPesos(); agendar(); };
+  document.addEventListener('argos-pesos', novosPesos);
+  window.addEventListener('storage', (e) => { if (e.key === V.CHAVE_PESOS) novosPesos(); });
   $('#pesos').addEventListener('input', (e) => {
     const el = e.target, v = Number(String(el.value).replace(',', '.'));
     if (el.value === '' || !isFinite(v)) return;
@@ -373,7 +387,7 @@
     const extrato = V.CRIT.filter((c) => !c.opc || S.P.usa[c.k]).map((c) => {
       const x = r.v[c.k], [dado, obs] = X.d[c.k], p = r.pts[c.k];
       return '<tr' + (p > 0 ? '' : ' class="zero"') + '><td><span class="amostra" style="background:' + corGrupo(c) + '"></span> ' + esc(c.curto) + '</td>' +
-        '<td' + td(x.st) + '>' + esc(dado) + subTxt(obs) + '</td><td class="r num"><b>' + fmtV(p) + '</b><span class="sub">× ' + fmtP(S.T[c.k]) + '</span></td></tr>';
+        '<td' + td(x.st) + '>' + esc(dado) + subTxt(obs) + '</td><td class="r num"><b>' + fmtV(p) + '</b><span class="sub">× ' + fmtP(V.pesoDe(S.T, t, c.k)) + '</span></td></tr>';
     }).join('') +
       '<tr' + (r.bonusT1 ? '' : ' class="zero"') + '><td><span class="amostra" style="background:var(--c-man)"></span> Limpeza</td><td' + td(r.limpeza.semReg ? 'est' : 'real') + '>' + esc(X.d.limp[0]) + subTxt(X.d.limp[1]) +
       '</td><td class="r num"><b>' + (r.bonusT1 ? '+' + fmtP(r.bonusT1) : '0') + '</b><span class="sub">' + (r.bonusT1 ? 'T1 da F5' : 'só T1 da F5') + '</span></td></tr>' +
@@ -519,7 +533,7 @@
   $('#recorte').textContent = 'Recorte do teste: ' + fmtN(D.trechos.length) + ' trechos (todos os T1 e T2 e os T3 com ocorrência, OS, inspeção ou solicitação). Ficaram de fora ' + fmtN(D.fora_recorte.n) + ' T3 (' + fmtN(D.fora_recorte.km) + ' km) sem nenhum desses sinais.';
   // T3 fora do recorte: sem ocorrência nem limpeza registrada; com os pesos atuais só a Lente do alimentador (e Clientes, se marcado)
   function textoRecorte() {
-    const L = S.P.lim, cli = S.P.usa.cli ? (S.T.cli * S.out.med.cli[3]) / 1000 : 0, nMax = cli + S.T.img * 4;
+    const L = S.P.lim, cli = S.P.usa.cli ? (S.T.cli * S.out.med.cli[3]) / 1000 : 0, nMax = cli + S.T.dem.img * 4;
     const faixaP = (x) => (x >= L.p1 ? 1 : x >= L.p2 ? 2 : x >= L.p3 ? 3 : 4), comBonus = nMax + Math.max(0, S.P.bonus);
     const fx = faixaP(cli) === faixaP(nMax) ? 'P' + faixaP(cli) : 'P' + faixaP(cli) + ' a P' + faixaP(nMax);
     $('#recorte-real').textContent = ' No sistema real eles entram: sem ocorrência e sem limpeza registrada, só com a Lente de imagem do alimentador' + (S.P.usa.cli ? ' e os clientes típicos de T3' : '') + ', a nota fica de ' + fmtV(cli) + ' a ' + fmtV(nMax) + ' (' + fx + ') com os pesos atuais' +

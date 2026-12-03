@@ -33,13 +33,21 @@
 #     Como a ocorrência já está no trecho novo pelo ativo (ou ponto), o DEC/FEC vai junto, sem rateio por km. Sem "df": a
 #     ocorrência não estava no priorizador antigo (sem trecho em 07/10) ou a Crítica não a achou (conta 0, "sem dado");
 #   - Lente de imagem (dados/lente-imagem.js): a fonte é por ALIMENTADOR (1 a 4), vai em meta.lente;
+#   - (03/12/2026, pedido do dono) lentes POR ATIVO ("li": [Lente de imagem, Lente de Meio Ambiente, Lente de Segurança,
+#     origem]): a planilha base do dono (lentes_por_ativo: RANKING FAIXA APP.xlsx, a aba com "Lente de IMG" e "Lente de MA";
+#     só as linhas de 2025 e 2026 pela data), casadas pelo código do ativo que abre o trecho (G.chave do "Ativo inicial" e da
+#     "Chave"); sem casamento, o valor do alimentador na planilha (a maior lente das linhas dele); sem ele, a Lente de imagem
+#     do alimentador de dados/lente-imagem.js; senão 0 ("s", sem dado). origem: "a" ativo, "al" alimentador, "s" sem.
+#     Nomes de pessoas (Criado por, solicitante) não são lidos;
+#   - (03/12/2026) solicitações do app de faixa de 2025 e 2026 ("sol": os números i de dados/solicitacoes-app.json): o
+#     Ativo Inicial no vão (pelo ativo, como a NAE; sem ele, o ponto "a" até 150 m) e daí o trecho novo;
 #   - de cada trecho, o ativo que o abre: tipo do GIS ("sub": FU chave fusível, FR fusível religadora, CF faca, IS
 #     interruptora, RD religador), elo, ponto ("ll") e localidade ("loc": Localidade de equipamentos_isolacao; o DJ e a
 #     derivação sem chave, o município do ponto).
 # Saída: site/dados/trechos/<AL>.js (window.ALREDE, lido por assets/alimentador-no-mapa.js) e site/dados/trechos/indice.json.
 # Sem dado de cliente (nome, telefone, CPF, IP): só números operativos, postes, datas, km e a situação das OS (sem a
 # descrição das OS de faixa nem a obra).
-# Uso: py -3 -X utf8 gis/gera_trechos_al.py [--als COD,COD] [--sem-os] [--saida pasta]
+# Uso: py -3 -X utf8 gis/gera_trechos_al.py [--als COD,COD] [--sem-os] [--saida pasta] [--lentes planilha.xlsx]
 #   (a Rede do GIS leva 2-4 min e bastante memória: tudo sai no mesmo processo, um alimentador por vez)
 import collections
 import datetime as dt
@@ -159,6 +167,147 @@ def decfec_por_ocorrencia(log=print):
             'oc_ate': DF.get('oc_ate') or D.get('oc_ate'), 'd0': D['d0'], 'nivel': DF.get('nivel')}
     log('DEC/FEC por ocorrência: %d ocorrências do priorizador antigo' % sum(len(v) for p in pool.values() for v in p.values()))
     return pool, info
+
+
+# a planilha base do dono com as lentes por linha (ativo). A 1ª que abrir (OneDrive pode estar só na nuvem)
+_PLAN = os.path.join(os.path.expanduser('~'), 'OneDrive - Energisa', 'Departamento de Construção e Manutenção - DCMD ETO - COEP',
+                     '0. Gestão de Qualidade', 'POP´S e IT´S', 'POP´S', '2026', 'POP Faixa e Poda', '2 - LIMPEZA DE FAIXA 2026',
+                     '2 - Planejamento')
+LENTES_XLSX = [os.path.join(_PLAN, 'RANKING FAIXA APP.xlsx'), os.path.join(_PLAN, 'Priorizador de Faixa.xlsx')]
+
+
+def _norm(t):
+    import unicodedata
+    t = unicodedata.normalize('NFD', str(t or '')).encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]+', ' ', t).strip()
+
+
+def _data(v):
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    if isinstance(v, (int, float)) and 20000 < v < 80000:            # número de série do Excel
+        return dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+    t = str(v or '')
+    for rx, ordem in ((r'\s*(\d{1,2})/(\d{1,2})/(\d{4})', (3, 2, 1)), (r'\s*(\d{4})-(\d{2})-(\d{2})', (1, 2, 3))):
+        m = re.match(rx, t)
+        if m:
+            try:
+                return dt.date(int(m.group(ordem[0])), int(m.group(ordem[1])), int(m.group(ordem[2])))
+            except ValueError:
+                return None
+    return None
+
+
+def _lente(v):
+    try:
+        x = float(str(v).replace(',', '.'))
+    except (TypeError, ValueError):
+        return None
+    return int(round(x)) if 0 < x <= 10 else None
+
+
+def lentes_por_ativo(caminhos, log=print):
+    """As lentes da planilha base do dono: {chave do ativo: [img, ma, seg]}, {alimentador: [img, ma, seg]} e o resumo.
+    Só leitura (openpyxl read_only); a aba é a que tem "Lente de IMG" e "Lente de MA" no cabeçalho (até a 10ª linha). Só as
+    linhas de 2025 e 2026 (coluna Data/Criado/DataCriacao); a mais recente vale por ativo; o alimentador fica com a maior
+    lente das linhas dele. Colunas de nome (Criado por, solicitante) não são lidas."""
+    import openpyxl
+    for p in caminhos:
+        if not p or not os.path.isfile(p):
+            continue
+        try:
+            wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+        except Exception as e:  # noqa: BLE001 (arquivo só na nuvem, aberto no Excel...)
+            log('lentes: não abriu %s (%s)' % (os.path.basename(p), str(e)[:80]))
+            continue
+        try:
+            for ws in wb.worksheets:
+                cab, col, res, por_at, por_al = None, {}, None, {}, {}
+                for i, r in enumerate(ws.iter_rows(values_only=True)):
+                    if cab is None:
+                        if i >= 10:
+                            break
+                        ns = [_norm(x) for x in r]
+                        if any(n.startswith('lente de im') for n in ns) and any(n.startswith('lente de ma') or n.startswith('lente de meio') for n in ns):
+                            cab = ns
+                            for j, n in enumerate(ns):
+                                if n.startswith('lente de im'):
+                                    col.setdefault('img', j)
+                                elif n.startswith('lente de ma') or n.startswith('lente de meio'):
+                                    col.setdefault('ma', j)
+                                elif n.startswith('lente de seg'):
+                                    col.setdefault('seg', j)
+                                elif n == 'chave':
+                                    col.setdefault('chave', j)
+                                elif n == 'ativo inicial':
+                                    col.setdefault('ai', j)
+                                elif n in ('alimentador', 'codigo do alimentador'):
+                                    col.setdefault('al', j)
+                                elif n in ('data', 'datacriacao', 'data criacao', 'criado', 'data de criacao'):
+                                    col.setdefault('data', j)
+                            res = {'arquivo': os.path.basename(p), 'aba': ws.title, 'colunas': {k: r[j] for k, j in col.items()},
+                                   'linhas': 0, 'fora_do_periodo': 0, 'sem_data': 0}
+                        continue
+                    g = lambda k: r[col[k]] if k in col and col[k] < len(r) else None  # noqa: E731
+                    d = _data(g('data'))
+                    if d is None:
+                        res['sem_data'] += 1
+                        continue
+                    if d.year not in (2025, 2026):
+                        res['fora_do_periodo'] += 1
+                        continue
+                    v = [_lente(g('img')), _lente(g('ma')), _lente(g('seg'))]
+                    if not any(v):
+                        continue
+                    res['linhas'] += 1
+                    for k in ('ai', 'chave'):
+                        kk = G.chave(g(k))
+                        if kk and kk != '0' and (kk not in por_at or por_at[kk][0] <= d):
+                            por_at[kk] = (d, v)
+                    al = str(g('al') or '').strip().upper()
+                    if re.match(r'^[A-Z]{2}\d{8}$', al):
+                        a_ = por_al.setdefault(al, [None, None, None])
+                        for q in range(3):
+                            if v[q] and (a_[q] is None or v[q] > a_[q]):
+                                a_[q] = v[q]
+                if cab is not None:
+                    res['ativos'] = len(por_at)
+                    res['alimentadores'] = len(por_al)
+                    log('lentes: %s' % json.dumps(res, ensure_ascii=False, default=str))
+                    return {k: x[1] for k, x in por_at.items()}, por_al, res
+        except Exception as e:  # noqa: BLE001
+            log('lentes: erro lendo %s (%s)' % (os.path.basename(p), str(e)[:80]))
+        finally:
+            wb.close()
+        log('lentes: %s sem aba com "Lente de IMG" e "Lente de MA"' % os.path.basename(p))
+    log('lentes: nenhuma planilha base aberta; fica a Lente de imagem por alimentador (dados/lente-imagem.js)')
+    return {}, {}, None
+
+
+def solicitacoes_2526(R, log=print):
+    """As solicitações do app de 2025 e 2026 (dados/solicitacoes-app.json) pelo alimentador onde o Ativo Inicial está no
+    GIS: {al: [(i, nó ou None, bloco, ponto)]}."""
+    try:
+        with open(os.path.join(SITE, 'dados', 'solicitacoes-app.json'), encoding='utf-8') as f:
+            S = json.load(f)
+    except (OSError, ValueError):
+        log('sem dados/solicitacoes-app.json: trechos sem solicitação')
+        return {}, None
+    por = collections.defaultdict(list)
+    sel = [x for x in S.get('s') or [] if str(x.get('d') or '')[:4] in ('2025', '2026')]
+    for x in sel:
+        kk, r_ = G.chave(x.get('ai')), None
+        if kk and kk in R.ativo:
+            r_ = GF.no_do_ativo(R, kk, x.get('al'))
+        if r_:
+            por[r_[4]].append((x['i'], r_[0], r_[2], None))
+        elif x.get('al'):
+            por[x['al']].append((x['i'], None, None, x.get('a')))
+    info = {'fonte': S.get('fonte'), 'gerado': S.get('gerado'), 'n_2526': len(sel), 'ultima': max((x['d'] for x in sel), default=None)}
+    log('solicitações 2025-26: %d (%d alimentadores)' % (len(sel), len(por)))
+    return por, info
 
 
 def os_de_faixa(R, log=print):
@@ -319,6 +468,8 @@ def main():
     df_d0 = dt.date.fromisoformat(dfinfo['d0']) if dfinfo else None
     LI = le_window(os.path.join(SITE, 'dados', 'lente-imagem.js'), 'LENTE_IMAGEM') or {}
     lente = LI.get('al') or {}
+    cam_l = [a[a.index('--lentes') + 1]] if '--lentes' in a else LENTES_XLSX
+    lt_at, lt_al, lt_info = lentes_por_ativo(cam_l, log)
     import sqlite3
     con = sqlite3.connect('file:%s?mode=ro' % os.path.join(base, 'rede_gsa_eto.gpkg').replace(os.sep, '/'), uri=True)
     local = {r[0]: str(r[1] or '').strip() for r in con.execute('select Name, Localidade from equipamentos_isolacao')}
@@ -341,12 +492,14 @@ def main():
     MUN = CR.Poligonos(cc, 'municipios_gsa')
     cc.close()
     log('dispositivos: RL %d, FU %d' % (sum(1 for e in ef[0] if e == 'RL'), sum(1 for e in ef[0] if e == 'FU')))
+    sol_al, sol_info = solicitacoes_2526(R, log)
     regs = [] if '--sem-os' in a else os_de_faixa(R, log)
     os_do_vao = collections.defaultdict(list)
     for k, o in enumerate(regs):
         for s in o['vaos']:
             os_do_vao[s].append(k)
     hoje = dt.date.today().isoformat()
+    lt_usados = set()
     try:
         with open(os.path.join(SITE, 'dados', 'alimentadores_gis.json'), encoding='utf-8') as f:
             no_mapa = set(json.load(f).get('no_mapa') or [])
@@ -436,6 +589,20 @@ def main():
                 tr_['sub'] = ci[4]
                 if caps.get(disp):
                     tr_['elo'] = caps[disp]
+            # lentes do ativo que abre o trecho (o DJ do T1: pelo código do alimentador), senão as do alimentador
+            ka = G.chave(al if c == 'T1' else disp) if (c == 'T1' or disp) else ''
+            if ka and ka in lt_at:
+                v_, o_ = lt_at[ka], 'a'
+            elif al in lt_al:
+                v_, o_ = lt_al[al], 'al'
+            elif isinstance(lente.get(al), int):
+                v_, o_ = [lente[al], None, None], 'al'
+            else:
+                v_, o_ = [None, None, None], 's'
+            tr_['li'] = [v_[0] or 0, v_[1] or 0, v_[2] or 0, o_]
+            tot['li_' + o_] += 1
+            if o_ == 'a':
+                lt_usados.add(ka)
             trechos.append(tr_)
             if itp == 'RL' or c == 'T1':
                 principais.append({'nome': ini, 't': 'DJ' if c == 'T1' else 'RL', 'lat': round(la, 6), 'lon': round(lo, 6), 'poste': pz, 'trecho': TT.nomes[k]})
@@ -516,6 +683,32 @@ def main():
                 else:
                     res_df['fora_do_antigo'] += 1
                 nae[campo_l].append(q)
+        # ---- solicitações do app de 2025-26: o Ativo Inicial no vão (como a NAE: o vão que sai dele), senão o ponto ----
+        sol_tr = collections.defaultdict(list)
+        for (i_s, n_s, b_s, pt) in sol_al.get(al, ()):
+            s = None
+            if n_s is not None:
+                sx = R.saidas(n_s, b_s, al) or [x for x in R.adj.get(n_s, ()) if R.al[x] == al]
+                sx = [x for x in sx if x in TT.tr] or sx
+                if sx:
+                    s = min(sx, key=lambda x: (R.dist[x], x))
+            if s is None and pt and pt[0] is not None:
+                x, y = GF.ll_utm(pt[0], pt[1])
+                n, d = R.gnos.perto(x, y, 150.0, lambda v: any(R.al[t] == al for t in R.adj.get(v, ())))
+                if n is not None:
+                    sx = [t for t in R.adj.get(n, ()) if R.al[t] == al]
+                    sx = [t for t in sx if t in TT.tr] or sx
+                    if sx:
+                        s = min(sx, key=lambda x: (R.dist[x], x))
+            while s is not None and s not in TT.tr:
+                s = R.span_pai[s]
+            if s is None:
+                tot['sol_sem'] += 1
+                continue
+            sol_tr[TT.tr[s]].append(i_s)
+            tot['sol_casadas'] += 1
+        for k_, l_ in sol_tr.items():
+            trechos[k_]['sol'] = sorted(set(l_))
         # ---- inspeção (vãos do inspecao.js, do dados.js para o GIS) e manutenção (poste da OS) ----
         I0 = le_js(os.path.join(pasta, 'inspecao.js'))
         M0 = le_js(os.path.join(pasta, 'manutencao.js'))
@@ -603,7 +796,10 @@ def main():
                                    **{c: {'n': nT[c], 'm': round(km[c], 1)} for c in ('T1', 'T2', 'T3')},
                                    'repetidos_fora': TT.n_rep},
                         'lente': lente.get(al) if isinstance(lente.get(al), int) else None},
-               'nota': {'decfec': dfinfo, 'lente': LI.get('fonte'), 'df': dict(res_df)},
+               'nota': {'decfec': dfinfo, 'lente': LI.get('fonte'), 'df': dict(res_df),
+                        'lentes': {'fonte': ('%s · aba %s' % (lt_info['arquivo'], lt_info['aba'])) if lt_info else None,
+                                   'filtro': 'linhas de 2025 e 2026', 'alimentador': LI.get('fonte')},
+                        'sol': sol_info},
                'trechos': trechos, 'principais': principais, 'fusiveis': fusiveis,
                # vãos (na ordem da árvore): vb = nó de baixo (em delta do anterior; quase sempre 1), va = nó de cima (o nó de
                # baixo do vão anterior menos ele: 0 quando a linha continua), vt = trecho em corridas [trecho, quantos, ...],
@@ -634,6 +830,7 @@ def main():
             gc.collect()
     with open(os.path.join(saida, 'indice.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump({'gerado': hoje, 'classes': cv_ger, 'gerador': 'gis/gera_trechos_al.py', 'als': indice}, f, ensure_ascii=False, separators=(',', ':'))
+    log('lentes por ativo casadas: %d ativos distintos de %d da planilha' % (len(lt_usados), len(lt_at)))
     log('pronto: %s' % json.dumps({k: (round(v / 1000) if k.startswith('m_') else round(v / 1048576, 1) if k == 'bytes' else v) for k, v in tot.items()}, ensure_ascii=False))
 
 
