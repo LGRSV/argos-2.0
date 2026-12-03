@@ -3764,7 +3764,9 @@
       cartaoAl.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.classList.contains('alc-x')) { fechaCartao(true); return; }
+        // (05/12, pedido do João) com o alimentador aberto, o × só esconde o painel: o alimentador continua no mapa e no
+        // chip (clicar no nome do chip traz o painel de volta); "Fechar alimentador" e o × do chip fecham de verdade
+        if (b.classList.contains('alc-x')) { if (alInt) { escondePainel(); return; } fechaCartao(true); return; }
         if (b.dataset.acao === 'zoom') {
           if (alInt && ALM && ALM.aberto() === cartaoCod) { ALM.solta(); ALM.enquadra(); return; }
           zoomAl(cartaoCod); if (!alInt) { alFixo = cartaoCod; poeRealceLinha(); } return;
@@ -3799,6 +3801,16 @@
     carregaOsf().catch(() => {});
     enchCartao();
   }
+  function escondePainel() {
+    if (!cartaoAl) return;
+    cartaoAl.hidden = true;
+    if (caixaSat) caixaSat.focus({ preventScroll: true });
+  }
+  // o nome no chip (ou abrir outro alimentador) traz o painel escondido de volta
+  document.addEventListener('click', e => {
+    const c = e.target && e.target.closest && e.target.closest('[data-alm-chip="ativa"]');
+    if (c && alInt && cartaoAl && cartaoAl.hidden) setTimeout(() => { if (alInt && cartaoAl) { cartaoAl.hidden = false; enchCartao(); } }, 0);
+  }, true);
   function fechaCartao(foco) {
     if (alInt) return fechaAl(foco);                       // (o painel do alimentador aberto: fecha o alimentador)
     if (!cartaoAl || cartaoAl.hidden) return false;
@@ -3929,7 +3941,7 @@
     cartaoAl.classList.toggle('alc-int', integ);
     cartaoAl.innerHTML = `<header class="alc-h"><div><small>Alimentador</small><h3>${esc(cod)}</h3>` +
       `<p>${esc([se, P && P[4] ? 'polo ' + P[4] : ''].filter(Boolean).join(' · ') || ' ')}</p></div>` +
-      `<button type="button" class="alc-x" aria-label="${integ ? 'Fechar o alimentador' : 'Fechar o cartão'} (Esc)" title="Fechar (Esc)">×</button></header>` +
+      `<button type="button" class="alc-x" aria-label="${integ ? 'Esconder o painel (o alimentador continua no mapa)' : 'Fechar o cartão (Esc)'}" title="${integ ? 'Esconder o painel: o alimentador continua no mapa; o nome no chip traz o painel de volta' : 'Fechar (Esc)'}">×</button></header>` +
       `<div class="alc-c">${integ ? (blocos ? '<div data-alm="topo"></div>' : `<div>${espera('abrindo o alimentador…')}</div>`) : ''}` +
       `${muns.length ? `<div class="alc-mun" aria-label="Municípios">${muns.slice(0, 6).map(x => `<span>${esc(x.m.nome)}</span>`).join('')}${muns.length > 6 ? `<span>+${muns.length - 6}</span>` : ''}</div>` : ''}` +
       kmH + `<div class="alc-l">${linhas.map(([t, v]) => `<div class="alc-r"><span>${t}</span><div>${v}</div></div>`).join('')}</div>` +
@@ -4078,6 +4090,7 @@
     return m;
   }
   function abreAlMapa(cod, modo) {
+    if (cartaoAl && cartaoAl.hidden && alInt) cartaoAl.hidden = false;   // (o painel escondido pelo × volta ao abrir outro)
     if (!cod || !map || estado !== 'on') return false;
     if (alInt && alInt.cod === cod) { if (modo) alModo(modo); return true; }   // (clique repetido não recomeça)
     // (03/12, pedido do dono: chips) com um aberto, abrir outro (a busca, ARGOS_SATMAP.abreAl) põe mais um chip e faz dele
