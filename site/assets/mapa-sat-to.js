@@ -575,14 +575,14 @@
       'overscroll-behavior:contain;scrollbar-width:thin;padding:6px;border-radius:var(--r2,10px)}' +
       '.st-aviso[hidden],.st-mun[hidden]{display:none}' +
       '.st-leg{display:grid;gap:5px;min-width:0}.st-leg:empty{display:none}' +
-      '.lg-s{display:grid;gap:2px;min-width:0}.lg-s+.lg-s{padding-top:5px;border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12))}' +
-      '.lg-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:26px;padding:0 4px}.st-leg>.lg-s:first-child>.lg-h{padding-right:30px}' +
+      '.lg-s{display:grid;gap:0;min-width:0}.lg-s+.lg-s{padding-top:3px;border-top:1px solid var(--vidro-borda,rgba(255,255,255,.12))}' +
+      '.lg-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:20px;padding:0 4px}.st-leg>.lg-s:first-child>.lg-h{padding-right:30px}' +
       '.lg-h b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
       '.lg-sub{min-width:0;font:500 11.5px/1.25 var(--f-body,sans-serif);color:var(--lg-mute)}' +
       '.lg-g{display:grid;grid-template-columns:repeat(2,179px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2):not(.c1) .lg-l{grid-column:span 2}' +
       '.lg-g.c1{grid-template-columns:minmax(0,362px)}.lg-dz{font:500 11px/1.2 var(--f-body,sans-serif);opacity:.72;margin-left:2px}' +
-      '.lg-ctl{display:flex;padding:1px 4px 3px}' +
-      '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:26px;padding:0 6px;border-radius:6px;' +
+      '.lg-ctl{display:flex;padding:1px 4px 2px}.st-leg>.lg-semtopo:first-child>.lg-ctl{padding-right:30px}' +
+      '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:20px;padding:0 6px;border-radius:6px;' +
       'font:500 12.5px/1.2 var(--f-body,sans-serif);color:var(--vidro-fg,#f3f4f4);cursor:pointer}' +
       '.st-fa>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.st-fa em{margin-left:auto;padding-left:4px;font:600 11px/1 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums;color:var(--lg-mute);white-space:nowrap}' +
@@ -609,7 +609,7 @@
       '.lg-min[hidden]{display:none}.lg-min:hover{background:var(--vidro-hover,rgba(255,255,255,.1))}' +
       '#mapa-to .lg-min svg{display:block;width:14px;height:14px;min-height:0;max-height:none;max-width:none;margin:0;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}' +
       '.lg-fechada .lg-min svg{transform:rotate(180deg)}.lg-fechada .lg-g{display:none}.lg-fechada .lg-s+.lg-s{padding-top:3px}' +
-      '@media (pointer:coarse){.st-fa{min-height:30px}.lg-min{width:32px;height:32px;top:3px;right:3px}.st-vfx button{padding:7px 9px}}' +
+      '@media (pointer:coarse){.st-fa{min-height:26px}.lg-min{width:32px;height:32px;top:3px;right:3px}.st-vfx button{padding:7px 9px}}' +
       '.st-cams{display:flex;gap:2px;max-width:100%;padding:2px;overflow-x:auto;scrollbar-width:none;background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
       'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35))}.st-cams[hidden]{display:none}' +
       '.st-cams button{flex:none;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--vidro-fg,#f3f4f4);font:600 var(--t-xs,12px)/1 var(--f-body,sans-serif);white-space:nowrap;cursor:pointer}' +
@@ -1251,7 +1251,8 @@
     return `<button type="button" class="st-fa${lg}" data-${o.k}="${esc(o.v)}" aria-pressed="${!!o.on}" title="${esc(o.dica || 'Mostrar ou esconder')}">${corpo}</button>`;
   };
   // uma seção: título, o que mostra, um controle embaixo do título (o seletor da Faixa) e as fichas (cols: 2 colunas fixas)
-  const secao = (tit, sub, fichas, ctl, cols) => `<section class="lg-s"><header class="lg-h"><b>${tit}</b>${sub ? `<span class="lg-sub">${sub}</span>` : ''}</header>` +
+  // (03/12, pedido do João) a Faixa sem o texto de cima ("FAIXA km de T1/T2…"): começa direto no Por ano | Vencimento
+  const secao = (tit, sub, fichas, ctl, cols) => `<section class="lg-s${tit === 'Faixa' ? ' lg-semtopo' : ''}">${tit === 'Faixa' ? '' : `<header class="lg-h"><b>${tit}</b>${sub ? `<span class="lg-sub">${sub}</span>` : ''}</header>`}` +
     (ctl ? `<div class="lg-ctl">${ctl}</div>` : '') + (fichas ? `<div class="lg-g${cols ? ' c' + cols : ''}">${fichas}</div>` : '') + '</section>';
   const carregaFicha = (tipo, nome) => `<span class="st-fa st-semreg lg-carrega">${ERRO[tipo] === 'falhou' ? `${nome} não carregou` : `carregando ${nome}…`}</span>`;
   function poeAviso(html) {
@@ -3049,13 +3050,13 @@
   };
   function legT3() {
     if (!querFaixa() || !t3On) return '';
-    if (!t3Km) return secao('T3 com limpeza', 'km no estado todo', carregaFicha('', 'o T3'));
+    if (!t3Km) return secao('T3', '', carregaFicha('', 'o T3'));
     const anos = Object.keys(t3Km).map(Number).sort((x, y) => y - x);
-    if (vistaFx === 'ano') return secao('T3 com limpeza', 'km no estado todo · pelo ano, como acima',
+    if (vistaFx === 'ano') return secao('T3', '',
       anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(t3Km[a]), dica: `Mostrar ou esconder o T3 limpo em ${a}` })).join(''));
     const k = {};
     for (const a of anos) { const x = sitT3(a); k[x] = (k[x] || 0) + t3Km[a]; }
-    return secao('T3 com limpeza', 'km no estado todo · só o T3 com OS de limpeza',
+    return secao('T3', '',
       SIT_LEG.filter(x => k[x] > 0).map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[x]), dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` })).join(''), '', 2);
   }
   function estiloT3() {
