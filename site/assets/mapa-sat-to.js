@@ -752,6 +752,12 @@
         // (03/12/2026) avisa os ativos (busca-gis.js, ligações): sem isso os postes/ativos de BT só mudavam no 2º clique
         document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'BT', on: btOn } }));
         pontos.pede();
+        // (05/12) o clique sempre responde: a BT só aparece de perto (zoom 14+) e demora um instante a chegar; sem esse aviso
+        // parecia que o 1º clique não fazia nada e o 2º desligava
+        if (typeof avisoSob === 'function' && map) {
+          avisoSob(btOn ? (map.getZoom() < 14 ? 'BT ligada: aparece ao aproximar (zoom 14+)' : 'BT ligada') : 'BT desligada');
+          clearTimeout(window.__btAvisoT); window.__btAvisoT = setTimeout(() => { try { avisoSob(null); } catch (e) { /* */ } }, 1800);
+        }
         return;
       }
       if (c === 'T3') {
