@@ -522,7 +522,7 @@
       '.st-sat.leaflet-container .leaflet-control-attribution{background:var(--vidro,rgba(15,20,23,.82));color:var(--vidro-fg,#f3f4f4);font:11px/1.4 var(--f-body,sans-serif);border-top-left-radius:var(--r1,6px)}' +
       '.st-linhas{transition:opacity .45s var(--ease,ease)}' +
       // os outros elementos do mapa (nomes, bandeiras, cartões) saem como no raio-X; o Tela cheia e o "Abrindo…" ficam
-      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-eng):not(.st-balao):not(.mt-abrindo):not(.st-abrindo):not(.st-alc):not(.gis-vis):not(.gis-cartao){opacity:0;pointer-events:none}' +
+      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-eng):not(.st-chipsdir):not(.st-balao):not(.mt-abrindo):not(.st-abrindo):not(.st-alc):not(.gis-vis):not(.gis-cartao){opacity:0;pointer-events:none}' +
       // com o satélite inteiro na tela, o mapa dos municípios embaixo dele não é pintado (nada de trabalho escondido)
       '.sat-to.st-cobre .mt-mapa>svg{visibility:hidden}' +
       // trilha: a do satélite no lugar da do mapa dos municípios (mesmo desenho); a legenda some no município, como lá
@@ -908,6 +908,8 @@
     '.st-pop-h button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:6px;font:400 18px/28px var(--f-body,sans-serif)}.st-pop-h button:hover{background:rgba(255,255,255,.1)}' +
     '.st-pop-h button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
     '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
+    '.st-chipsdir{position:absolute;right:60px;top:12px;z-index:12;display:flex;justify-content:flex-end;max-width:calc(100% - 560px);pointer-events:none}.st-chipsdir>.alm-chips{pointer-events:auto;justify-content:flex-end}' +
+    '@media (max-width:900px){.st-chipsdir{max-width:calc(100% - 190px)}}' +
     '.st-eng{position:absolute;right:12px;top:12px;z-index:12;display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;padding:0;border-radius:var(--r2,10px);border:1px solid var(--vidro-borda,rgba(255,255,255,.12));background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));color:var(--vidro-fg,#f3f4f4);cursor:pointer}.st-eng[hidden]{display:none}' +
     '.st-eng svg{display:block;width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
     '.st-eng:hover,.st-eng[aria-expanded="true"]{background:var(--vidro-hover,rgba(255,255,255,.18))}.st-eng:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -3980,7 +3982,9 @@
       // nunca por cima do painel nem da legenda: a coluna e a legenda já se repartem a altura, lgsMax)
       poeLado();
       // (03/12, pedido do João) os chips ficam no alto, à direita, na mesma linha do Fronteira e da engrenagem
-      if (frCard && frCard.parentNode) frCard.after(ALM.noChips());
+      // (05/12, pedido do João) os chips ficam no alto à direita, colados à esquerda da engrenagem
+      if (caixa && engBt) { let d = caixa.querySelector('.st-chipsdir'); if (!d) { d = document.createElement('div'); d.className = 'st-chipsdir'; engBt.before(d); } d.append(ALM.noChips()); }
+      else if (frCard && frCard.parentNode) frCard.after(ALM.noChips());
       else if (camsEl && camsEl.parentNode === lado) camsEl.after(ALM.noChips()); else lado.append(ALM.noChips());
       return ALM;
     }).catch(e => { almP = null; throw e; }));
@@ -4400,6 +4404,7 @@
   function tiraT3Sel() { t3Sel = null; if (t3Lay) { t3Lay.remove(); t3Lay = null; } }
   function poeT3Sel(r, cod, ll) {
     tiraT3Sel();
+    if (typeof poeT3Hov === 'function') poeT3Hov(null);
     if (!r || !r.lin || !map) return;
     if (!map.getPane('st-t3sel')) { const p = map.createPane('st-t3sel'); p.style.zIndex = 420; p.style.pointerEvents = 'none'; }
     const rd = L.canvas({ pane: 'st-t3sel', padding: 0.3 });
@@ -4410,6 +4415,22 @@
       L.polyline(r.lin, { renderer: rd, interactive: false, color: '#facc15', weight: 4.5, opacity: 1, lineCap: 'round' }),
       // (de longe o trecho tem poucos pixels: o anel marca onde ele está)
       L.circleMarker(ll || r.lin[Math.floor(r.lin.length / 2)], { renderer: rd, interactive: false, radius: 12, color: '#ffffff', weight: 2.5, fillColor: '#facc15', fillOpacity: 0.25, opacity: 0.95 }),
+    ]).addTo(map);
+  }
+  // (05/12, pedido do João: "por que não posso selecionar a partir do T3 quando passo o mouse em cima?") o ramal T3 sob o
+  // mouse acende (contorno branco + amarelo), antes do clique; some ao sair
+  let t3HovLay = null, t3HovK = '';
+  function poeT3Hov(r) {
+    const k = r && r.lin ? r.al + '|' + r.lin.length + '|' + r.lin[0] : '';
+    if (k === t3HovK) return;
+    t3HovK = k;
+    if (t3HovLay) { t3HovLay.remove(); t3HovLay = null; }
+    if (!k || !map) return;
+    if (!map.getPane('st-t3sel')) { const p = map.createPane('st-t3sel'); p.style.zIndex = 420; p.style.pointerEvents = 'none'; }
+    const rd = L.canvas({ pane: 'st-t3sel', padding: 0.3 });
+    t3HovLay = L.layerGroup([
+      L.polyline(r.lin, { renderer: rd, interactive: false, color: '#ffffff', weight: 7, opacity: 0.75, lineCap: 'round' }),
+      L.polyline(r.lin, { renderer: rd, interactive: false, color: '#facc15', weight: 4, opacity: 1, lineCap: 'round' }),
     ]).addTo(map);
   }
   function selT3(al, e) {
@@ -4498,15 +4519,18 @@
   function t3Hover(e) {
     clearTimeout(t3T);
     const n = ++t3Seq;
-    if (!t3On || !map || map.getZoom() < Z_T3_SEL || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { if (sobreT3) { sobreT3 = false; realca(null); } return; }
+    if (!t3On || !map || map.getZoom() < Z_T3_SEL || !e || !e.latlng || ponteiro === 'touch' || (semApiVao() && !(window.ARGOS_T3 && ARGOS_T3.perto))) { poeT3Hov(null); if (sobreT3) { sobreT3 = false; realca(null); } return; }
     const ll = e.latlng, z = map.getZoom();
     t3Ult = e;
     t3T = setTimeout(() => {
-      t3Perto(ll, z, rIma(false))
-        .then(al => {
+      const viaT3 = window.ARGOS_T3 && ARGOS_T3.perto;
+      (viaT3 ? ARGOS_T3.perto(ll.lat, ll.lng, z, rIma(false)) : t3Perto(ll, z, rIma(false)))
+        .then(res => {
+          const al = viaT3 ? (res && res.al) || null : res;
+          if (n === t3Seq) poeT3Hov(al && viaT3 ? res : null);
           if (n !== t3Seq || estado !== 'on' || !map) return;
-          if (sobre && !sobreT3) return;                     // (já numa linha T1/T2 nesse meio tempo)
-          { const v = window.ARGOS_IMA && ARGOS_IMA.vencedor(map); if (v && v.src !== 'linha') return; }   // (um ativo ou solicitação mais perto: ele ganha)
+          if (sobre && !sobreT3) { poeT3Hov(null); return; } // (já numa linha T1/T2 nesse meio tempo)
+          { const v = window.ARGOS_IMA && ARGOS_IMA.vencedor(map); if (v && v.src !== 'linha') { poeT3Hov(null); return; } }   // (um ativo ou solicitação mais perto: ele ganha)
           if (al && (grupos.has(al) || infoAl(al).se !== undefined)) { sobreT3 = true; if (sobre !== al) realca(al); map.getContainer().style.cursor = 'pointer'; if (t3Ult) aoMover(t3Ult, true); }
           else if (sobreT3) { sobreT3 = false; realca(null); map.getContainer().style.cursor = ''; }
         }).catch(() => {});
@@ -4519,7 +4543,7 @@
     if (ev && ev.target && ev.target.closest && ev.target.closest('.st-card')) { balao.hidden = true; return; }   // em cima de um cartão: o realce é dele
     if (sobre) {
       realceArea(null);
-      map.getContainer().style.cursor = '';
+      map.getContainer().style.cursor = 'pointer';         // (05/12: dá para clicar: mãozinha)
       // (05/12, pedido do dono) passando o mouse num alimentador, a dica traz SÓ o código dele (sem SE, polo, trecho, ponto)
       poeBalao(`<span class="h"><b class="cod">${esc(sobre)}</b></span>`, ev);
       return;
