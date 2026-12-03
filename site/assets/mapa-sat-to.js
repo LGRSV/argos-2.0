@@ -1082,6 +1082,11 @@
   // o botão aparece com a camada Faixa ligada (no satélite e no alimentador aberto no modo Faixa, o Ctrl+M); o resto
   // (dados, marcadores, cartão, improcedentes e CSV) é de solicitacoes-app.js, baixado no 1º uso
   function sincSol() {
+    // (05/12, pedido do João) o Priorizador também só aparece com a camada Faixa ligada, como as Solicitações; sem ela, o
+    // menu, o painel do ranking e a divisa por polo saem
+    const querPr = !!map && estado === 'on' && cams.has('faixa');
+    if (prCard) prCard.hidden = !querPr || !window.ARGOS_PRIOR;
+    if (!querPr) { if (prMenu && !prMenu.hidden) priorizador(false, false); if (prPan) { prPan.hidden = true; prPan.innerHTML = ''; } if (poloDivOn) poeDivPolo(false); }
     if (!solEl) return;
     const quer = !!map && estado === 'on' && cams.has('faixa');
     solEl.hidden = !quer;
@@ -1156,7 +1161,7 @@
     if (!frBt) return;
     frCard.hidden = !map;
     if (engBt) engBt.hidden = !map;
-    if (prCard) prCard.hidden = !map || !window.ARGOS_PRIOR;
+    if (prCard) prCard.hidden = !map || !window.ARGOS_PRIOR || !cams.has('faixa');   // (05/12, João: só com a Faixa, como as Solicitações)
     frBt.setAttribute('aria-pressed', String(divisasOn));
     if (window.ARGOS_RASTER && window.ARGOS_RASTER.ligado('bt') !== btOn) window.ARGOS_RASTER.liga('bt', btOn);
     if (estado === 'on') frBt.removeAttribute('aria-disabled'); else frBt.setAttribute('aria-disabled', 'true');
