@@ -52,7 +52,7 @@
     if (!p) return null;
     const [t, cap, est, papel] = p, na = est === 'NA';
     const elo = t === 'RD' ? '' : cap === 'LAM' ? 'lâmina (LAM)' : cap ? 'elo ' + cap : 'sem elo';
-    return { papel: na ? 'manobra' : papel, na,
+    return { papel: na ? 'manobra' : papel, na, tipo: TIPO_PROT[t] || t, elo, est: na ? 'NA (normalmente aberta)' : 'NF (normalmente fechada)',
       txt: [TIPO_PROT[t] || t, elo, na ? 'NA (normalmente aberta)' : 'NF'].filter(Boolean).join(' · '),
       papelTxt: na ? 'Aberta (NA) — não muda a classe' : PAPEL_PROT[papel] };
   }
@@ -847,10 +847,11 @@
     const ll = temLL ? `${(+it.lat).toFixed(6)}, ${(+it.lon).toFixed(6)}` : '';
     const sit = ss ? `<span class="gis-sit" data-s="${corSit(ss.situacao)}">${esc(ss.situacao || 'SS')}</span>` :
       os ? `<span class="gis-sit" data-s="${sitOS(os.situacao, os.aberta)}">${esc(os.situacao || 'OS')}</span>` : '';
+    const simples = !ss && !os && it.tipo !== 'UC' && it.id != null;   // ativo da rede: o resto fica na tabelinha (poeAtributos)
     const sk = skIt(it), ic = sk && !ss && !os && it.tipo !== 'UC' ? `<span class="gis-ic gis-ic-sb">${icone(sk, 16)}</span>` : `<span class="gis-ic" style="--c:${cor(it.tipo)}"></span>`;
     return `<header>${ic}<div><small>${esc(it.tipo)}</small><h3>${esc(it.tipo === 'UC' ? 'UC ' + it.rot : it.rot)}</h3>` +
-      `${it.sub ? `<p>${esc(it.sub)}</p>` : ''}</div><button type="button" class="gis-x" aria-label="Fechar">×</button></header>` +
-      `<div class="gis-meta">${sit}${it.al ? `<span class="gis-chip">${esc(it.al)}</span>` : ''}` +
+      `${it.sub && !simples ? `<p>${esc(it.sub)}</p>` : ''}</div><button type="button" class="gis-x" aria-label="Fechar">×</button></header>` +
+      `<div class="gis-meta">${sit}${it.al && !simples ? `<span class="gis-chip">${esc(it.al)}</span>` : ''}` +
       (temLL ? `<span class="gis-ll">${ll}</span><button type="button" class="gis-bt" data-copia="${ll}">Copiar</button>` +
         `<a class="gis-bt" href="https://www.google.com/maps?q=${it.lat},${it.lon}" target="_blank" rel="noopener">Google Maps</a>` :
         `<span class="gis-ll">${it.faixa ? 'trecho da limpeza destacado no mapa' + (it.faixa.met ? ' · ' + esc(it.faixa.met) : '') : aprox ? 'área aproximada (tracejada no mapa) · ' + esc(os.local || 'alimentador/município') :
@@ -906,7 +907,7 @@
     grupoAtual = { membros, sel: it.id, itens: { [it.id]: j }, hist: null, meu };
     histEstado.todos = false;
     const corpo = el.querySelector('.gis-corpo');
-    corpo.innerHTML = abasHtml() + '<div class="gis-protx"></div><section class="gis-hist"><p class="gis-carrega">Carregando o histórico (OS e SS)…</p></section><div class="gis-attr"></div>';
+    corpo.innerHTML = abasHtml() + '<div class="gis-protx"></div><div class="gis-attr"></div><section class="gis-hist"><p class="gis-carrega">Carregando o histórico (OS e SS)…</p></section><div class="gis-attr2"></div>';
     poeAtributos();
     const h = await pegaJson(`${API}historico?ids=${membros.map(m => m.id).join(',')}`);
     if (meu !== pedidoItem || !el.isConnected || !grupoAtual) return;
@@ -948,29 +949,70 @@
     poeAtributos();
     poeHist();
   }
-  // bloco "proteção" no alto do cartão (tipo, elo, NA/NF e o papel na classificação T1/T2/T3) das chaves e religadores
+  // proteção das chaves e religadores (tipo, elo, NA/NF, papel na classificação): entra como linhas da tabelinha (poeAtributos);
+  // aqui só se pede o arquivo na primeira vez (quando chega, carregaProt refaz a tabela)
   function poeProt() {
     const G = grupoAtual, el = cartao && cartao.querySelector('.gis-protx');
-    if (!G || !el) return;
+    if (el) el.innerHTML = '';
+    if (!G) return;
     const it = G.membros.find(m => m.id === G.sel) || {};
-    el.innerHTML = '';
-    if (!protEhChave(it.cam, it.tipo)) return;
-    if (!PROT) { carregaProt(); return; }
-    const i = infoProt(it.rot);
-    if (i) el.innerHTML = `<div class="gis-prot" data-p="${i.papel}"><b>${esc(i.papelTxt)}</b><span>${esc(i.txt)}</span>` +
-      (i.papel === 'protecao' ? '<small>Fusível em série no tronco (religador a jusante carregando mais da metade da zona) também não muda a classe.</small>' : '') + '</div>';
+    if (protEhChave(it.cam, it.tipo) && !PROT) carregaProt();
   }
+  // a tabelinha do ativo (rótulo | valor): só o essencial de cada tipo; o resto dos atributos do GIS fica recolhido
+  const ATR = {
+    pot: /^pot[eê]ncia nominal|^pot[eê]ncia\b(?!.*l[aâ]mpada)/i, fases: /fase/i, alt: /altura/i, mat: /^material/i, esp: /^especifica/i,
+    tens: /tens[aã]o nominal/i, loc: /^localidade/i, tipo: /^(tipo d[aeo] |lamp type)/i, lamp: /pot[eê]ncia da l[aâ]mpada/i, cat: /^c[oó]digo do cat/i,
+  };
+  function linhasEssenciais(it, j, atrs) {
+    const pega = re => { const x = atrs.find(([c]) => re.test(c)); if (!x) return ''; const v = String(x[1]).trim(); return /kva/i.test(x[0]) && v && !/kva/i.test(v) ? v + ' kVA' : v; };
+    const L = [], add = (r, v, extra) => { if (v) L.push([r, v, extra]); };
+    const partes = String(it.sub || '').split(' · ').filter(Boolean), semAttr = !atrs.length;
+    if (it.tipo !== 'UC') {
+      if (protEhChave(it.cam, it.tipo)) {
+        const i = PROT ? infoProt(it.rot) : null, na = / \(NA\)$/.test(it.tipo || '');
+        if (i) {
+          if (i.tipo !== String(it.tipo || '').replace(' (NA)', '')) add('Tipo', i.tipo);
+          add('Elo', i.elo); add('Estado', i.est);
+          L.push(['Papel', i.papelTxt, i.papel, i.papel === 'protecao' ? 'Fusível em série no tronco (religador a jusante carregando mais da metade da zona) também não muda a classe.' : '']);
+        } else {
+          add('Tipo', String(it.tipo || '').replace(' (NA)', '')); add('Especificação', pega(ATR.esp) || (semAttr ? partes[0] : '')); add('Estado', na ? 'NA (normalmente aberta)' : '');
+        }
+      } else if (it.cam === 'tr') {
+        add('Potência', pega(ATR.pot) || (semAttr ? (partes.find(x => /kva/i.test(x)) || '') : '')); add('Fases', pega(ATR.fases)); add('Tensão', pega(ATR.tens));
+        if (j && j.ucs != null) add('UCs ligadas', j.ucs.toLocaleString('pt-BR'));
+      } else if (it.cam === 'po') {
+        add('Altura', pega(ATR.alt)); add('Material', pega(ATR.mat)); add('Catálogo', pega(ATR.cat));
+      } else {
+        add('Especificação', pega(ATR.esp)); add('Tipo', pega(ATR.tipo)); add('Potência', pega(ATR.pot) || pega(ATR.lamp)); add('Fases', pega(ATR.fases)); add('Tensão', pega(ATR.tens));
+        if (semAttr && it.sub && !['tr', 'is', 'pr', 'bc'].includes(it.cam)) add('Dados', it.sub);
+        else if (semAttr && partes[0]) add('Especificação', partes[0]);
+      }
+      add('Alimentador', it.al);
+    }
+    return L;
+  }
+  const tabelaEss = L => `<table class="gis-ess">${L.map(([r, v, p, t]) => `<tr${p ? ` data-p="${esc(p)}"` : ''}${t ? ` title="${esc(t)}"` : ''}><th>${esc(r)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
   function poeAtributos() {
     poeProt();
     const G = grupoAtual, el = cartao && cartao.querySelector('.gis-attr');
     if (!G || !el) return;
+    const e2 = cartao.querySelector('.gis-attr2'); if (e2) e2.innerHTML = '';
     const j = G.itens[G.sel], it = G.membros.find(m => m.id === G.sel) || {};
     if (!j || !j.ok) { el.innerHTML = '<p class="gis-carrega">Não foi possível ler os dados deste ativo na base GIS.</p>'; return; }
     let extra = '';
     if (j.trafo) extra += `<p class="gis-extra">Transformador da UC: <a href="#" data-ir='${esc(JSON.stringify({ id: j.trafo.id, tipo: 'Transformador', rot: j.trafo.cod, lat: j.trafo.lat, lon: j.trafo.lon, al: it.al, sub: '' }))}'>${esc(j.trafo.cod)} →</a></p>`;
-    if (j.ucs != null) extra += `<p class="gis-extra">${j.ucs.toLocaleString('pt-BR')} UC${j.ucs === 1 ? '' : 's'} ligada${j.ucs === 1 ? '' : 's'} neste transformador (consumidores do GIS)</p>`;
-    const titulo = G.membros.length > 1 ? `<p class="gis-sec">Dados de ${esc(it.tipo || '')} ${esc(it.rot || '')}</p>` : '';
-    el.innerHTML = titulo + extra + ((j.grupos || []).map(g => grupoHtml(g, g.fechado)).join('') || '<p class="gis-carrega">Sem atributos.</p>');
+    if (it.tipo === 'UC') {                          // (consumidor: como antes, sem a tabelinha)
+      if (j.ucs != null) extra += `<p class="gis-extra">${j.ucs.toLocaleString('pt-BR')} UC${j.ucs === 1 ? '' : 's'} ligada${j.ucs === 1 ? '' : 's'} neste transformador (consumidores do GIS)</p>`;
+      el.innerHTML = extra + ((j.grupos || []).map(g => grupoHtml(g, g.fechado)).join('') || '<p class="gis-carrega">Sem atributos.</p>');
+      const e2 = cartao.querySelector('.gis-attr2'); if (e2) e2.innerHTML = '';
+      return;
+    }
+    const todos = (j.grupos || []).filter(g => /^Atributos/.test(g.t)).flatMap(g => g.c);
+    const ess = linhasEssenciais(it, j, todos), nAt = (j.grupos || []).reduce((n, g) => n + g.c.length, 0);
+    const titulo = G.membros.length > 1 ? `<p class="gis-sec">${esc(it.tipo || '')} ${esc(it.rot || '')}</p>` : '';
+    const el2 = cartao.querySelector('.gis-attr2');
+    el.innerHTML = titulo + extra + (ess.length ? tabelaEss(ess) : '');
+    if (el2) el2.innerHTML = (nAt ? `<details class="gis-todos"><summary>Todos os atributos <i>${nAt}</i></summary>${(j.grupos || []).map(g => grupoHtml(g, true).replace(/^<details[^>]*>/, '<div class="gis-gr">').replace(/<\/details>$/, '</div>').replace(/<summary>(.*?)<\/summary>/, '<p class="gis-sec">$1</p>')).join('')}</details>` : '');
   }
   const dataBr = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (s || ''); };
   const sitOS = (s, ab) => ab ? 'pend' : /EXECUT/i.test(s) ? 'ok' : /CANCEL/i.test(s) ? 'canc' : '';
@@ -998,7 +1040,8 @@
     const vazio = !tot ? 'Sem OS nem SS ligadas a ' + (varios ? 'estes ativos.' : 'este ativo.') : histEstado.soAbertas && !linhas.length ? 'Nenhuma OS ou SS aberta.' : '';
     const avisos = (h.msg || []).map(m => `<p class="gis-nota">${esc(m)}</p>`).join('') +
       ((h.os_total || 0) > h.os.length ? `<p class="gis-nota">Mostrando as ${h.os.length} OS mais recentes de ${h.os_total}.</p>` : '');
-    el.innerHTML = `<details><summary>Histórico${varios ? ' do poste' : ''} <i>${tot}</i></summary>` +
+    const aberto = !!(el.querySelector('details') && el.querySelector('details').open);
+    el.innerHTML = `<details${aberto ? ' open' : ''}><summary>Histórico${varios ? ' do poste' : ''} <i>${tot}</i></summary>` +
       `<div class="gis-hf">${cont}<label><input type="checkbox"${histEstado.soAbertas ? ' checked' : ''}> só abertas</label></div>` + avisos +
       (vazio ? `<p class="gis-nota">${vazio}</p>` : `<ul class="gis-hl">${lis}</ul>`) +
       (corta ? `<button type="button" class="gis-bt gis-hmais" data-hmais="1">Mostrar todas (${linhas.length})</button>` : '') + '</details>';
@@ -1083,6 +1126,14 @@
 .gis-prot span{display:block;font-size:12px;color:var(--muted,#9aa4ab)}
 .gis-cartao .gis-prot small{text-transform:none;letter-spacing:0;display:block;margin-top:3px;font-size:11px;color:var(--muted,#9aa4ab)}
 .gis-simb{position:absolute;left:0;top:0}
+.gis-cartao .gis-ess{margin:6px 14px 4px;width:calc(100% - 28px);border-collapse:collapse;font:500 12.5px/1.3 var(--f-body,system-ui)}
+.gis-cartao .gis-ess th{width:34%;padding:4px 8px 4px 0;font:600 10.5px/1.5 var(--f-body,system-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#9aa4ab);white-space:nowrap}
+.gis-cartao .gis-ess td{padding:4px 0;font:500 12.5px/1.3 var(--f-body,system-ui);font-variant-numeric:tabular-nums;word-break:break-word}
+.gis-cartao .gis-ess tr[data-p=protecao] td{color:#ffb54d;font-weight:600}
+.gis-cartao .gis-ess tr[data-p=religador] td{color:#9db8ff;font-weight:600}
+.gis-cartao .gis-ess tr[title] td{cursor:help}
+.gis-todos{padding:0 14px}.gis-todos>summary{font-weight:500;font-size:12px;color:var(--muted,#9aa4ab)}
+.gis-todos .gis-sec{margin:8px 0 2px}.gis-hist>details>summary{font-weight:500;font-size:12px;color:var(--muted,#9aa4ab)}
 .gis-vis .gis-leg-b{min-width:30px;padding:8px 9px;margin-left:2px;border-left:1px solid rgb(255 255 255/.14);border-radius:0 7px 7px 0;font-weight:700}
 .gis-vis .gis-leg-b[aria-expanded=true]{background:rgb(255 255 255/.14);color:#fff}
 .gis-vis .mt-tc{position:static;width:auto;height:auto;min-width:34px;margin-left:2px;padding:6px 8px;border:0;border-left:1px solid rgb(255 255 255/.14);border-radius:0 7px 7px 0;background:transparent;box-shadow:none}
