@@ -806,7 +806,7 @@
       }
       if (b.dataset.vfx) {
         if (vistaFx === b.dataset.vfx) return;
-        vistaFx = b.dataset.vfx; lsSet('st-fx-vista', vistaFx); tiraRotulos(); sincModo(); if (alInt && ALM) ALM.restiliza(); foco = `[data-vfx="${vistaFx}"]`;
+        vistaFx = b.dataset.vfx; lsSet('st-fx-vista', vistaFx); tiraRotulos(); sincModo(); estiloT3(); if (alInt && ALM) ALM.restiliza(); foco = `[data-vfx="${vistaFx}"]`;
       } else if (b.dataset.ano) {
         const a = +b.dataset.ano; if (anosOff.has(a)) anosOff.delete(a); else anosOff.add(a); restilizaAno(); foco = `[data-ano="${a}"]`;
       } else if (b.dataset.nx) {
@@ -2806,6 +2806,7 @@
     CONJS[CONJS.indexOf(velho)] = conjF;
     if (ativo !== velho) velho.camadas.length = 0;
     if (map && estado === 'on') { sincModo(); poeAviso(legenda()); }
+    estiloT3();                                          // (o T3 na vista Vencimento muda com o prazo)
     if (cartaoAl && !cartaoAl.hidden && cartaoCod) enchCartao();
   }
   document.addEventListener('argos-prazo', () => novoPrazo());
@@ -2824,10 +2825,19 @@
   function estiloT3() {
     if (!map || !fxT3L.length) return;
     const z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1, w = 5 * k;
+    // (03/12/2026, pedido do João) na vista Vencimento o T3 segue a situação (prazo do T3 das Configurações, a partir de
+    // 1º de janeiro do ano da limpeza, como o T1/T2 sem data exata), não a cor do ano: o amarelo de 2025 parecia "vence em
+    // breve" e o verde de 2024 "em dia"
+    const sit = vistaFx === 'sit', hoje = (F && F.hoje) || '';
     for (const [a, borda, linha] of fxT3L) {
-      const vis = !anosOff.has(a);
+      const vis = sit || !anosOff.has(a);
+      let cor = corAno(a);
+      if (sit) {
+        const s = PZ() ? PZ().situacao(`${a}-01-01`, 'T3', hoje || undefined) : 'dia';
+        cor = SIT_COR[s] || SIT_COR.dia;
+      }
       borda.setStyle({ weight: w + 4 * k, opacity: vis ? 0.75 : 0 });
-      linha.setStyle({ weight: w, opacity: vis ? 1 : 0 });
+      linha.setStyle({ weight: w, opacity: vis ? 1 : 0, color: cor });
     }
   }
   function faixaT3(on) {

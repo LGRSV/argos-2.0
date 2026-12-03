@@ -998,7 +998,7 @@
     const vazio = !tot ? 'Sem OS nem SS ligadas a ' + (varios ? 'estes ativos.' : 'este ativo.') : histEstado.soAbertas && !linhas.length ? 'Nenhuma OS ou SS aberta.' : '';
     const avisos = (h.msg || []).map(m => `<p class="gis-nota">${esc(m)}</p>`).join('') +
       ((h.os_total || 0) > h.os.length ? `<p class="gis-nota">Mostrando as ${h.os.length} OS mais recentes de ${h.os_total}.</p>` : '');
-    el.innerHTML = `<details open><summary>Histórico${varios ? ' do poste' : ''} <i>${tot}</i></summary>` +
+    el.innerHTML = `<details><summary>Histórico${varios ? ' do poste' : ''} <i>${tot}</i></summary>` +
       `<div class="gis-hf">${cont}<label><input type="checkbox"${histEstado.soAbertas ? ' checked' : ''}> só abertas</label></div>` + avisos +
       (vazio ? `<p class="gis-nota">${vazio}</p>` : `<ul class="gis-hl">${lis}</ul>`) +
       (corta ? `<button type="button" class="gis-bt gis-hmais" data-hmais="1">Mostrar todas (${linhas.length})</button>` : '') + '</details>';
