@@ -100,22 +100,22 @@
     '.alm-ord select{min-height:34px;max-width:132px;border:1px solid var(--vidro-borda,rgba(255,255,255,.16));border-radius:8px;background:#1b2126;color:#f3f4f4;font:500 12.5px var(--f-body,sans-serif);text-transform:none;letter-spacing:0}' +
     '.alm-ord select:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.alm-q{box-sizing:border-box;width:100%;min-height:34px;padding:0 10px;border:1px solid var(--vidro-borda,rgba(255,255,255,.16));border-radius:8px;background:rgb(0 0 0 / .25);color:inherit;font:500 13px var(--f-body,sans-serif)}' +
-    '.alm-ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}' +
-    '.alm-t{all:unset;box-sizing:border-box;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;padding:6px 8px;border-radius:8px;cursor:pointer;background:rgb(255 255 255 / .04)}' +
-    '.alm-t:hover{background:rgb(255 255 255 / .1)}.alm-t[aria-current="true"]{background:rgb(255 255 255 / .14);box-shadow:inset 3px 0 0 #fff}' +
-    '.alm-t>i{width:10px;height:10px;border-radius:3px;background:var(--c);box-shadow:0 0 0 1.5px #0b0f14}' +
-    '.alm-t b{font:600 12.5px/1.25 var(--f-mono,monospace);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.alm-t b span{font:500 11.5px var(--f-mono,monospace);color:rgb(243 244 244 / .6);margin-left:6px}' +
-    '.alm-t small{grid-column:2/4;font:500 11.5px/1.35 var(--f-body,sans-serif);color:rgb(243 244 244 / .72)}' +
-    '.alm-s{font:700 10px/1 var(--f-body,sans-serif);letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:5px;white-space:nowrap;color:#fff;' +
-    'background:color-mix(in srgb,var(--c) 38%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent)}' +
-    '.alm-s.nae{background:#b91c1c;box-shadow:none;font-family:var(--f-mono,monospace);text-transform:none}' +
-    '.alm-det{margin:2px 0 4px;padding:8px 10px;border-radius:8px;background:rgb(255 255 255 / .06);font:500 12px/1.45 var(--f-body,sans-serif)}' +
-    '.alm-det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0}' +
-    '.alm-det dt{font:600 10.5px/1.5 var(--f-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:rgb(243 244 244 / .58)}.alm-det dd{margin:0;font-variant-numeric:tabular-nums}' +
-    '.alm-det .alm-bar{display:flex;height:6px;margin:3px 0 1px;border-radius:3px;overflow:hidden;background:rgb(255 255 255 / .08)}.alm-det .alm-bar i{display:block;height:100%}' +
-    '.alm-det ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:2px}.alm-det li{display:flex;gap:6px;align-items:baseline}' +
-    '.alm-det li i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}.alm-det li span{color:rgb(243 244 244 / .65)}' +
+    // (03/12, pedido do dono: "tabelado, organizado, minimalista") a lista de trechos e o detalhe do trecho são tabelas
+    '.alm-tb{width:100%;border-collapse:collapse;table-layout:fixed;font:500 12px/1.3 var(--f-body,sans-serif);font-variant-numeric:tabular-nums}' +
+    '.alm-tb th{padding:3px 4px;text-align:left;font:600 10px/1.3 var(--f-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:rgb(243 244 244 / .55);border-bottom:1px solid var(--vidro-borda,rgba(255,255,255,.16))}' +
+    '.alm-tb td{padding:0 4px;height:28px;border-bottom:1px solid rgb(255 255 255 / .07);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.alm-tb .n{text-align:right}.alm-tb col.c-t{width:auto}.alm-tb col.c-c{width:40px}.alm-tb col.c-k{width:64px}.alm-tb col.c-f{width:96px}.alm-tb col.c-n{width:40px}' +
+    '.alm-tb tr[data-t]{cursor:pointer}.alm-tb tr[data-t]:hover td{background:rgb(255 255 255 / .07)}.alm-tb tr[aria-current="true"] td{background:rgb(255 255 255 / .12)}.alm-tb tr[aria-current="true"] td:first-child{box-shadow:inset 3px 0 0 #fff}' +
+    '.alm-t{all:unset;box-sizing:border-box;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font:600 12px/28px var(--f-mono,monospace);cursor:pointer}' +
+    '.alm-tb td i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px;background:var(--c);vertical-align:0}' +
+    '.alm-tb .alm-dr td{height:auto;padding:0;white-space:normal;overflow:visible;border-bottom:1px solid rgb(255 255 255 / .12)}' +
+    '.alm-ord select{min-height:30px}' +
+    '.alm-rc{font:700 10px/1 var(--f-mono,monospace);padding:2px 4px;border-radius:4px;background:#fde047;color:#111;margin-left:6px}' +
+    '.alm-det{margin:0;padding:4px 8px 8px;background:rgb(255 255 255 / .05);font:500 12px/1.35 var(--f-body,sans-serif)}' +
+    '.alm-dt{width:100%;border-collapse:collapse;table-layout:auto}.alm-dt th{width:84px;padding:3px 8px 3px 0;text-align:left;vertical-align:top;font:600 10px/1.6 var(--f-body,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:rgb(243 244 244 / .55);white-space:nowrap;border:0}' +
+    '.alm-dt td{padding:3px 0;height:auto;vertical-align:top;white-space:normal;overflow:visible;border:0;border-top:1px solid rgb(255 255 255 / .06);font-variant-numeric:tabular-nums}.alm-dt tr:first-child td{border-top:0}' +
+    '.alm-dt small{color:rgb(243 244 244 / .6)}.alm-dt .alm-bar{display:flex;height:4px;margin:3px 0 2px;border-radius:2px;overflow:hidden;background:rgb(255 255 255 / .08)}.alm-dt .alm-bar i{display:block;height:100%;margin:0;border-radius:0}' +
+    '.alm-dt ul{margin:0;padding:0;list-style:none;display:grid;gap:1px}.alm-dt li{display:flex;gap:6px;align-items:baseline}.alm-dt li i{flex:none;width:7px;height:7px;border-radius:2px;background:var(--c)}.alm-dt li span{color:rgb(243 244 244 / .6)}' +
     '.alm-x{all:unset;cursor:pointer;margin-top:6px;font:600 12px var(--f-body,sans-serif);color:var(--accent,#f08a5d)}.alm-x:hover{text-decoration:underline}' +
     '.alm-vazio{font:500 12px var(--f-body,sans-serif);color:rgb(243 244 244 / .6);font-style:italic}' +
     // (02/12) as abas dos alimentadores, o "+ Alimentador", a reclassificação e a marcação
@@ -124,9 +124,9 @@
     '.alm-chip[aria-current="true"]{background:rgb(255 255 255 / .18);box-shadow:inset 0 0 0 1px #fff}' +
     '.alm-chip button,.alm-mais{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:0 8px;font:600 12px/30px var(--f-mono,monospace);color:#f3f4f4}' +
     '.alm-chip button+button{padding:0 8px 0 2px;font:400 15px/30px var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}.alm-chip button+button:hover{color:#fff}' +
-    '.alm-fx{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:6px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255 / .22);cursor:pointer;font:600 12.5px/1 var(--f-body,sans-serif);color:#f3f4f4}' +
+    '.alm-fx{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:0;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid rgb(255 255 255 / .22);cursor:pointer;font:600 12.5px/1 var(--f-body,sans-serif);color:#f3f4f4}' +
     '.alm-fx:hover{background:rgb(255 255 255 / .08)}.alm-fx[aria-pressed=true]{background:var(--accent,#f08a5d);border-color:transparent;color:var(--on-accent,#14181b)}.alm-fx:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
-    '.alm-fx:not([aria-pressed=true]){min-height:40px;font-size:13px;font-weight:700;border:1.5px solid var(--accent,#f08a5d);background:rgb(240 138 93 / .16)}' +
+    '.alm-fx:not([aria-pressed=true]){min-height:32px;font-size:12px;font-weight:700;border:1px solid var(--accent,#f08a5d);background:rgb(240 138 93 / .12)}' +
     '.alm-fx kbd{font:600 11px var(--f-mono,monospace);opacity:.75}' +
     '.alm-mais{border-radius:8px;border:1px dashed rgb(255 255 255 / .35);font-family:var(--f-body,sans-serif)}.alm-mais:hover{background:rgb(255 255 255 / .08)}' +
     '.alm-chip button:focus-visible,.alm-mais:focus-visible,.alm-add button:focus-visible,.alm-add input:focus-visible,.alm-rcb button:focus-visible,.alm-lk:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -137,6 +137,23 @@
     '.alm-lk{all:unset;cursor:pointer;color:var(--accent,#f08a5d);font:600 12px var(--f-body,sans-serif)}.alm-lk:hover{text-decoration:underline}' +
     '.alm-rc{font:700 10px/1 var(--f-mono,monospace);padding:2px 4px;border-radius:4px;background:#fde047;color:#111;margin-left:6px}' +
     '.alm-loc{margin:0;padding:6px 8px;border-radius:8px;background:rgb(253 224 71 / .12);box-shadow:inset 0 0 0 1px rgb(253 224 71 / .35);font:500 11.5px/1.4 var(--f-body,sans-serif)}' +
+    // (03/12) painel enxuto (o HTML do cabeçalho, municípios, classes e resumo é de mapa-sat-to.js; aqui só o visual): cabeçalho numa linha,
+    // municípios numa linha só logo abaixo, tabelas com a fonte pequena, rótulo à esquerda e número à direita
+    '.st-alc.alc-int{font-size:12px}.st-alc.alc-int .alc-h{align-items:center;padding:8px 8px 4px 12px;border-bottom:0}' +
+    '.st-alc.alc-int .alc-h>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.st-alc.alc-int .alc-h small{display:none}' +
+    '.st-alc.alc-int .alc-h h3{margin:0;font-size:16px}.st-alc.alc-int .alc-h p{margin:0;font-size:12px;color:rgb(243 244 244 / .7)}' +
+    '.st-alc.alc-int .alc-x{margin:0}' +
+    '.st-alc.alc-int .alc-c{gap:6px;padding:0 12px 4px}' +
+    '.st-alc.alc-int .alc-mun{order:-2;display:block;margin:0;min-height:16px;line-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:rgb(243 244 244 / .6)}' +
+    '.st-alc.alc-int .alc-mun span{display:inline;padding:0;background:none;border-radius:0;font-size:inherit}.st-alc.alc-int .alc-mun span+span::before{content:" · "}' +
+    '.st-alc.alc-int .alc-c>.alm-topo{order:-1}' +
+    '.st-alc.alc-int .alc-tab{font-size:12px}.st-alc.alc-int .alc-tab th,.st-alc.alc-int .alc-tab td{padding:3px 4px}' +
+    '.st-alc.alc-int .alc-tab th{font-size:10px;letter-spacing:.06em}.st-alc.alc-int .alc-tab tr:last-child th{font-size:12px;font-weight:700}' +
+    '.st-alc.alc-int .alc-l{gap:0}.st-alc.alc-int .alc-r{grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:start;padding:3px 0;border-top:1px solid rgb(255 255 255 / .07)}' +
+    '.st-alc.alc-int .alc-r>span{font-size:10px;letter-spacing:.06em}.st-alc.alc-int .alc-r>div{text-align:right;font-size:12px;line-height:1.35}' +
+    '.st-alc.alc-int .alc-r small,.st-alc.alc-int .alc-r br{display:none}.st-alc.alc-int .alc-r>div>b:has(+br){display:block}.st-alc.alc-int .alc-r em{font-size:11px}.st-alc.alc-int .alc-bar{height:4px;margin:3px 0 1px}.st-alc.alc-int .alc-bar i{height:100%}' +
+    '.st-alc.alc-int .alc-sel{font-size:11px;padding:0 5px}' +
+    '.st-alc.alc-int .alc-antiga{justify-self:end;font-size:11px}.st-alc.alc-int .alc-b{padding:8px 12px 10px}.st-alc.alc-int .alc-b button{min-height:32px;font-size:12px}' +
     // (03/12) os chips flutuantes dos alimentadores abertos ([olho CÓDIGO ×]) e a dica das cores no painel
     '.alm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.alm-chips[hidden]{display:none}' +
     '.alm-c2{pointer-events:auto;display:inline-flex;align-items:center;height:36px;border-radius:999px;background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
@@ -763,9 +780,8 @@
       ['nae', 'NAE', 'NAE-Vegetação de cada trecho (Crítica, 12 meses)']];
     function pintaTopo() {
       const ae = document.activeElement, focoAdd = ae && ae.classList && ae.classList.contains('alm-add-q') && topo.contains(ae) ? ae.value : null;
-      const st = carregando ? `<div class="alm-st" role="status"><i aria-hidden="true"></i>Carregando os trechos de ${esc(carregando)}…</div>`
-        : falhou ? `<div class="alm-st" role="status">${esc(falhou)}</div>`
-        : A ? `<div class="alm-st">${AS.length > 1 ? `<b>${esc(A.cod)}</b> · ` : ''}${NF0.format(A.T.length)} trechos · ${kmT(A.ext)} de rede${sel >= 0 ? ` · <b>${esc(A.R[sel].nome)}</b> escolhido` : ''}</div>` : '';
+      const st = carregando ? `<div class="alm-st" role="status"><i aria-hidden="true"></i>Carregando ${esc(carregando)}…</div>`
+        : falhou ? `<div class="alm-st" role="status">${esc(falhou)}</div>` : '';
       // (03/12, pedido do dono) os alimentadores abertos não ficam mais em abas no painel nem com o "+ Alimentador": cada um
       // é um chip flutuante perto da busca (pintaChips: olho, nome, ×); entra outro clicando na linha dele ou pela busca
       pintaChips();
@@ -781,10 +797,8 @@
           '<span><button type="button" class="alm-lk" data-alm="marca-x">Cancelar a marcação (Esc)</button></span></div>';
       }
       const av = aviso ? `<p class="alm-loc" role="status">${esc(aviso)}</p>` : '';
-      // (03/12, pedido do dono: "uma legenda só, um painel só") sem os botões Rede/Faixa/NAE aqui: o que o mapa pinta é a
-      // fileira de camadas e a legenda da página inicial (NAE, Faixa, Inspeção...), as mesmas para o alimentador aberto
-      const dica = A && !carregando ? `<p class="alm-dica">Cores do mapa: <b>T1</b><i style="--c:${corCls('T1')}"></i> <b>T2</b><i style="--c:${corCls('T2')}"></i> <b>T3</b><i style="--c:${corCls('T3')}"></i>` +
-        ' (o que cada uma é: legenda embaixo). Faixa, NAE, Inspeção: camadas no alto.</p>' : '';
+      // (03/12) sem a dica das cores nem a linha "N trechos · km": a tabela de classes embaixo já traz as cores, os trechos e os km
+      const dica = '';
       topo.innerHTML = `${abas}${st}${dica}${mk}${av}${A && !carregando && ctx.faixa ? `<button type="button" class="alm-fx" data-alm-fx="1" aria-pressed="${ctx.faixaAtiva ? ctx.faixaAtiva() : false}" title="Escolher trechos da faixa no mapa: clique nos trechos, de um ativo a outro, Leve e Pesada, croqui (${ctx.mac ? '⌘M' : 'Ctrl+M'})">Escolher trechos da faixa <kbd>${ctx.mac ? '⌘M' : 'Ctrl+M'}</kbd></button>` : ''}`;
       if (addAberto) {
         let dl = document.getElementById('alm-dl');
@@ -894,13 +908,13 @@
     }
     function linha(i) {
       const r = A.R[i], c = A.CL[i], cor = corCls(c);
-      const ult = r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)} limpos` : 'sem limpeza registrada';
-      const selo = modo === 'nae' ? (r.nae ? `<span class="alm-s nae" title="NAE-Vegetação no trecho (Crítica, 12 meses)">${NF0.format(r.nae)} NAE</span>` : '<span class="alm-s" style="--c:#64748b">sem NAE</span>')
-        : `<span class="alm-s" style="--c:${SIT[r.sit][1]}" title="Limpeza de faixa: ${esc(SIT[r.sit][0].toLowerCase())} (a pior com mais de 10% ou 300 m do trecho)">${CURTO[r.sit]}</span>`;
       const rc = r.rc ? `<span class="alm-rc" title="Reclassificado neste navegador (era ${r.clsBase}); vale só aqui até exportar">${r.clsBase}→${c}</span>` : '';
-      const det = i === sel ? detalhe(i) : '';
-      return `<li><button type="button" class="alm-t" data-t="${i}" aria-current="${i === sel}" aria-expanded="${i === sel}" title="Enquadrar e realçar ${esc(r.nome)}">` +
-        `<i style="--c:${cor}" aria-label="${c}"></i><b>${esc(r.nome)}${rc}<span>${kmm(r.ext)}</span></b>${selo}<small>${esc(ult)}</small></button>${det}</li>`;
+      const nae = r.nae ? `<b style="color:#fca5a5">${NF0.format(r.nae)}</b>` : '<span style="opacity:.4">—</span>';
+      const det = i === sel ? `<tr class="alm-dr"><td colspan="5">${detalhe(i)}</td></tr>` : '';
+      return `<tr data-t="${i}" aria-current="${i === sel}"><td><button type="button" class="alm-t" data-t="${i}" aria-current="${i === sel}" aria-expanded="${i === sel}" title="Enquadrar e realçar ${esc(r.nome)}">${esc(r.nome)}${rc}</button></td>` +
+        `<td><i style="--c:${cor}" aria-hidden="true"></i>${c}</td><td class="n">${kmm(r.ext)}</td>` +
+        `<td title="Limpeza de faixa: ${esc(SIT[r.sit][0].toLowerCase())} (a pior com mais de 10% ou 300 m do trecho)"><i style="--c:${SIT[r.sit][1]}" aria-hidden="true"></i>${CURTO[r.sit]}</td>` +
+        `<td class="n" title="NAE-Vegetação no trecho (Crítica, 12 meses)">${nae}</td></tr>${det}`;
     }
     // inspeção (inspecao.js: os vãos inspecionados) e manutenção da inspeção (manutencao.js: as OS do trecho ARGOS) do trecho
     function inspTrecho(i) {
@@ -934,22 +948,23 @@
       const oss = (LP && r.ks.length) ? r.ks.map(k => LP.os[k]).filter(Boolean).filter(o => !o.mae)
         .sort((a, b) => String(b.data || b.criada || '').localeCompare(String(a.data || a.criada || ''))) : [];
       const osH = oss.length ? `<ul>${oss.slice(0, 6).map(o => `<li><i style="--c:${o.data ? corAno(+o.data.slice(0, 4)) : '#9ca3af'}"></i>${esc(o.os)} <span>${o.data ? 'executada ' + br(o.data) : esc(String(o.sit || '').toLowerCase()) + (o.criada ? ' · criada ' + br(o.criada) : '')}</span></li>`).join('')}` +
-        `${oss.length > 6 ? `<li><span>+${oss.length - 6} OS</span></li>` : ''}</ul>` : 'nenhuma OS de faixa neste trecho';
+        `${oss.length > 6 ? `<li><span>+${oss.length - 6} OS</span></li>` : ''}</ul>` : '—';
       // a classe (com o prazo dela) e, misturado, os km de cada classe dos vãos; reclassificar o trecho inteiro ou de um
       // ponto a outro (só neste navegador até exportar)
       const mist = ['T1', 'T2', 'T3'].filter(k => r.porC[k] > 0);
-      const clsTxt = `${c} · limpeza a cada ${esc(prazoTxt(c))}${r.rc ? ` · <b>reclassificado aqui</b> (era ${r.clsBase})` : ''}${mist.length > 1 ? `<br><small>${mist.map(k => `${k} ${kmm(r.porC[k])}`).join(' · ')}</small>` : ''}${t.fase ? ' · ' + esc(t.fase) : ''}`;
+      const clsTxt = `${c} · a cada ${esc(prazoTxt(c))}${r.rc ? ` · <b>reclassificado</b> (era ${r.clsBase})` : ''}${mist.length > 1 ? `<br><small>${mist.map(k => `${k} ${kmm(r.porC[k])}`).join(' · ')}</small>` : ''}${t.fase ? ' · ' + esc(t.fase) : ''}`;
       const rcH = RC() ? `<span class="alm-rcb" role="group" aria-label="Reclassificar o trecho inteiro">${['T1', 'T2', 'T3'].map(k =>
         `<button type="button" data-alm-rc="${k}" aria-pressed="${mist.length === 1 && c === k}" style="--c:${corCls(k)}" title="O trecho ${esc(r.nome)} inteiro como ${k}">${k}</button>`).join('')}</span>` +
-        '<button type="button" class="alm-lk" data-alm="marca">de um ponto a outro…</button><br><small>Fica só neste navegador até exportar.</small>' : '<em>indisponível (config-faixa.js)</em>';
-      return `<div class="alm-det" role="region" aria-label="Trecho ${esc(r.nome)}"><dl>` +
-        `<dt>Classe</dt><dd>${clsTxt}</dd>` +
-        (t.inicio ? `<dt>Início</dt><dd>${esc(t.inicio)}${t.inicio_poste ? ' · poste ' + esc(t.inicio_poste) : ''}${t.pai ? ' · sai do ' + esc(t.pai) : ''}</dd>` : '') +
-        `<dt>Última</dt><dd>${r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)} com OS` : 'nenhuma limpeza registrada'}</dd>` +
-        `<dt>Situação</dt><dd>${sitTxt}</dd><dt>Próxima até</dt><dd>${prox}</dd>` +
-        `<dt>NAE</dt><dd>${r.nae ? NF0.format(r.nae) + ' na Crítica (12 meses)' : 'sem NAE no período'}</dd>` +
-        `<dt>Inspeção</dt><dd>${inspTrecho(i)}</dd><dt>Manutenção</dt><dd>${manutTrecho(i)}</dd>` +
-        `<dt>OS de faixa</dt><dd>${osH}</dd><dt>Reclassificar</dt><dd>${rcH}</dd></dl></div>`;
+        '<button type="button" class="alm-lk" data-alm="marca" title="Reclassificar de um ponto a outro na rede (só neste navegador até exportar)">de um ponto a outro…</button>' : '<em>indisponível (config-faixa.js)</em>';
+      const L = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+      return `<div class="alm-det" role="region" aria-label="Trecho ${esc(r.nome)}"><table class="alm-dt">` +
+        L('Classe', clsTxt) +
+        (t.inicio ? L('Início', `${esc(t.inicio)}${t.inicio_poste ? ' · poste ' + esc(t.inicio_poste) : ''}${t.pai ? ' · sai do ' + esc(t.pai) : ''}`) : '') +
+        L('Última', r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)}` : '—') +
+        L('Situação', sitTxt) + L('Próxima até', prox) +
+        L('NAE', r.nae ? NF0.format(r.nae) : '—') +
+        L('Inspeção', inspTrecho(i)) + L('Manutenção', manutTrecho(i)) +
+        L('OS de faixa', osH) + L('Reclassificar', rcH) + '</table></div>';
     }
     function pintaLista(rola) {
       pintaTopo();
@@ -957,20 +972,22 @@
       lista.hidden = false;
       const foco = document.activeElement, eraBusca = foco && foco.classList && foco.classList.contains('alm-q'), pos = eraBusca ? foco.selectionStart : 0;
       const ord = ordem(), n = Math.min(listaN, ord.length);
-      const cab = `<header><b>Trechos${AS.length > 1 ? ' de ' + esc(A.cod) : ''}</b><em>${busca ? `${NF0.format(ord.length)} de ` : ''}${NF0.format(A.T.length)}</em></header>`;
+      const cab = `<header><b>Trechos${AS.length > 1 ? ' · ' + esc(A.cod) : ''}</b><em>${busca ? `${NF0.format(ord.length)} de ` : ''}${NF0.format(A.T.length)}</em></header>`;
       // as reclassificações deste alimentador: locais até exportar (o aviso fica à vista enquanto houver)
       const rcs = RC() ? RC().doAl(A.cod) : [];
       const rcH = rcs.length ? `<p class="alm-loc">↻ ${NF0.format(rcs.length)} reclassificaç${rcs.length === 1 ? 'ão' : 'ões'} (${NF0.format(A.nRc)} vãos) <b>só neste navegador</b> até exportar · ` +
         '<button type="button" class="alm-lk" data-alm="rc-exp">Exportar reclassificações</button> · <button type="button" class="alm-lk" data-alm="rc-desf">Desfazer a última</button></p>' : '';
       lista.innerHTML = cab + rcH + `<div class="alm-fer"><input class="alm-q" type="search" placeholder="Buscar trecho, chave ou poste" aria-label="Buscar trecho, chave ou poste" value="${esc(busca)}">` +
-        `<label class="alm-ord">Ordem <select aria-label="Ordem da lista de trechos">${ORDENS.map(([v, n]) => `<option value="${v}"${v === ordemL ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>` +
-        (n ? `<ol class="alm-ol">${ord.slice(0, n).map(linha).join('')}</ol>` : '<p class="alm-vazio">Nenhum trecho com esse nome.</p>') +
+        `<label class="alm-ord"><span class="alm-ordt">Ordem</span> <select aria-label="Ordem da lista de trechos">${ORDENS.map(([v, n]) => `<option value="${v}"${v === ordemL ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>` +
+        (n ? `<table class="alm-tb"><colgroup><col class="c-t"><col class="c-c"><col class="c-k"><col class="c-f"><col class="c-n"></colgroup>` +
+          '<thead><tr><th>Trecho</th><th>Cl.</th><th class="n">Ext.</th><th>Faixa</th><th class="n">NAE</th></tr></thead>' +
+          `<tbody>${ord.slice(0, n).map(linha).join('')}</tbody></table>` : '<p class="alm-vazio">Nenhum trecho com esse nome.</p>') +
         (ord.length > n ? `<button type="button" class="alm-x" data-alm="mais">Ver mais (${NF0.format(ord.length - n)})</button>` : '');
       if (eraBusca) { const q = lista.querySelector('.alm-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(pos, pos); } catch (e) { /* (tipo search) */ } }
       if (rola && sel >= 0) { const b = lista.querySelector(`.alm-t[data-t="${sel}"]`); if (b) b.scrollIntoView({ block: 'nearest' }); }
     }
     lista.addEventListener('click', e => {
-      const b = e.target.closest('button');
+      const b = e.target.closest('button') || e.target.closest('tr[data-t]');      // (a linha inteira é clicável)
       if (!b) return;
       if (b.dataset.alm === 'mais') { listaN += LISTA_MAIS; pintaLista(); return; }
       if (b.dataset.alm === 'rc-exp') { if (RC()) RC().baixa(); return; }
