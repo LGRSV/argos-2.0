@@ -549,6 +549,7 @@
       '.st-cls button.st-longe[aria-pressed="true"]::after{content:"+";margin-left:2px;font-size:10px;vertical-align:super;opacity:.8}' +
       '.st-cls button[aria-disabled="true"]{opacity:.35;cursor:not-allowed;box-shadow:inset 0 -3px 0 #5a636a}.st-cls button[aria-disabled="true"]:hover{background:transparent}' +
       '.st-lado>.alm-chips{max-width:min(460px,100%)}.st-lado>.alm-chips[hidden]{display:none}' +
+      '.st-topo>.alm-chips{align-self:center;max-width:min(520px,100%)}.st-topo>.alm-chips[hidden]{display:none}' +
       '.st-lado[hidden]{display:none}.st-lado>*{pointer-events:auto}#mapa-to:not(.sat-to) .st-mun{display:none}' +
       // no alto: o aviso e, ao lado (embaixo, se não couber), o botão Fronteira (o card e o botão NAE do mapa do alimentador,
       // .ctl-card/.ctl-nae de extras.js: ligado, o filete colorido embaixo, nas cores dos polos; desligado, riscado)
@@ -3748,7 +3749,9 @@
       // os chips dos alimentadores abertos ficam na coluna da esquerda, logo abaixo da fileira de camadas (perto da busca;
       // nunca por cima do painel nem da legenda: a coluna e a legenda já se repartem a altura, lgsMax)
       poeLado();
-      if (camsEl && camsEl.parentNode === lado) camsEl.after(ALM.noChips()); else lado.append(ALM.noChips());
+      // (03/12, pedido do João) os chips ficam no alto, à direita, na mesma linha do Fronteira e da engrenagem
+      if (frCard && frCard.parentNode) frCard.after(ALM.noChips());
+      else if (camsEl && camsEl.parentNode === lado) camsEl.after(ALM.noChips()); else lado.append(ALM.noChips());
       return ALM;
     }).catch(e => { almP = null; throw e; }));
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
