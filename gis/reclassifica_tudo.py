@@ -10,6 +10,8 @@
 #   4. site/dados/vizinhos/estado.txt        (gera_rede_gis.py: as linhas T1/T2 do estado)
 #   5. site/dados/redes/faixa.txt e nae.txt  (gera_faixa_gis.py: Faixa e NAE por trecho; no fim ele refaz o T3, gera_t3.py)
 #   6. site/dados/redes/faixa_t3.json        (gera_faixa_gis.py --com-t3 + faixa_t3_de_faixa.py: a Faixa do T3)
+#   7. site/dados/trechos/<AL>.js            (gera_trechos_al.py: os trechos de cada alimentador na mesma classificação,
+#                                            com faixa, NAE, inspeção e manutenção religadas; o alimentador aberto no mapa)
 # Uso: py -3 -X utf8 gis/reclassifica_tudo.py [--de N] [--hoje AAAA-MM-DD]   (--de: recomeça do passo N)
 import os
 import shutil
@@ -73,6 +75,8 @@ def main():
         saida = os.path.join(tmp, 'faixa_com_t3.txt')
         roda(os.path.join(AQUI, 'gera_faixa_gis.py'), '--com-t3', '--saida', saida, '--sem-nae', '--sem-t3', *hoje)
         roda(os.path.join(AQUI, 'faixa_t3_de_faixa.py'), saida)
+    if de <= 7:
+        roda(os.path.join(AQUI, 'gera_trechos_al.py'))
     print('\nPronto: confira o site e publique (git add site/dados && git commit && git push).')
 
 
