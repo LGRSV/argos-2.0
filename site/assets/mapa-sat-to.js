@@ -522,7 +522,7 @@
       '.st-sat.leaflet-container .leaflet-control-attribution{background:var(--vidro,rgba(15,20,23,.82));color:var(--vidro-fg,#f3f4f4);font:11px/1.4 var(--f-body,sans-serif);border-top-left-radius:var(--r1,6px)}' +
       '.st-linhas{transition:opacity .45s var(--ease,ease)}' +
       // os outros elementos do mapa (nomes, bandeiras, cartões) saem como no raio-X; o Tela cheia e o "Abrindo…" ficam
-      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-balao):not(.mt-abrindo):not(.st-abrindo):not(.st-alc):not(.gis-vis):not(.gis-cartao){opacity:0;pointer-events:none}' +
+      '.sat-to .mt-mapa>:not(svg):not(.mt-tc):not(.st-sat):not(.st-lado):not(.st-lgs):not(.st-eng):not(.st-balao):not(.mt-abrindo):not(.st-abrindo):not(.st-alc):not(.gis-vis):not(.gis-cartao){opacity:0;pointer-events:none}' +
       // com o satélite inteiro na tela, o mapa dos municípios embaixo dele não é pintado (nada de trabalho escondido)
       '.sat-to.st-cobre .mt-mapa>svg{visibility:hidden}' +
       // trilha: a do satélite no lugar da do mapa dos municípios (mesmo desenho); a legenda some no município, como lá
@@ -679,7 +679,7 @@
 
   // ---------- telas: coluna (aviso e município), balão e trilha ----------
   let cfgEl = null, solEl = null, SOL = null, solP = null;   // (Configurações e solicitações: poeLado, configuracoes, sincSol)
-  let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null, frMenu = null;
+  let lado = null, lgs = null, clsCard = null, aviso = null, legEl = null, camsEl = null, cartaoMun = null, balao = null, trilha = null, frCard = null, frBt = null, olhoEl = null, engBt = null, prCard = null, prMenu = null, prPan = null, prCtl = null;
   let btOn = lsGet('st-bt') !== '0';                          // o botão BT (rede-raster.js: camada 'bt', do zoom 14)
   // (pedido do usuário: "um usuário novo acha que não tem T3") o T3 só é desenhado do zoom Z_T3_VIS em diante (rede-raster.js
   // e rede-t3.js): de longe, o botão T3 ligado fica com o filete tracejado e o aviso no title (o mais leve: nenhum quadro a
@@ -838,17 +838,17 @@
     frCard = document.createElement('div');
     frCard.className = 'st-fr';
     frCard.hidden = true;
-    frCard.innerHTML = '<button type="button" class="st-fr-b" aria-pressed="false" title="Mostrar ou esconder as divisas dos municípios (tracejadas, com o nome)">Fronteira</button>' +
-      // (05/12, pedido do dono) a setinha colada ao Fronteira: menu suspenso com as regionais e os polos (leva o mapa até a área)
-      '<button type="button" class="st-fr-sel" aria-expanded="false" aria-haspopup="true" aria-controls="st-fr-menu" aria-label="Ir a uma regional ou polo" title="Ir a uma regional ou polo">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px!important;height:14px!important;min-height:0!important;max-height:14px!important"><path d="m6 9 6 6 6-6"/></svg></button>' +
-      // (02/12, pedido do dono) Configurações: a engrenagem discreta ao lado da Fronteira (o prazo de vencimento por classe)
-      '<button type="button" class="st-eng" aria-expanded="false" aria-controls="st-cfg" aria-label="Configurações" title="Configurações: prazo de vencimento da faixa por classe e reclassificações">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px!important;height:18px!important;min-height:0!important;max-height:18px!important"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
+    frCard.innerHTML = '<button type="button" class="st-fr-b" aria-pressed="false" title="Mostrar ou esconder as divisas dos municípios (tracejadas, com o nome)">Fronteira</button>';
+    // (05/12, pedido do dono) a engrenagem das Configurações vai para o canto de cima, à direita, do mapa (antes: no cartão do Fronteira)
+    engBt = document.createElement('button');
+    engBt.type = 'button'; engBt.className = 'st-eng'; engBt.hidden = true;
+    engBt.setAttribute('aria-expanded', 'false'); engBt.setAttribute('aria-controls', 'st-cfg'); engBt.setAttribute('aria-label', 'Configurações');
+    engBt.title = 'Configurações: prazo de vencimento da faixa por classe e reclassificações';
+    engBt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px!important;height:18px!important;min-height:0!important;max-height:18px!important"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
     frBt = frCard.firstChild;
     frBt.addEventListener('click', () => { if (estado === 'on') poeDivisas(!divisasOn); });
-    frCard.querySelector('.st-eng').addEventListener('click', e => { e.stopPropagation(); configuracoes(undefined, e.detail === 0); });
-    frCard.querySelector('.st-fr-sel').addEventListener('click', e => { e.stopPropagation(); menuRegioes(undefined, e.detail === 0); });
+    engBt.addEventListener('click', e => { e.stopPropagation(); configuracoes(undefined, e.detail === 0); });
+    ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => engBt.addEventListener(ev, e => e.stopPropagation()));
     if (!document.getElementById('st-pop-css')) { const s = document.createElement('style'); s.id = 'st-pop-css'; s.textContent = POP_CSS; document.head.append(s); }
     const topo = document.createElement('div');
     topo.className = 'st-topo';
@@ -868,20 +868,37 @@
     solEl.className = 'st-solw';
     solEl.hidden = true;
     ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => { cfgEl.addEventListener(ev, e => e.stopPropagation()); solEl.addEventListener(ev, e => e.stopPropagation()); });
-    frMenu = document.createElement('div');
-    frMenu.className = 'st-pop st-susp';
-    frMenu.id = 'st-fr-menu';
-    frMenu.setAttribute('role', 'dialog');
-    frMenu.setAttribute('aria-label', 'Regionais e polos');
-    frMenu.hidden = true;
-    ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => frMenu.addEventListener(ev, e => e.stopPropagation()));
+    // (05/12, pedido do dono) Priorizador: o cartão da coluna da esquerda (no estilo das Solicitações) e o menu suspenso com o
+    // ranking de polos, regionais e alimentadores (priorizador-mapa.js; os dados, de ranking-polos-dados.js, vêm no 1º uso)
+    prCard = document.createElement('div');
+    prCard.className = 'pr-w';
+    prCard.hidden = true;
+    prCard.innerHTML = '<div class="pr-h"><button type="button" class="pr-t" aria-expanded="false" aria-controls="st-pr-menu" aria-haspopup="true" title="Ranking de polos, regionais e alimentadores (NAE, faixa vencida e sem registro)"><i aria-hidden="true"></i>Priorizador<em></em></button>' +
+      '<button type="button" class="pr-b" aria-expanded="false" aria-controls="st-pr-menu" aria-haspopup="true" aria-label="Abrir o ranking" title="Abrir o ranking"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;flex:none"><path d="m6 9 6 6 6-6"/></svg></button></div>';
+    prCard.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); priorizador(undefined, e.detail === 0); } });
+    prMenu = document.createElement('div');
+    prMenu.className = 'pr-m';
+    prMenu.id = 'st-pr-menu';
+    prMenu.setAttribute('role', 'dialog');
+    prMenu.setAttribute('aria-label', 'Priorizador: ranking de polos, regionais e alimentadores');
+    prMenu.hidden = true;
+    prPan = document.createElement('div');
+    prPan.className = 'pr-m pr-pan';
+    prPan.setAttribute('role', 'dialog');
+    prPan.setAttribute('aria-label', 'Trechos do polo ou da regional, do mais crítico ao menos');
+    prPan.hidden = true;
+    ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => prPan.addEventListener(ev, e => e.stopPropagation()));
+    ['pointerdown', 'wheel', 'dblclick', 'click'].forEach(ev => { prMenu.addEventListener(ev, e => e.stopPropagation()); prCard.addEventListener(ev, e => { if (ev !== 'click') e.stopPropagation(); }); });
+    // o módulo e os dados baixam logo depois de o mapa abrir (sem atrasar o desenho); o cartão aparece com o contador
+    setTimeout(() => carregaPrior().then(P => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = P.polos.length + ' polos'; sincFr(); })
+      .catch(() => { /* sem o módulo, o cartão não aparece */ }), 1200);
     cfgEl.classList.add('st-susp');
-    lado.append(linha1, cfgEl, frMenu, camsEl, solEl, cartaoMun);
+    lado.append(linha1, cfgEl, prMenu, prPan, camsEl, solEl, prCard, cartaoMun);   // (o Priorizador logo abaixo das Solicitações)
     // (05/12) os menus suspensos fecham sozinhos ~400 ms depois de o mouse sair (menu e botão que o abre); no toque, ao tocar fora
-    autoFecha([cfgEl, frCard.querySelector('.st-eng')], () => !cfgEl.hidden, () => configuracoes(false, false), '.cfg input,.st-cfg-ab select');
-    autoFecha([frMenu, frCard.querySelector('.st-fr-sel')], () => !frMenu.hidden, () => menuRegioes(false, false));
+    autoFecha([cfgEl, engBt], () => !cfgEl.hidden, () => configuracoes(false, false), '.cfg input,.st-cfg-ab select');
+    autoFecha([prMenu, prPan, prCard], () => !prMenu.hidden, () => priorizador(false, false));
     lgs.append(aviso);
-    caixa.append(lado, lgs);
+    caixa.append(lado, lgs, engBt);
   }
   // ---------- Configurações (02/12, pedido do dono: "prazo de vencimento por classe, ajustável") ----------
   // a engrenagem abre e fecha o cartão; o conteúdo é de config-faixa.js (ARGOS_PRAZO.painel); Esc ou × fecha
@@ -891,13 +908,12 @@
     '.st-pop-h button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:6px;font:400 18px/28px var(--f-body,sans-serif)}.st-pop-h button:hover{background:rgba(255,255,255,.1)}' +
     '.st-pop-h button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
     '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
-    '.st-fr .st-eng{min-width:40px;padding:0 10px}.st-fr .st-eng svg{width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
-    '.st-fr .st-eng[aria-expanded="true"],.st-fr .st-fr-sel[aria-expanded="true"]{background-color:var(--vidro-hover,rgba(255,255,255,.14))}' +
-    // (05/12) a setinha do Fronteira (colada a ele, sem o filete colorido) e os menus suspensos (por cima da coluna, sem empurrar nada)
-    '.st-fr .st-fr-sel{min-width:26px;padding:0 6px;margin-left:-2px;background-image:none}.st-fr .st-fr-sel svg{width:14px!important;height:14px!important;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85;transition:transform .15s}' +
-    '.st-fr .st-fr-sel[aria-expanded="true"] svg{transform:rotate(180deg)}' +
+    '.st-eng{position:absolute;right:12px;top:12px;z-index:12;display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;padding:0;border-radius:var(--r2,10px);border:1px solid var(--vidro-borda,rgba(255,255,255,.12));background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));color:var(--vidro-fg,#f3f4f4);cursor:pointer}.st-eng[hidden]{display:none}' +
+    '.st-eng svg{display:block;width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
+    '.st-eng:hover,.st-eng[aria-expanded="true"]{background:var(--vidro-hover,rgba(255,255,255,.18))}.st-eng:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    // (05/12) os menus suspensos (por cima da coluna, sem empurrar nada)
     '.st-pop.st-susp{position:absolute;z-index:30;pointer-events:auto;background:rgba(15,20,23,.97);max-height:min(calc(100vh - 100px),640px)}' +
-    '.st-lado:has(.st-susp:not([hidden])),.st-lado:has(.sol-p:not([hidden])){z-index:10}' +
+    '.st-lado:has(.st-susp:not([hidden])),.st-lado:has(.sol-p:not([hidden])),.st-lado:has(.pr-m:not([hidden])){z-index:12}' +
     '.st-susp-q{box-sizing:border-box;width:100%;min-height:34px;margin-bottom:8px;padding:0 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgb(0 0 0 / .3);color:inherit;font:500 13px var(--f-body,sans-serif)}' +
     '.st-susp-q:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}.st-susp-n{margin:0;font:500 12.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .7)}' +
     '.st-susp-l{display:grid;gap:2px;margin-bottom:6px}.st-susp-l[hidden]{display:none}.st-susp-l>b{margin:4px 2px 2px;font:700 10.5px var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:rgb(243 244 244 / .6)}' +
@@ -948,7 +964,7 @@
   function configuracoes(abrir, porTeclado) {
     if (!cfgEl) return;
     if (!document.getElementById('st-pop-css')) { const s = document.createElement('style'); s.id = 'st-pop-css'; s.textContent = POP_CSS; document.head.append(s); }
-    const quer = abrir === undefined ? cfgEl.hidden : !!abrir, b = frCard && frCard.querySelector('.st-eng');
+    const quer = abrir === undefined ? cfgEl.hidden : !!abrir, b = engBt;
     if (!quer) {
       if (!cfgEl.hidden) {
         const tinha = cfgEl.contains(document.activeElement);
@@ -957,7 +973,7 @@
       }
       lgsMax(); return;
     }
-    menuRegioes(false, false);
+    priorizador(false, false);
     cfgEl.innerHTML = '<div class="st-pop-h"><span>Configurações</span><button type="button" aria-label="Fechar as configurações">×</button></div>';
     cfgEl.firstChild.lastChild.addEventListener('click', () => configuracoes(false));
     cfgEl.append(corpoConfig());
@@ -967,8 +983,8 @@
     if (porTeclado) { const f = cfgEl.querySelector('input'); if (f) f.focus({ preventScroll: true }); }
     lgsMax();
   }
-  // ---------- menu das regionais e dos polos (05/12, pedido do dono: a setinha ao lado do Fronteira) ----------
-  // lista com busca; escolher leva o mapa até a área (fitBounds) e a destaca (contorno e véu leve, por alguns segundos)
+  // ---------- Priorizador (05/12, pedido do dono: o ranking por polo no mapa, como o menu das Solicitações) ----------
+  // escolher uma linha leva o mapa até a área (fitBounds) e a destaca (contorno e véu leve, por alguns segundos)
   const SEM_ACENTO = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   let selArea = null, selAreaT = 0;
   function tiraSelArea() { clearTimeout(selAreaT); selAreaT = 0; if (selArea) { selArea.remove(); selArea = null; } }
@@ -986,51 +1002,79 @@
     const cel = celular();
     map.fitBounds(a.b, { paddingTopLeft: [cel ? 16 : 40, cel ? 90 : 70], paddingBottomRight: [cel ? 16 : 40, cel ? 24 : 30] });
   }
-  async function menuRegioes(abrir, porTeclado) {
-    if (!frMenu) return;
-    const b = frCard && frCard.querySelector('.st-fr-sel');
-    const quer = abrir === undefined ? frMenu.hidden : !!abrir;
+  // a área do mapa (Dv.pol / Dv.reg) pelo nome do ranking (sem acento nem caixa: "Guaraí", "Paraíso", "Norte")
+  const achaArea = (o, nome) => { const t = SEM_ACENTO(nome), k = Object.keys(o).find(x => SEM_ACENTO(x) === t); return k ? o[k] : null; };
+  // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
+  let priP = null;
+  const carregaPrior = () => priP || (priP = Promise.all([
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261205p1'),
+    window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
+  ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
+  // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
+  function posPr() {
+    if (!prMenu || prMenu.hidden || !prCard) return;
+    posSusp(prMenu, prCard);
+    const livre = Math.round(Math.max(200, caixa.clientHeight - (lado.offsetTop + prMenu.offsetTop) - 12));
+    prMenu.style.maxHeight = livre + 'px';
+    if (!prPan || prPan.hidden) return;
+    // ao lado do menu; sem largura (celular, tela estreita), logo abaixo dele
+    const lx = prMenu.offsetLeft + prMenu.offsetWidth + 8, larg = caixa.clientWidth - (lado.offsetLeft + lx) - 12, junto = !celular() && larg >= 340;
+    if (junto) {
+      prPan.style.left = lx + 'px'; prPan.style.top = prMenu.offsetTop + 'px';
+      prPan.style.width = Math.min(540, larg) + 'px'; prPan.style.maxHeight = livre + 'px';
+    } else {
+      const hm = Math.round(livre * 0.42);
+      prMenu.style.maxHeight = hm + 'px';
+      prPan.style.left = prMenu.offsetLeft + 'px'; prPan.style.top = (prMenu.offsetTop + Math.min(prMenu.scrollHeight + 22, hm) + 8) + 'px';
+      prPan.style.width = prMenu.offsetWidth + 'px'; prPan.style.maxHeight = Math.max(120, livre - hm - 8) + 'px';
+    }
+  }
+  // abre o alimentador no mapa e escolhe o trecho (espera o painel do alimentador ler os trechos)
+  async function abreTrechoAl(cod, nome) {
+    if (!abreAl(cod)) return;
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      if (!alInt || !ALM) continue;
+      if (ALM.tem && ALM.tem(cod) && !(ALM.carregando && ALM.carregando())) { try { ALM.escolhe(nome, { enquadra: true }); } catch (e) { /* fica no alimentador */ } return; }
+    }
+  }
+  async function priorizador(abrir, porTeclado) {
+    if (!prMenu) return;
+    const bs = prCard ? [...prCard.querySelectorAll('button')] : [];
+    const quer = abrir === undefined ? prMenu.hidden : !!abrir;
     if (!quer) {
-      if (!frMenu.hidden) {
-        const tinha = frMenu.contains(document.activeElement);
-        frMenu.hidden = true; frMenu.innerHTML = '';
-        if (b) { b.setAttribute('aria-expanded', 'false'); if (tinha && porTeclado !== false) b.focus({ preventScroll: true }); }
+      if (!prMenu.hidden) {
+        const tinha = prMenu.contains(document.activeElement);
+        prMenu.hidden = true; prMenu.innerHTML = ''; prCtl = null;
+        if (prPan) { prPan.hidden = true; prPan.innerHTML = ''; }
+        bs.forEach(b => b.setAttribute('aria-expanded', 'false'));
+        if (tinha && porTeclado !== false && bs[0]) bs[0].focus({ preventScroll: true });
       }
       return;
     }
     if (estado !== 'on' || !map) return;
-    if (!document.getElementById('st-pop-css')) { const st = document.createElement('style'); st.id = 'st-pop-css'; st.textContent = POP_CSS; document.head.append(st); }
     configuracoes(false, false);
-    if (b) b.setAttribute('aria-expanded', 'true');
-    frMenu.innerHTML = '<p class="st-susp-n">carregando as áreas…</p>';
-    frMenu.hidden = false;
-    if (b) posSusp(frMenu, b);
-    let Dv;
-    try { Dv = await divisao(); } catch (e) { Dv = null; }
-    if (frMenu.hidden) return;
-    if (!Dv || !Dv.regs.length) { frMenu.innerHTML = '<p class="st-susp-n">as áreas não carregaram</p>'; return; }
-    const ordem = ['Norte', 'Centro', 'Sul'], regs = Dv.regs.slice().sort((x, y) => { const i = ordem.indexOf(x.nome), j = ordem.indexOf(y.nome); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j) || x.nome.localeCompare(y.nome); });
-    const nm = n => `${n} município${n === 1 ? '' : 's'}`;
-    frMenu.innerHTML = '<input type="search" class="st-susp-q" placeholder="Buscar regional ou polo" aria-label="Buscar regional ou polo" autocomplete="off">' +
-      '<div class="st-susp-l"><b>Regionais</b>' + regs.map(r => `<button type="button" data-reg="${esc(r.nome)}" data-q="${esc(SEM_ACENTO('regional ' + r.nome))}"><span>Regional ${esc(r.nome)}</span><small>${nm(r.ms.length)}</small></button>`).join('') + '</div>' +
-      '<div class="st-susp-l"><b>Polos</b>' + regs.map(r => r.polos.map(p => `<button type="button" data-polo="${esc(p)}" data-q="${esc(SEM_ACENTO(p + ' polo ' + r.nome))}"><span><i style="background:${corCss(p)}"></i>${esc(p)}</span><small>${esc(r.nome)} · ${nm(Dv.pol[p].ms.length)}</small></button>`).join('')).join('') + '</div>';
-    if (b) posSusp(frMenu, b);
-    const q = frMenu.querySelector('.st-susp-q'), btns = [...frMenu.querySelectorAll('button')];
-    q.addEventListener('input', () => {
-      const t = SEM_ACENTO(q.value.trim());
-      btns.forEach(x => { x.hidden = !!t && !x.dataset.q.includes(t); });
-      frMenu.querySelectorAll('.st-susp-l').forEach(g => { g.hidden = !g.querySelector('button:not([hidden])'); });
+    bs.forEach(b => b.setAttribute('aria-expanded', 'true'));
+    prMenu.innerHTML = '<p class="pr-vz">carregando o ranking…</p>';
+    prMenu.hidden = false;
+    posPr();
+    let P = null, Dv = null;
+    try { P = await carregaPrior(); Dv = await divisao(); } catch (e) { /* abaixo */ }
+    if (prMenu.hidden) return;
+    if (!P || !Dv) { prMenu.innerHTML = '<p class="pr-vz">o ranking não carregou</p>'; return; }
+    prCtl = window.ARGOS_PRIOR.cria({
+      raiz: prMenu, painel: prPan, P, esc,
+      divisao: on => poeDivPolo(on), rotulo: t => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = t || (P.polos.length + ' polos'); prCard.classList.toggle('pr-on', !!t); },
+      abreTrecho: (cod, nome) => abreTrechoAl(cod, nome),
+      vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAl(cod),
+      corPolo: n => { const a = achaArea(Dv.pol, n); return a && a.cor ? `var(--polo-${a.cor})` : '#8a949b'; },
+      fecha: () => priorizador(false, false), pos: posPr,
     });
-    q.addEventListener('keydown', e => { if (e.key === 'Enter') { const x = btns.find(y => !y.hidden); if (x) { e.preventDefault(); x.click(); } } });
-    frMenu.onclick = e => {
-      const x = e.target.closest('button[data-reg],button[data-polo]');
-      if (!x) return;
-      e.stopPropagation();
-      vaiArea(x.dataset.reg ? Dv.reg[x.dataset.reg] : Dv.pol[x.dataset.polo]);
-      menuRegioes(false, false);
-    };
-    frMenu.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menuRegioes(false); } };
-    if (porTeclado) q.focus({ preventScroll: true });
+    const em = prCard.querySelector('.pr-t em');
+    if (em && !prCtl.sel) em.textContent = prCtl.polos + ' polos';
+    prMenu.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); priorizador(false); } };
+    posPr();
+    if (porTeclado) prCtl.foco();
     lgsMax();
   }
   // ---------- solicitações de limpeza de faixa (02/12, pedido do dono: "na visão Faixa") ----------
@@ -1110,10 +1154,13 @@
   function sincFr() {                                       // o botão como está a escolha
     if (!frBt) return;
     frCard.hidden = !map;
+    if (engBt) engBt.hidden = !map;
+    if (prCard) prCard.hidden = !map || !window.ARGOS_PRIOR;
     frBt.setAttribute('aria-pressed', String(divisasOn));
     if (window.ARGOS_RASTER && window.ARGOS_RASTER.ligado('bt') !== btOn) window.ARGOS_RASTER.liga('bt', btOn);
     if (estado === 'on') frBt.removeAttribute('aria-disabled'); else frBt.setAttribute('aria-disabled', 'true');
     if (divisasOn && estado === 'on' && map && !divL) poeDivisas(true, true);
+    if (poloDivOn && estado === 'on' && map && !(divPL && divPL._map === map)) poeDivPolo(true);
   }
   // divisas municipais (botão Fronteira): cada divisa uma vez só (a fronteira de dois municípios vizinhos não sai em dobro,
   // o que estragaria o tracejado), branco tracejado com contorno escuro, num pane abaixo das linhas da rede; o nome de cada
@@ -1157,18 +1204,8 @@
     const op = { pane: 'st-divisas', renderer: divRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#000', weight: 3.2, opacity: 0.35 }, op)));
     divL.addLayer(L.polyline(ll, Object.assign({ color: '#fff', weight: 1.6, opacity: 0.95, dashArray: '6 5' }, op)));
-    // (03/12, pedido do João) a divisa entre dois POLOS: linha contínua mais grossa por cima do tracejado dos municípios
-    const vizP = new Map(), arP = [];
-    for (const [k, ps] of polosAr) if (ps.size > 1) { const [u, v] = arestas.get(k); arP.push([u, v]); for (const [x, y] of [[u, v], [v, u]]) { let l = vizP.get(x); if (!l) vizP.set(x, l = []); l.push(y); } }
-    const usadaP = new Set(), linP = [];
-    const andaP = (u, v) => { const ln = [u, v]; usadaP.add(ek(u, v)); let a = u, b = v;
-      while (vizP.get(b).length === 2) { const c = vizP.get(b).find(x => x !== a && !usadaP.has(ek(b, x))); if (c === undefined) break; usadaP.add(ek(b, c)); ln.push(c); a = b; b = c; }
-      return ln; };
-    for (const [u, l] of vizP) if (l.length !== 2) for (const v of l) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
-    for (const [u, v] of arP) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
-    const llP = linP.map(ln => simplifica(ln.map(k => k.split(',').map(Number)), 0.12).map(([x, y]) => svgLL(x, y))).filter(l => l.length > 1);
-    divL.addLayer(L.polyline(llP, Object.assign({ color: '#000', weight: 6.5, opacity: 0.45 }, op)));
-    divL.addLayer(L.polyline(llP, Object.assign({ color: '#fff', weight: 3.4, opacity: 0.95 }, op)));
+    // (05/12, pedido do dono) a divisa entre polos (linha branca grossa) não sai mais aqui: só com um polo ou regional escolhido
+    // no Priorizador (poeDivPolo)
     const nomes = [];                                       // [{a, mk}]: o marcador de cada nome (segue a tela: nomesNaTela)
     for (const a of Object.values(Dv.mun)) {
       const r = a.rot; if (!r) continue;
@@ -1231,6 +1268,45 @@
     map.off('zoomend', zoomNomes); map.on('zoomend', zoomNomes); zoomNomes();
     divL.addTo(map);
     window.__divisasMs = Math.round(performance.now() - t0);
+  }
+  // ---------- divisão por polo (05/12, pedido do dono) ----------
+  // a divisa entre dois POLOS: linha contínua mais grossa (branca com contorno escuro). Só aparece com um polo ou uma regional
+  // escolhidos no Priorizador; desmarcando, some. Independe do Fronteira (que mostra só as divisas dos municípios)
+  let poloDivOn = false, divPL = null, divPLfazendo = false;
+  async function poeDivPolo(on) {
+    poloDivOn = !!on;
+    if (!map) return;
+    if (!on) { if (divPL) { divPL.remove(); divPL = null; } return; }
+    if (divPLfazendo || (divPL && divPL._map === map)) return;
+    divPLfazendo = true;
+    let Dv = null;
+    try { Dv = await divisao(); } catch (e) { /* abaixo */ }
+    divPLfazendo = false;
+    if (!poloDivOn || !map || !Dv) return;
+    if (divPL) { divPL.remove(); divPL = null; }
+    if (!map.getPane('st-divisas')) { const pn = map.createPane('st-divisas'); pn.style.zIndex = 390; pn.style.pointerEvents = 'none'; }
+    if (!divRend || divRend._map !== map) divRend = L.canvas({ pane: 'st-divisas', padding: 0.3 });
+    const kp = p => p[0] + ',' + p[1], arestas = new Map(), polosAr = new Map(), ek = (u, v) => (u < v ? u + '|' + v : v + '|' + u);
+    for (const a of Object.values(Dv.mun)) for (const { s: P } of a.aneis) for (let i = 1; i < P.length; i++) {
+      const u = kp(P[i - 1]), v = kp(P[i]); if (u === v) continue;
+      const k = ek(u, v), pl = (a.m && a.m.polo) || '';
+      let ps = polosAr.get(k); if (!ps) polosAr.set(k, ps = new Set()); ps.add(pl);
+      if (!arestas.has(k)) arestas.set(k, [u, v]);
+    }
+    divPL = L.layerGroup();
+    const op = { pane: 'st-divisas', renderer: divRend, interactive: false, lineCap: 'round', lineJoin: 'round' };
+    const vizP = new Map(), arP = [];
+    for (const [k, ps] of polosAr) if (ps.size > 1) { const [u, v] = arestas.get(k); arP.push([u, v]); for (const [x, y] of [[u, v], [v, u]]) { let l = vizP.get(x); if (!l) vizP.set(x, l = []); l.push(y); } }
+    const usadaP = new Set(), linP = [];
+    const andaP = (u, v) => { const ln = [u, v]; usadaP.add(ek(u, v)); let a = u, b = v;
+      while (vizP.get(b).length === 2) { const c = vizP.get(b).find(x => x !== a && !usadaP.has(ek(b, x))); if (c === undefined) break; usadaP.add(ek(b, c)); ln.push(c); a = b; b = c; }
+      return ln; };
+    for (const [u, l] of vizP) if (l.length !== 2) for (const v of l) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
+    for (const [u, v] of arP) if (!usadaP.has(ek(u, v))) linP.push(andaP(u, v));
+    const llP = linP.map(ln => simplifica(ln.map(k => k.split(',').map(Number)), 0.12).map(([x, y]) => svgLL(x, y))).filter(l => l.length > 1);
+    divPL.addLayer(L.polyline(llP, Object.assign({ color: '#000', weight: 6.5, opacity: 0.45 }, op)));
+    divPL.addLayer(L.polyline(llP, Object.assign({ color: '#fff', weight: 3.4, opacity: 0.95 }, op)));
+    divPL.addTo(map);
   }
   // ---------- legenda (pedido do usuário: "compacta e bonita, no mesmo padrão dos cartões de cima") ----------
   // Um cartão de vidro no canto de baixo à esquerda, uma seção por camada ligada (a de cima é a que pinta as linhas; as
@@ -1678,7 +1754,7 @@
   function faixasLivres() {
     const c = caixa.getBoundingClientRect(), vis = e => e && !e.hidden && e.getClientRects().length;
     const rs = es => es.filter(vis).map(e => e.getBoundingClientRect()).filter(q => q.width && q.height);
-    const cima = rs([olhoEl, clsCard, camsEl, frCard]).filter(q => q.top - c.top < c.height / 2);
+    const cima = rs([olhoEl, clsCard, camsEl, frCard, prCard]).filter(q => q.top - c.top < c.height / 2);
     const baixo = rs([aviso, alvo.querySelector('.gis-vis')]).filter(q => q.top - c.top > c.height / 2);
     if (cima.length) reserva.cima = Math.max(...cima.map(q => q.bottom)) - c.top;
     if (baixo.length) reserva.baixo = c.bottom - Math.min(...baixo.map(q => q.top));
@@ -1697,7 +1773,7 @@
   // retângulos (px da caixa do satélite) do que fica por cima do mapa: a coluna da esquerda, o Tela cheia e os créditos
   function ocupados() {
     const c = caixa.getBoundingClientRect(), out = [];
-    [aviso, olhoEl, clsCard, camsEl, frCard, cartaoMun, caixa.querySelector('.mt-tc'), map && map.attributionControl && map.attributionControl.getContainer()].forEach(e => {
+    [aviso, olhoEl, clsCard, camsEl, frCard, prCard, engBt, cartaoMun, caixa.querySelector('.mt-tc'), map && map.attributionControl && map.attributionControl.getContainer()].forEach(e => {
       if (!e || e.hidden || !e.getClientRects().length) return;
       const q = e.getBoundingClientRect();
       if (q.width) out.push({ left: q.left - c.left, top: q.top - c.top, right: q.right - c.left, bottom: q.bottom - c.top });
@@ -1712,7 +1788,7 @@
     const f = folga(), cel = celular(), topo = n.reg && !n.pol ? (cel ? 30 : 44) : 0;
     // (a coluna de cima e a legenda embaixo: o nível ao lado das duas, ou entre elas)
     const vis = e => e && !e.hidden && e.getClientRects().length;
-    const col = [olhoEl, clsCard, camsEl, frCard, cartaoMun].filter(e => vis(e) && lado && !lado.hidden).map(e => e.getBoundingClientRect()), c = caixa.getBoundingClientRect();
+    const col = [olhoEl, clsCard, camsEl, frCard, prCard, cartaoMun].filter(e => vis(e) && lado && !lado.hidden).map(e => e.getBoundingClientRect()), c = caixa.getBoundingClientRect();
     const lg = vis(aviso) && lgs && !lgs.hidden ? aviso.getBoundingClientRect() : null;
     const opc = [];
     if (col.length || lg) {
@@ -3958,7 +4034,7 @@
     const esq = alInt ? 40 : col && t.x > 760 ? Math.min(t.x / 2.5, col.right - c.left + 16) : 24;
     const p = cartaoAl && !cartaoAl.hidden ? cartaoAl.getBoundingClientRect() : null;
     // (aberto: a rede abaixo dos botões do alto, o olho, T1 T2 T3 e as camadas; no celular eles ocupam a largura toda)
-    const topo = !alInt ? 24 : [olhoEl, clsCard, camsEl, frCard].reduce((m, e) => {
+    const topo = !alInt ? 24 : [olhoEl, clsCard, camsEl, frCard, prCard].reduce((m, e) => {
       if (!e || e.hidden || !e.getClientRects().length) return m;
       const q = e.getBoundingClientRect();
       return q.bottom - c.top < t.y / 2 ? Math.max(m, q.bottom - c.top + 10) : m;
@@ -5299,7 +5375,7 @@
     if (e.key === 'Escape' && FXM && FXM.ativo()) return;
     // (02/12) Esc com as Configurações, o cartão de uma solicitação ou a marcação de um trecho abertos: fecham eles antes
     if (e.key === 'Escape' && !e.defaultPrevented) {
-      if (frMenu && !frMenu.hidden) { e.preventDefault(); e.stopPropagation(); menuRegioes(false); return; }
+      if (prMenu && !prMenu.hidden) { e.preventDefault(); e.stopPropagation(); priorizador(false); return; }
       if (cfgEl && !cfgEl.hidden) { e.preventDefault(); e.stopPropagation(); configuracoes(false); return; }
       if (SOL && SOL.esc && SOL.esc()) { e.preventDefault(); e.stopPropagation(); return; }
       if (alInt && ALM && ALM.esc && ALM.esc()) { e.preventDefault(); e.stopPropagation(); return; }
