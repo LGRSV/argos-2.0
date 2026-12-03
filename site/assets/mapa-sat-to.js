@@ -739,6 +739,7 @@
         b.setAttribute('aria-pressed', String(t3On));
         avisoT3();
         document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'T3', on: t3On } }));
+        faixaT3(querFaixa() && t3On);                    // (a faixa do T3 na visão Faixa some junto)
         poeAviso(legenda());                               // (o cartão Rede diz as classes ligadas)
         return;
       }
@@ -2855,7 +2856,7 @@
   }
   function sincModo() {
     if (!map) return;
-    faixaT3(querFaixa());
+    faixaT3(querFaixa() && t3On);                       // (a faixa do T3 segue o botão T3)
     const c = querConj(), x = querX();
     if (!c.pronto) carregaConj(c);
     if (x && !x.pronto) carregaConj(x);
