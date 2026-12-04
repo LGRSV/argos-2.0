@@ -129,11 +129,16 @@
     const x1 = a[k * 4], x2 = a[k * 4 + 2]; if ((x1 < px - R && x2 < px - R) || (x1 > px + R && x2 > px + R)) return true;
     const y1 = a[k * 4 + 1], y2 = a[k * 4 + 3]; return (y1 < py - R && y2 < py - R) || (y1 > py + R && y2 > py + R);
   };
+  let dPerto = Infinity;                                          // (px²) a distância do último vaoPerto achado
   const vaoPerto = (px, py, tol) => {
     const a = todosP || (todosP = projeta(TODOS || (TODOS = V.map((_, i) => i)))); let m = tol * tol, r = -1;
     for (let k = 0; k < V.length; k++) { if (fora(a, k, px, py, tol)) continue; const d = d2(px, py, a, k); if (d <= m) { m = d; r = k; } }
+    dPerto = r < 0 ? Infinity : m;
     return r;
   };
+  // (04/12, mapa unificado com dois ou mais alimentadores abertos) o vão de OUTRO alimentador aberto mais perto do clique
+  // que o deste (faixa-no-mapa.js: ENV.outro → {cod, j, nome, m, d}); clicar nele troca o Ctrl+M para aquele alimentador
+  const outroPerto = (e, tol) => { if (!ENV || !ENV.outro) return null; const o = ENV.outro(e, tol); return o && o.d < dPerto ? o : null; };
   noMapa('zoomend', () => { todosP = null; selP = null; if (ativo && sel.size) ui(); });
   noMapa('moveend', () => { if (ativo && sel.size && !arrasto) alcas(); });
 
@@ -495,13 +500,16 @@
   function ativosLista() {
     if (ATV && (atvComA || !window.ATIVOS)) return ATV;
     const tDe = n => n != null && idxDe.has(n) ? idxDe.get(n) : -1, A = window.ATIVOS, l = [];
+    // (04/12) com os trechos novos (D.unificado) o trecho do ativos.js é o do ARGOS 1.0 (outro nome, outro pedaço): o
+    // transformador vale o vão mais perto dele (-1), não o trecho antigo de mesmo nome
+    const tA = n => D.unificado ? -1 : tDe(n);
     const poe = (cod, tipo, lat, lon, t, z, p) => { if (cod != null && isFinite(lat) && isFinite(lon)) l.push({ cod: String(cod), k: norm(cod), tipo, ll: [+lat, +lon], t, z, p }); };
     (D.principais || []).forEach(a => poe(a.nome, TIPO[a.t] || 'Religador', a.lat, a.lon, -1, 0, a.poste));
     (D.fusiveis || []).forEach(a => poe(a.nome, TIPO[a.t] || 'Fusível', a.lat, a.lon, tDe(a.trecho), 0));
     (window.CHAVES || []).forEach(c => poe(c[0], TIPO[c[1]] || 'Chave', c[2], c[3], -1, 15.5));
     if (A) {
-      (A.tr || []).forEach(a => poe(a[0], 'Transformador', a[1], a[2], tDe(a[3]), 16));
-      (A.eq || []).forEach(a => poe(a[0], TIPO[a[1]] || 'Equipamento', a[2], a[3], tDe(a[4]), 16));
+      (A.tr || []).forEach(a => poe(a[0], 'Transformador', a[1], a[2], tA(a[3]), 16));
+      (A.eq || []).forEach(a => poe(a[0], TIPO[a[1]] || 'Equipamento', a[2], a[3], tA(a[4]), 16));
     }
     ATV = l; atvComA = !!A; ATVz = null;
     return ATV;
@@ -1050,7 +1058,8 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (map.dragging.moved() || (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6)) return;
     if (doAt) return clicaAtivo(e);
     if (ferr) return clicaPoste(e);
-    const [x, y] = abs(e), k = vaoPerto(x, y, toque(e) ? 22 : 12);
+    const [x, y] = abs(e), k = vaoPerto(x, y, toque(e) ? 22 : 12), o = outroPerto(e, toque(e) ? 22 : 12);
+    if (o) { lHover.setLatLngs([]); bDica.style.display = 'none'; fechaOutro(); ENV.trocaOutro(o); return; }
     if (k < 0) { outroAl(e); return; }
     fechaOutro();
     const ti = V[k][4];
@@ -1063,7 +1072,14 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (!ativo || ferr || doAt || mov || arrasto || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
     mov = requestAnimationFrame(() => {
       mov = 0;
-      const [x, y] = abs(e), k = vaoPerto(x, y, 12);
+      const [x, y] = abs(e), k = vaoPerto(x, y, 12), o = outroPerto(e, 12);
+      if (o) {                                                     // a linha de outro alimentador aberto: clicar troca para ele
+        const r = box.getBoundingClientRect();
+        lHover.setLatLngs([]);
+        bDica.textContent = `${o.cod} · ${o.nome} · ${km(o.m)} km · clique para escolher nele`;
+        bDica.style.cssText = `display:block;left:${Math.min(e.clientX - r.left + 14, r.width - 260)}px;top:${e.clientY - r.top + 16}px`;
+        return;
+      }
       if (k < 0) {
         lHover.setLatLngs([]);
         const cod = vizEm(e), r = box.getBoundingClientRect();
@@ -1379,7 +1395,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     desenhaFS(); listaFS(); return f;
   }
   // volta uma salva deste alimentador para a escolha (substitui a de agora)
-  function restaura(f) {
+  function restaura(f, semZoom) {
     const porId = new Map(), porPar = new Map();
     V.forEach((v, i) => { porId.set(String(v[5]), i); porPar.set(v[6] + '|' + v[7], [i, false]); porPar.set(v[7] + '|' + v[6], [i, true]); });
     tiraPend(); ini = null; ferr = null; doAt = false;
@@ -1400,7 +1416,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     salvoEm = chaveR(retrato());
     desenhaFS(); listaFS();
     const lls = (f.geo ? [...f.geo.s, ...f.geo.l, ...f.geo.p] : []).flat();
-    if (lls.length) enquadra([[lls[0], lls[lls.length - 1]], ...lls.map(ll => [ll, ll])].slice(0, 2000));
+    if (lls.length && !semZoom) enquadra([[lls[0], lls[lls.length - 1]], ...lls.map(ll => [ll, ll])].slice(0, 2000));
     aviso(faltou ? `Faixa aberta: ${f.nome} (${faltou} pedaço(s) não estão mais na rede de hoje).` : `Faixa aberta: ${f.nome}.`, 'var(--fg)');
   }
   // ---------- no mapa: as salvas de qualquer alimentador (menos a aberta, que já está à vista no modo) ----------
@@ -1718,7 +1734,9 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (window.__faixa && window.__faixa.destroy === destroy) delete window.__faixa;
   }
   window.__faixa = { destroy, liga, desliga, ativo: () => ativo, sel: () => [...sel].map(i => T[i].nome), totais, marca, np, off, ferr: () => ferr, desfeitos: () => undo.length, inicio: () => ini,
-    doAtivo, acha: x => resumo(acha(x)), doAt: () => doAt, excl, partes, croquiSel, escolhaGeo, relatorio, manut: () => manut, painelManut: () => pmn, salvaFaixa, restaura: id => { const f = leFS().find(x => x.id === id); if (f) restaura(f); return !!f; }, salvas: leFS, aberta: () => aberta, listaFS,
+    doAtivo, acha: x => resumo(acha(x)), doAt: () => doAt, excl, partes, croquiSel, escolhaGeo, relatorio, manut: () => manut, painelManut: () => pmn, salvaFaixa, restaura: (id, semZoom) => { const f = leFS().find(x => x.id === id); if (f) restaura(f, semZoom); return !!f; }, salvas: leFS,
+    // (04/12) escolhe o trecho do vão k (o clique que trocou de alimentador, faixa-no-mapa.js)
+    escolheVao: k => { if (!(k >= 0 && k < V.length)) return false; const ti = V[k][4]; if (!sel.has(ti)) { sel.add(ti); guarda({ t: ti }); muda(); } return true; }, aberta: () => aberta, listaFS,
     parte: () => Object.fromEntries([...sel].map(t => [T[t].nome, nEx[t] ? pedT[t] - nEx[t] : -1])),
     faixa: x => { const A = acha(x), F = A && faixaDe(A); return A && Object.assign(resumo(A), { m: F.m, pedacos: F.qs.length, vaos: F.segs.length }); },
     pendente: () => pend && Object.assign(resumo(pend), { m: pend.m, pedacos: pend.qs.length }) };
