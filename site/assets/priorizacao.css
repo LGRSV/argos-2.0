@@ -418,3 +418,5 @@ td.r, th.r { text-align: right }
 @media (max-width:860px){.pz-centro .score{grid-template-columns:48px 40px}}
 @media (max-width:560px){.pz-centro .score{grid-template-columns:36px 38px;gap:6px}}
 @media (max-width:340px){.pz-centro .score{grid-template-columns:28px 36px;gap:4px}}
+
+.pz-modo{display:flex;gap:8px}.pz-modo .botao[aria-pressed="true"]{border-color:var(--accent,#f08a5d);color:var(--accent,#f08a5d)}

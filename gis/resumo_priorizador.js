@@ -28,55 +28,9 @@ const chaveAt = t => { let k = String(t || '').toUpperCase().replace(/[^0-9A-Z]/
 const porAt = new Map();
 for (const x of sols) { const k = chaveAt(x.ai); if (k && k !== '0') { if (!porAt.has(k)) porAt.set(k, []); porAt.get(k).push(x.i); } }
 
-// ---- leitura do arquivo do alimentador (as mesmas contas de alimentador-no-mapa.js: decodifica, prepara, linhasAl) ----
-function decodifica(X) {
-  if (!X || !Array.isArray(X.trechos) || !Array.isArray(X.va) || typeof X.nos !== 'string') return null;
-  const n = X.va.length, V = new Array(n), vt = [];
-  for (let k = 0; k < X.vt.length; k += 2) for (let q = 0; q < X.vt[k + 1]; q++) vt.push(X.vt[k]);
-  let id = 0;
-  for (let j = 0; j < n; j++) { id = j ? id + X.vid[j] : X.vid[0]; V[j] = [0, 0, 0, 0, vt[j], id, 0, 0, X.vm[j] / 10]; }   // (só trecho, id e metros: sem geometria)
-  return { D: { trechos: X.trechos, vaos: V, nae: X.nae || null, meta: X.meta || {} }, LP: X.limpeza || null };
-}
-function linhas(cod, X) {
-  const u = decodifica(X); if (!u) return null;
-  const { D, LP } = u, T = D.trechos, V = D.vaos, N = X.nota || {}, d0 = Date.parse(((N.decfec && N.decfec.d0) || '2026-01-01') + 'T00:00:00Z');
-  const CL = T.map(t => { const c = String(t.nome).split('-')[0]; return c === 'T1' || c === 'T2' ? c : 'T3'; });
-  const ultV = new Map();
-  if (LP && LP.vaos && Array.isArray(LP.os)) for (const id in LP.vaos) { let m = null; for (const k of LP.vaos[id]) { const d = LP.os[k] && LP.os[k].data; if (d && (!m || d > m)) m = d; } if (m) ultV.set(id, m); }
-  const vt = T.map(() => []); V.forEach((v, j) => { if (vt[v[4]]) vt[v[4]].push(j); });
-  const naeN = {}; for (const o of [...((D.nae && D.nae.oc) || []), ...((D.nae && D.nae.ext) || [])]) if (o.trecho) naeN[o.trecho] = (naeN[o.trecho] || 0) + 1;
-  const dia = iso => Math.round((Date.parse(iso + 'T00:00:00Z') - d0) / 864e5), ocT = {};
-  for (const o of [...((D.nae && D.nae.oc) || []), ...((D.nae && D.nae.ext) || [])]) { if (!o.trecho || !o.mes || !o.dia) continue; (ocT[o.trecho] = ocT[o.trecho] || []).push([dia(o.mes.slice(0, 4) + '-' + o.dia.slice(3, 5) + '-' + o.dia.slice(0, 2)), o.cons || 0, o.dur || 0, o.col ? 1 : 0, 0, o.df || null, o.xp ? 1 : 0]); }
-  const porNome = new Map(T.map(t => [t.nome, t]));
-  const zona = t => { let x = t, k = 0; while (x && x.inicio_tipo !== 'DJ' && x.inicio_tipo !== 'RL' && x.inicio_tipo !== 'FU' && x.pai && k++ < 200) x = porNome.get(x.pai); return x && /^(DJ|RL|FU)$/.test(x.inicio_tipo) ? x.nome : t.nome; };
-  const meta = D.meta || {};
-  const rows = T.map((t, i) => {
-    const m = { dia: 0, vence: 0, vencida: 0, sem: 0 }; let ext = 0;
-    for (const j of vt[i]) { const v = V[j], c = CL[v[4]] || 'T3', d = ultV.get(String(v[5])); ext += v[8]; m[d ? PZ.situacao(d, c, HOJE) : 'sem'] += v[8]; }
-    return { t: t.nome, cls: CL[i], m: ext || (t.ext || 0), nae: naeN[t.nome] || 0, vencida: m.vencida, sem: m.sem, ini: t.inicio, tipo: t.inicio_tipo, z: zona(t), oc: ocT[t.nome] || [], li: t.li || null, sol: t.sol || null };
-  });
-  return { cod, lente: Number.isInteger(meta.lente) ? meta.lente : null, ocAte: (N.decfec && N.decfec.oc_ate) || null, d0: (N.decfec && N.decfec.d0) || '2026-01-01', temDf: !!N.decfec, rows };
-}
-// ---- as zonas (priorizador-mapa.js zonas) ----
-function zonas(c, cod) {
-  const zs = []; if (!c.rows.length) return zs;
-  let R = null; const ref = c.ocAte;
-  if (ref) {
-    const P = VERA.parametrosPadrao({ oc_ate: ref }), d0 = Date.parse(c.d0 + 'T00:00:00Z'), fim = Math.round((Date.parse(ref + 'T00:00:00Z') - d0) / 864e5);
-    const ts = c.rows.map((r, i) => { const ex = new Set(); r.oc.forEach((o, j) => { if (o[6]) ex.add(j); }); return { i, n: r.t, al: cod, a: 0, c: r.cls === 'T1' ? 1 : r.cls === 'T2' ? 2 : 3, km: r.m / 1000, oc: r.oc.map(o => o.slice(0, 5)), dfc: c.temDf ? r.oc.map(o => o[5]) : null, exp: ex.size ? ex : null, lente: c.lente, reg: '', cf: '' }; });
-    try { R = VERA.avaliar({ d0, trechos: ts, dfc: c.temDf ? {} : null, exp: {}, ucs: null, excecao: new Set(), ocIni: 0, ocFim: fim }, VERA.PESOS, P, { ga: new Set(), plano: new Set() }).res; } catch (e) { R = null; }
-  }
-  const porZ = new Map(), idx = new Map(c.rows.map((r, i) => [r.t, i]));
-  c.rows.forEach((r, i) => { const z = idx.has(r.z) ? r.z : r.t; if (!porZ.has(z)) porZ.set(z, []); porZ.get(z).push(i); });
-  for (const [z, is] of porZ) {
-    const h = c.rows[idx.get(z)], li = Array.isArray(h.li) ? h.li : null;
-    const x = { ativo: h.tipo === 'DJ' ? cod : h.ini, cls: h.cls, m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, kmvs: 0, sol: new Set(), img: li ? li[0] || 0 : c.lente || 0, ma: li ? li[1] || 0 : 0, seg: li ? li[2] || 0 : 0 };
-    for (const i of is) { const r = c.rows[i]; x.m += r.m; x.nae0 += r.nae; x.kmvs += (r.vencida + r.sem) / 1000; (r.sol || []).forEach(n => x.sol.add(n)); const q = R && R[i]; if (!q) continue; x.nae += q.f.n; x.dec += q.f.dec; x.fec += q.f.fec; }
-    if (!R) x.nae = x.nae0;
-    if (x.m > 0 || x.nae0 > 0) zs.push(x);
-  }
-  return zs;
-}
+// as contas das zonas (ativos de proteção): as mesmas da página priorizacao/ (site/assets/priorizacao-ativos.js)
+const AT = require(path.join(RAIZ, 'assets', 'priorizacao-ativos.js'));
+const linhas = (cod, X) => AT.linhas(cod, X, PZ, HOJE), zonas = (c, cod) => AT.zonas(c, cod, VERA);
 const Wd = VERA.pesosNavegador(), nota = (z, g) => { const w = g ? Wd.t1 : Wd.dem; return (w.nae || 0) * z[0] + (w.dec || 0) * z[1] + (w.fec || 0) * z[2] + (w.img || 0) * z[3] + (w.ma || 0) * z[4] + (w.seg || 0) * z[5]; };
 const r4 = n => Math.round(n * 1e4) / 1e4;
 

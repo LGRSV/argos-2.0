@@ -132,7 +132,8 @@
       soma(r, t); r.polos.push(p.nome); r.nm += p.n_muns || 0;
     }
     polos.forEach(fecha);
-    const rl = [...regs.values()].map(fecha); rl.forEach(r => { r.cods = [...r.cods]; }), al = [...als.values()].map(fecha);
+    const rl = [...regs.values()].map(fecha), al = [...als.values()].map(fecha);
+    rl.forEach(r => { r.cods = [...r.cods]; });
     const nomeMun = c => P.muns[c] || c;
     al.forEach(x => { x.det = x.se + ' · ' + x.polos.join(' + '); x.munsTxt = x.muns.slice(0, 3).map(nomeMun).join(', ') + (x.muns.length > 3 ? ` e mais ${x.muns.length - 3}` : ''); });
     return { polos, regs: rl, als: al };
