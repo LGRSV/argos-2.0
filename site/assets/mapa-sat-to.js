@@ -4073,7 +4073,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261205u1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204cm1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -4116,7 +4116,7 @@
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
   // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
   let FXM = null, fxmP = null;
-  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261203un1'))
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261204cm1'))
     .then(() => {
       if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
       FXM = window.ARGOS_FAIXAMAPA.cria({
@@ -4125,6 +4125,10 @@
         modo: () => modoDasCams(), pedeModo: m => alModo(m),
         repinta: () => { if (ALM) ALM.repinta(); },
         abreAl: cod => abreAl(cod),
+        // (04/12) dois ou mais alimentadores abertos (chips): o clique na linha de outro troca o Ctrl+M para ele
+        outroEm: (ll, px) => (ALM && ALM.outroEm ? ALM.outroEm(ll, px) : null),
+        ativaAl: cod => !!(ALM && ALM.ativaCod && ALM.ativaCod(cod)),
+        temAl: cod => !!(ALM && ALM.tem(cod)),
         // reclassificar a seleção (alimentador-no-mapa.js: a mesma chave e o mesmo formato do detalhe do trecho)
         rc: {
           reclassifica: (js, c, info) => (ALM ? ALM.reclassVaos(js, c, info) : { ok: false, n: 0, km: 0, msg: 'O alimentador não está aberto.' }),

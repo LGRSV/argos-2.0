@@ -520,7 +520,7 @@
           const a = map.latLngToLayerPoint([v[0], v[1]]), b = map.latLngToLayerPoint([v[2], v[3]]);
           const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((P.x - a.x) * dx + (P.y - a.y) * dy) / l2)) : 0;
           const d = (P.x - a.x - t * dx) ** 2 + (P.y - a.y - t * dy) ** 2;
-          if (d <= bd) { bd = d; best = { B, j }; }
+          if (d <= bd) { bd = d; best = { B, j, d }; }
         }
       }
       return best;
@@ -1406,6 +1406,17 @@
       resumo, repinta: () => { if (A) pintaTopo(); },
       // (02/12) o alimentador da aba escolhida (com os dados da página dele), para o modo Ctrl+M de faixa-no-mapa.js
       atual: () => (A ? { cod: A.cod, D: A.D } : null),
+      // (04/12) o Ctrl+M com dois ou mais alimentadores abertos (chips): o vão de OUTRO aberto (à vista, classe ligada) perto
+      // do ponto, {cod, j (índice em D.vaos dele), nome do trecho, m (extensão), d (px², a mesma conta do modo)}; e fazer de
+      // um aberto o ativo (o do painel)
+      outroEm: (ll, px = 12) => {
+        let b = null;
+        for (const B of AS) { if (B === A || B.oculto) continue; const h = vaoEm(ll, px, B); if (h && (!b || h.d < b.d)) b = h; }
+        if (!b) return null;
+        const i = b.B.V[b.j][4];
+        return { cod: b.B.cod, j: b.j, nome: b.B.T[i].nome, m: b.B.R[i].ext, d: b.d };
+      },
+      ativaCod: cod => { const B = AS.find(x => x.cod === cod); if (!B) return false; if (B.oculto) mostra(B, true); ativa(B); return true; },
       // (02/12) reclassificar a seleção do modo Ctrl+M (faixa-no-mapa.js): os mesmos vãos, a mesma chave (ARGOS_RECLASS) e o
       // mesmo formato de exportação do detalhe do trecho. js: índices dos vãos (D.vaos) do alimentador aberto
       // reclassVaos → {ok, n, km, msg}; kmClasses → {T1, T2, T3: metros, n}; rcStatus → {n itens, vaos, cod}; rcExporta; rcDesfaz

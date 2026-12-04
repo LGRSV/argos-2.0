@@ -525,6 +525,9 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
   let municipiosDoTrecho = null;                          // { trecho: { cod: metros } } do JSON canônico (só quando precisa)
   async function rede() {
     if (municipiosDoTrecho) return municipiosDoTrecho;
+    // (04/12) no mapa unificado (trechos novos, faixa-no-mapa.js) o JSON canônico tem os nomes de trecho do ARGOS 1.0: vale
+    // o município de cada trecho novo, que já vem no D
+    if (D.munTrecho) return (municipiosDoTrecho = D.munTrecho);
     try {
       const r = await fetch(`${AST}../dados/alimentadores/${encodeURIComponent(M.al)}.json`);
       const c = await r.json();
