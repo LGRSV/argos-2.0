@@ -32,7 +32,7 @@
 (function () {
   'use strict';
   const RAIZ_SITE = (() => { try { return new URL('../', document.currentScript.src).href; } catch (e) { return '../'; } })();
-  let VIS = 'geral', AGR = 'ativo';                        // visão e agrupamento do painel (ficam entre um polo e outro)
+  let VIS = 'app', AGR = 'ativo';                        // visão e agrupamento do painel (ficam entre um polo e outro)
   const SOLAPP = { p: null, ok: false, n: 0, tot: 0, ult: '', gerado: '', porAt: null };
   const NF0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
   const NF1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -120,18 +120,19 @@
         soma(t, q);
         // alimentador que passa por mais de um polo: uma linha só (soma a rede, a NAE e a limpeza de cada polo)
         let x = als.get(a.al);
-        if (!x) { x = { tipo: 'al', cod: a.al, nome: a.al, se: a.se, polos: [], muns: [], ...novo() }; als.set(a.al, x); }
+        if (!x) { x = { tipo: 'al', cod: a.al, cods: [a.al], nome: a.al, se: a.se, polos: [], muns: [], ...novo() }; als.set(a.al, x); }
         soma(x, q); x.polos.push(p.nome);
         (a.muns || []).forEach(c => { if (!x.muns.includes(c)) x.muns.push(c); });
       }
-      const pol = { tipo: 'polo', nome: p.nome, reg: p.regional, nm: p.n_muns, na: p.als.length, ...t };
+      const pol = { tipo: 'polo', nome: p.nome, reg: p.regional, nm: p.n_muns, na: p.als.length, cods: p.als.map(a => a.al), ...t };
       polos.push(pol);
       let r = regs.get(p.regional);
-      if (!r) { r = { tipo: 'reg', nome: p.regional, polos: [], nm: 0, ...novo() }; regs.set(p.regional, r); }
+      if (!r) { r = { tipo: 'reg', nome: p.regional, polos: [], nm: 0, cods: new Set(), ...novo() }; regs.set(p.regional, r); }
+      p.als.forEach(a => r.cods.add(a.al));
       soma(r, t); r.polos.push(p.nome); r.nm += p.n_muns || 0;
     }
     polos.forEach(fecha);
-    const rl = [...regs.values()].map(fecha), al = [...als.values()].map(fecha);
+    const rl = [...regs.values()].map(fecha); rl.forEach(r => { r.cods = [...r.cods]; }), al = [...als.values()].map(fecha);
     const nomeMun = c => P.muns[c] || c;
     al.forEach(x => { x.det = x.se + ' · ' + x.polos.join(' + '); x.munsTxt = x.muns.slice(0, 3).map(nomeMun).join(', ') + (x.muns.length > 3 ? ` e mais ${x.muns.length - 3}` : ''); });
     return { polos, regs: rl, als: al };
@@ -143,6 +144,36 @@
     { k: 'vs', rot: 'Venc. km', tip: 'Km com a última limpeza vencida pelo prazo da classe (Configurações), mais os km sem registro de limpeza. Classes e limpezas do ARGOS 1.0', c: 'c3', val: x => x.kmvs, fmt: x => NF0.format(x.kmvs), sub: x => NF0.format(Math.round(x.pvs * 100)) + '%' },
   ];
 
+  // (06/12, pedido do dono: "a métrica é a dos aplicativos") as abas usam a MESMA nota do painel, a partir do resumo pré-calculado
+  // (dados/trechos/resumo.json, gis/resumo_priorizador.js: componentes somados por grupo T1/Demais, Geral e App): com pesos novos
+  // do navegador a nota é refeita aqui, sem baixar os arquivos dos alimentadores. Maior nota: entre as 6 maiores de cada alimentador.
+  const RS = { p: null, d: null };
+  const carregaResumo = () => RS.p || (RS.p = fetch(RAIZ_SITE + 'dados/trechos/resumo.json').then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { RS.d = j; return j; }));
+  const pesosAgora = () => (window.VERA ? window.VERA.pesosNavegador() : (RS.d && RS.d.pesos) || { t1: { img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }, dem: { img: 0.1, seg: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 } });
+  const NF2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function metrica(xs) {
+    const W = pesosAgora(), app = VIS === 'app', pz = (w, c) => (w.nae || 0) * c[0] + (w.dec || 0) * c[1] + (w.fec || 0) * c[2] + (w.img || 0) * c[3] + (w.ma || 0) * c[4] + (w.seg || 0) * c[5];
+    const porAl = new Map();
+    const de = cod => {
+      let m = porAl.get(cod);
+      if (m) return m;
+      const a = RS.d.als[cod]; m = { nota: 0, maior: 0, sol: 0, kv: 0 };
+      if (a) {
+        const g = app ? a.a : a.g;
+        m.nota = pz(W.t1, g[0]) + pz(W.dem, g[1]); m.sol = a.s; m.kv = app ? a.kva : a.kv;
+        for (const z of app ? a.ta : a.tg) m.maior = Math.max(m.maior, pz(z[0] ? W.t1 : W.dem, z.slice(1)));
+      }
+      porAl.set(cod, m); return m;
+    };
+    for (const x of xs) { x.mn = 0; x.mm = 0; x.ms = 0; x.mv = 0; for (const c of x.cods) { const m = de(c); x.mn += m.nota; x.mm = Math.max(x.mm, m.maior); x.ms += m.sol; x.mv += m.kv; } }
+  }
+  const colunas = () => (RS.d ? [
+    ...(VIS === 'app' ? [{ k: 'ms', rot: 'Solic.', tip: 'Solicitações do app de faixa 2025-26 (ativos casados com a rede atual)', c: 'c1', val: x => x.ms, fmt: x => NF0.format(x.ms) }] : []),
+    { k: 'mn', rot: 'Nota', tip: 'Soma das notas dos ativos de proteção (a mesma do painel, pesos do navegador)' + (VIS === 'app' ? ', só os ativos com solicitação do app' : ''), c: 'c2', val: x => x.mn, fmt: x => NF1.format(x.mn) },
+    { k: 'mm', rot: 'Maior nota', tip: 'Maior nota de um ativo de proteção', c: 'c2', val: x => x.mm, fmt: x => NF2.format(x.mm) },
+    { k: 'mv', rot: 'Venc. km', tip: 'Km com a última limpeza vencida pelo prazo da classe, mais os km sem registro' + (VIS === 'app' ? ' (só nos ativos com solicitação)' : ''), c: 'c3', val: x => x.mv, fmt: x => NF0.format(x.mv) },
+  ] : COLS);
+
   // cria o menu dentro de `raiz` (o elemento já posicionado por mapa-sat-to.js)
   // cb: { P, vaiPolo(nome), vaiReg(nome), abreAl(cod), corPolo(nome), esc, fecha(), pos() }
   let SEL = null;                                          // o polo ou a regional escolhidos (continua com o menu fechado)
@@ -150,18 +181,22 @@
     const { raiz, P, esc } = cb;
     if (!document.getElementById('pr-css')) { const s = document.createElement('style'); s.id = 'pr-css'; s.textContent = CSS; document.head.append(s); }
     const R = calcula(P);
-    let aba = 'polos', ord = 'nae', desc = true, mostra = POR_VEZ, busca = '';
+    let aba = 'polos', ord = 'mn', desc = true, mostra = POR_VEZ, busca = '';
     const lista = () => aba === 'polos' ? R.polos : aba === 'regs' ? R.regs : R.als;
     const quer = SEM_ACENTO;
 
-    raiz.innerHTML = '<div class="pr-tabs" role="tablist" aria-label="Ranking de">' +
+    raiz.innerHTML = '<div class="pr-ord pr-vis"><span class="pr-seg" role="group" aria-label="Visão" data-vm="1"></span></div><div class="pr-tabs" role="tablist" aria-label="Ranking de">' +
       [['polos', 'Polos'], ['regs', 'Regionais'], ['als', 'Alimentadores']].map(([k, n]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${k === aba}">${n}</button>`).join('') + '</div>' +
       '<input type="search" class="pr-q" placeholder="Buscar" aria-label="Buscar polo, regional ou alimentador" autocomplete="off">' +
-      '<div class="pr-sc"></div><p class="pr-nota">A nota é por ativo: escolha um polo ou regional.</p>';
+      '<div class="pr-sc"></div><p class="pr-nota">Nota dos ativos de proteção (pesos do navegador). Escolha um polo ou regional.</p>';
     const sc = raiz.querySelector('.pr-sc'), q = raiz.querySelector('.pr-q');
 
+    const segVis = () => { const e = raiz.querySelector('[data-vm]'); if (e) e.innerHTML = [['geral', 'Geral'], ['app', 'App']].map(([v, n]) => `<button type="button" data-vm="${v}" aria-pressed="${VIS === v}">${n}</button>`).join(''); };
     function desenha() {
-      const col = COLS.find(c => c.k === ord) || COLS[0];
+      segVis();
+      const CS = colunas();
+      if (RS.d) metrica(lista());
+      const col = CS.find(c => c.k === ord) || CS[RS.d ? (VIS === 'app' ? 1 : 0) : 0];
       let xs = lista().slice();
       const t = quer(busca.trim());
       // a posição é a do ranking inteiro pela coluna escolhida (a busca só filtra, não renumera)
@@ -175,9 +210,9 @@
         return `<button type="button" class="pr-nm" data-i="${x.pos}" title="${esc(x.det + (x.munsTxt ? ' · ' + x.munsTxt : ''))}"><span>${esc(x.nome)}</span><small>${esc(x.det)}</small></button>`;
       };
       sc.innerHTML = vis.length ? `<table class="pr-tab"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">${aba === 'als' ? 'Alimentador' : aba === 'polos' ? 'Polo' : 'Regional'}</span></th>` +
-        COLS.map(c => `<th scope="col" class="${c.c}"${c.k === ord ? ` aria-sort="${desc ? 'descending' : 'ascending'}"` : ''}><button type="button" data-o="${c.k}" title="${esc(c.tip)}">${esc(c.rot)}</button></th>`).join('') + '</tr></thead><tbody>' +
+        CS.map(c => `<th scope="col" class="${c.c}"${c.k === col.k ? ` aria-sort="${desc ? 'descending' : 'ascending'}"` : ''}><button type="button" data-o="${c.k}" title="${esc(c.tip)}">${esc(c.rot)}</button></th>`).join('') + '</tr></thead><tbody>' +
         vis.map(x => `<tr data-i="${x.pos}"${SEL && SEL.k === x.tipo + ':' + x.nome ? ' class="pr-sel" aria-selected="true"' : ''}><td class="n">${x.pos}º</td><td class="nm">${nome(x)}</td>` +
-          COLS.map(c => `<td class="v${c.k === ord ? ' k' : ''}">${c.fmt(x)}${c.sub ? `<small>${c.sub(x)}</small>` : ''}</td>`).join('') + '</tr>').join('') + '</tbody></table>' +
+          CS.map(c => `<td class="v${c.k === col.k ? ' k' : ''}">${c.fmt(x)}${c.sub ? `<small>${c.sub(x)}</small>` : ''}</td>`).join('') + '</tr>').join('') + '</tbody></table>' +
         (xs.length > vis.length ? `<button type="button" class="pr-mais" data-mais="1">Mostrar mais ${NF0.format(Math.min(POR_VEZ, xs.length - vis.length))} (restam ${NF0.format(xs.length - vis.length)})</button>` : '')
         : '<p class="pr-vz">Nada com esse nome.</p>';
       sc._xs = xs;
@@ -187,6 +222,8 @@
       e.stopPropagation();
       const ab = e.target.closest('button[data-aba]');
       if (ab) { aba = ab.dataset.aba; mostra = POR_VEZ; raiz.querySelectorAll('.pr-tabs button').forEach(b => b.setAttribute('aria-selected', String(b === ab))); desenha(); return; }
+      const vm = e.target.closest('button[data-vm]');
+      if (vm) { VIS = vm.dataset.vm; mostra = POR_VEZ; if (SEL) SEL.mostra = POR_VEZ; desenha(); painel(); return; }
       const o = e.target.closest('button[data-o]');
       if (o) { if (ord === o.dataset.o) desc = !desc; else { ord = o.dataset.o; desc = true; } desenha(); const f = raiz.querySelector(`button[data-o="${ord}"]`); if (f) f.focus({ preventScroll: true }); return; }
       if (e.target.closest('button[data-mais]')) { mostra += POR_VEZ; desenha(); return; }
@@ -417,7 +454,7 @@
         const o = e.target.closest('button[data-po]');
         if (o && SEL) { if (SEL.ord === o.dataset.po) SEL.desc = !SEL.desc; else { SEL.ord = o.dataset.po; SEL.desc = true; } painel(); const f = pn.querySelector(`button[data-po="${SEL.ord}"]`); if (f) f.focus({ preventScroll: true }); return; }
         const vb = e.target.closest('button[data-vis],button[data-agr]');
-        if (vb && SEL) { if (vb.dataset.vis) VIS = vb.dataset.vis; else AGR = vb.dataset.agr; SEL.mostra = POR_VEZ; painel(); const f = pn.querySelector(vb.dataset.vis ? `button[data-vis="${VIS}"]` : `button[data-agr="${AGR}"]`); if (f) f.focus({ preventScroll: true }); return; }
+        if (vb && SEL) { if (vb.dataset.vis) { VIS = vb.dataset.vis; desenha(); } else AGR = vb.dataset.agr; SEL.mostra = POR_VEZ; painel(); const f = pn.querySelector(vb.dataset.vis ? `button[data-vis="${VIS}"]` : `button[data-agr="${AGR}"]`); if (f) f.focus({ preventScroll: true }); return; }
         if (e.target.closest('[data-pesos]')) { e.preventDefault(); if (cb.pesos) cb.pesos(); return; }
         if (e.target.closest('button[data-pmais]') && SEL) { SEL.mostra += POR_VEZ; painel(); return; }
         if (e.target.closest('button[data-csv]')) { baixaCsv(ordena()); return; }
@@ -427,7 +464,7 @@
       };
     }
     // pesos mudados (tela Pesos do priorizador: nesta página pelo 'argos-pesos', em outra aba ou no iframe pelo 'storage')
-    const repesa = () => { if (SEL && pn && pn.isConnected) painel(); };
+    const repesa = () => { if (raiz.isConnected) desenha(); if (SEL && pn && pn.isConnected) painel(); };
     if (!window.__argosPesosOuve) {
       window.__argosPesosOuve = true;
       document.addEventListener('argos-pesos', () => { if (window.__argosRepesa) window.__argosRepesa(); });
@@ -462,6 +499,7 @@
     q.addEventListener('input', () => { busca = q.value; mostra = POR_VEZ; desenha(); });
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = sc.querySelector('.pr-nm'); if (b) { e.preventDefault(); b.click(); } } });
     desenha(); painel();
+    carregaResumo().then(() => { if (raiz.isConnected) desenha(); });
     return { sel: !!SEL, foco: () => q.focus({ preventScroll: true }), polos: R.polos.length, regs: R.regs.length, als: R.als.length };
   }
 
