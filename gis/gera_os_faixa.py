@@ -37,6 +37,11 @@ import gis_lib as G  # noqa: E402
 SITE = os.path.join(G.ARGOS, 'site')
 LOCAL = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'ARGOS')
 OS_DIR = os.path.join(os.path.dirname(os.path.dirname(G.ARGOS)), 'Critica', 'OS_STATUS_parquet')
+if not os.path.isdir(OS_DIR):                         # (fora da pasta do ARGOS, ex.: worktree: vale o caminho de gis/os_status.txt)
+    _cfg = os.path.join(AQUI, 'os_status.txt')
+    if os.path.isfile(_cfg):
+        with open(_cfg, encoding='utf-8-sig') as _f:
+            OS_DIR = _f.read().strip().strip('"') or OS_DIR
 ESQUEMAS = ('MC - LIMPEZA DE FAIXA RD', 'MC - LIMPEZA DE FAIXA LD')
 SIT = {'EXECUTADA': 'e', 'CRIADA': 'c', 'A REPROGRAMAR': 'p', 'REPROGRAMADA': 'p', 'DESPACHADA': 'd', 'PROGRAMADA': 'g'}
 ANO_MIN = 2022                 # executadas antes disso não entram (a faixa vence em 3 a 4 anos); as abertas entram todas
