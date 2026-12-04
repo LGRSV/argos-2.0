@@ -1037,17 +1037,16 @@
     lgsMax();
   }
   // ---------- Priorizador (05/12, pedido do dono: o ranking por polo no mapa, como o menu das Solicitações) ----------
-  // escolher uma linha leva o mapa até a área (fitBounds) e a destaca (contorno e véu leve, por alguns segundos)
+  // escolher uma linha leva o mapa até a área (fitBounds) e a destaca (contorno amarelo, que fica até desmarcar, escolher outra área ou fechar o Priorizador)
   const SEM_ACENTO = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   let selArea = null, selAreaT = 0;
   function tiraSelArea() { clearTimeout(selAreaT); selAreaT = 0; if (selArea) { selArea.remove(); selArea = null; } }
   function destacaArea(a) {
     tiraSelArea();
     if (!map || !a) return;
-    if (!map.getPane('st-selarea')) { const pn = map.createPane('st-selarea'); pn.style.zIndex = 392; pn.style.pointerEvents = 'none'; }
+    if (!map.getPane('st-selarea')) { const pn = map.createPane('st-selarea'); pn.style.zIndex = 396; pn.style.pointerEvents = 'none'; }   // (acima da divisa branca entre polos)
     const aneis = a.aneis.map(r => simplifica(r.s, 0.12).map(([x, y]) => svgLL(x, y)));
-    selArea = L.polygon(aneis, { pane: 'st-selarea', interactive: false, color: '#fde047', weight: 3, opacity: 0.95, fillColor: '#fde047', fillOpacity: 0.12, lineJoin: 'round' }).addTo(map);
-    selAreaT = setTimeout(tiraSelArea, 7000);
+    selArea = L.polygon(aneis, { pane: 'st-selarea', interactive: false, color: '#fde047', weight: 3, opacity: 0.95, fill: false, lineJoin: 'round' }).addTo(map);   // (06/12) só a borda amarela, fica enquanto o polo/regional está escolhido (sem véu, sem sumir)
   }
   function vaiArea(a) {
     if (!map || !a || estado !== 'on') return;
@@ -1060,7 +1059,7 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261203p1'),
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261206m1'),
     window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261203p1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
@@ -1123,7 +1122,7 @@
     if (!P || !Dv) { prMenu.innerHTML = '<p class="pr-vz">o ranking não carregou</p>'; return; }
     prCtl = window.ARGOS_PRIOR.cria({
       raiz: prMenu, painel: prPan, P, esc,
-      divisao: on => poeDivPolo(on), rotulo: t => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = t || (P.polos.length + ' polos'); prCard.classList.toggle('pr-on', !!t); },
+      divisao: on => { poeDivPolo(on); if (!on) tiraSelArea(); }, rotulo: t => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = t || (P.polos.length + ' polos'); prCard.classList.toggle('pr-on', !!t); },
       abreTrecho: (cod, nome, ll) => abreTrechoAl(cod, nome, ll),
       linhasAl: async cod => { const M = await carregaAlm(); return M.linhas ? M.linhas(cod) : null; },
       vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAl(cod),
@@ -1145,7 +1144,7 @@
     // menu, o painel do ranking e a divisa por polo saem
     const querPr = !!map && estado === 'on' && cams.has('faixa');
     if (prCard) prCard.hidden = !querPr || !window.ARGOS_PRIOR;
-    if (!querPr) { if (prMenu && !prMenu.hidden) priorizador(false, false); if (prPan) { prPan.hidden = true; prPan.innerHTML = ''; } if (poloDivOn) poeDivPolo(false); }
+    if (!querPr) { if (prMenu && !prMenu.hidden) priorizador(false, false); if (prPan) { prPan.hidden = true; prPan.innerHTML = ''; } if (poloDivOn) poeDivPolo(false); tiraSelArea(); }
     if (!solEl) return;
     const quer = !!map && estado === 'on' && cams.has('faixa');
     solEl.hidden = !quer;

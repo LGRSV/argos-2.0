@@ -29,7 +29,7 @@
   const S = {
     T: Object.assign(V.pesosNavegador(), { cli: PESO_CLI }), P: V.parametrosPadrao(D),
     flags: { ga: new Set(), plano: new Set() },
-    f: { reg: new Set(), polo: new Set(), cls: new Set(), zona: new Set(), sol: new Set(), mun: new Set(), faixa: new Set(), busca: '', ocultos: false },
+    f: { reg: new Set(), polo: new Set(), cls: new Set(), zona: new Set(), sol: new Set(['com']), mun: new Set(), faixa: new Set(), busca: '', ocultos: false },
     out: null, sel: null,
     pk: { polo: 'NORTE', raio: 10, cap: 20, limAprov: 30, scoreMin: 0.6, fator: 1.4, max: 12 },
   };
@@ -38,6 +38,94 @@
   const poloTxt = (p) => (POLO_NOME[p] ? POLO_NOME[p] + ' (' + p + ')' : p);
   const temUrb = !!ctx.urb;
   const gaveta = matchMedia('(max-width:860px)');   // celular: a ficha do trecho abre por cima da página
+
+  // ---------- ativos de proteção do mapa (06/12, pedido do dono: "os mesmos critérios do mapa") ----------
+  // A lista passa a ser por ATIVO DE PROTEÇÃO (ou por trecho principal), sobre os trechos NOVOS (dados/trechos/<AL>.js, a
+  // classificação do mapa), com a mesma nota (VERA + pesos do navegador, grupos T1 e Demais). Sem filtro de polo/regional/município
+  // a lista é a visão geral dos alimentadores, a partir de dados/trechos/resumo.json (gis/resumo_priorizador.js); com filtro, os
+  // arquivos dos alimentadores do escopo são lidos sob demanda (3 por vez, "carregando x/y"). Pesos, P1 a P4 e a ficha
+  // "de onde vem a nota" são os mesmos. Urbano/rural: sem base para os trechos novos (filtro desligado).
+  const AT = window.ARGOS_ATIVOS, POL = window.POLOS, PZ = window.ARGOS_PRAZO;
+  const N = { cache: new Map(), escopo: null, feitos: 0, total: 0, rs: null, sol: null, modo: 'ativo', res: [], rodando: false };
+  const SOLU = {};   // solicitações do app 2025-26 por número (para a ficha) e por ativo
+  const chaveAt = (t) => { let k = String(t || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (/^\d+$/.test(k)) k = k.replace(/^0+/, '') || '0'; return k; };
+  fetch('../dados/trechos/resumo.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { N.rs = j; if (S.out) renderRanking(true); });
+  fetch('../dados/solicitacoes-app.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    const s = ((j && j.s) || []).filter((x) => /^202[56]/.test(String(x.d || '')));
+    SOLU.porAt = new Map(); SOLU.por = new Map(s.map((x) => [x.i, x])); SOLU.n = s.length; SOLU.gerado = j && j.gerado;
+    for (const x of s) { const k = chaveAt(x.ai); if (k && k !== '0') { if (!SOLU.porAt.has(k)) SOLU.porAt.set(k, []); SOLU.porAt.get(k).push(x.i); } }
+    N.sol = true; if (S.out) renderRanking(true);
+  });
+  const poloDeAl = {};
+  for (const p of POL.polos) for (const a of p.als) if (!poloDeAl[a.al]) poloDeAl[a.al] = p;
+  // os alimentadores do filtro de regional, polo e município (null = nenhum filtro: visão geral)
+  function escopoCods() {
+    const f = S.f;
+    if (!f.reg.size && !f.polo.size && !f.mun.size) return null;
+    const set = new Set();
+    for (const p of POL.polos) {
+      if ((f.reg.size && !f.reg.has(p.regional)) || (f.polo.size && !f.polo.has(p.nome))) continue;
+      for (const a of p.als) if (!f.mun.size || (a.muns || []).some((c) => f.mun.has(POL.muns[c] || c))) set.add(a.al);
+    }
+    return [...set];
+  }
+  const leAl = (cod) => fetch('../dados/trechos/' + encodeURIComponent(cod) + '.js').then((r) => (r.ok ? r.text() : null)).then((t) => { if (!t) return null; const w = {}; new Function('window', t)(w); return w.ALREDE || null; }).catch(() => null);
+  let repT = 0;
+  function carregaEscopo() {
+    const falta = (N.escopo || []).filter((c) => !N.cache.has(c));
+    N.total = (N.escopo || []).length; N.feitos = N.total - falta.length;
+    if (!falta.length || N.rodando) return;
+    N.rodando = true;
+    let i = 0;
+    const un = async () => {
+      while (i < falta.length) {
+        const cod = falta[i++];
+        if (N.cache.has(cod)) continue;
+        const X = await leAl(cod), p = poloDeAl[cod];
+        let zs = [];
+        try { zs = X ? AT.zonas(AT.linhas(cod, X, PZ, PZ.hoje()), cod, V) : []; } catch (e) { zs = []; }
+        N.cache.set(cod, { zs, polo: p ? p.nome : '—', reg: p ? p.regional : '—', ok: !!X });
+        N.feitos = (N.escopo || []).filter((c) => N.cache.has(c)).length;
+        if (!repT) repT = setTimeout(() => { repT = 0; renderRanking(true); }, 350);
+      }
+    };
+    Promise.all([un(), un(), un()]).then(() => { N.rodando = false; N.feitos = (N.escopo || []).filter((c) => N.cache.has(c)).length; carregaEscopo(); renderRanking(true); });
+  }
+  const visApp = () => S.f.sol.size === 1 && S.f.sol.has('com');
+  const faixaDe = (score, topo) => { const L = S.P.lim; return topo || score >= L.p1 ? 1 : score >= L.p2 ? 2 : score >= L.p3 ? 3 : 4; };
+  const solDe = (z) => { const s = new Set(z.sol || []); const a = SOLU.porAt && SOLU.porAt.get(chaveAt(z.ativo)); if (a) a.forEach((n) => s.add(n)); return s; };
+  function montaLinha(z, i, polo, reg) {
+    const score = z.nota, faixa = faixaDe(score, z.topo);
+    const id = z.grupo ? z.al + ' · ' + z.t + ' (' + z.nAt + (z.nAt === 1 ? ' ativo)' : ' ativos)') : z.tipo + ' ' + z.ativo + ' · ' + z.al;
+    return { t: { i, id, reg, polo, mun: '', cls: z.cls, km: z.m / 1000, urb: 0, al: z.al, n: z.t, sol: z.solS.size ? [...z.solS] : null }, score, faixa, status: 'Elegível', topo: z.topo,
+      segs: { imp: z.pImg + z.pMa + z.pSeg, his: z.pNae + z.pDec + z.pFec, man: 0 }, bonus: 0, f: {}, z, pos: null, mov: 0 };
+  }
+  // as linhas do escopo com os pesos de agora; sem escopo, a visão geral dos alimentadores pelo resumo
+  function linhasN() {
+    const W = S.T, app = visApp(), rows = [];
+    if (!N.escopo) {
+      if (!N.rs) return rows;
+      const pz = (w, c) => (w.nae || 0) * c[0] + (w.dec || 0) * c[1] + (w.fec || 0) * c[2] + (w.img || 0) * c[3] + (w.ma || 0) * c[4] + (w.seg || 0) * c[5];
+      for (const [cod, a] of Object.entries(N.rs.als)) {
+        const g = app ? a.a : a.g, n = g[0][6] + g[1][6];
+        if (!n) continue;
+        const p = poloDeAl[cod], nota = pz(W.t1, g[0]) + pz(W.dem, g[1]);
+        rows.push({ t: { i: rows.length, id: cod + ' · ' + a.se, reg: p ? p.regional : '—', polo: p ? p.nome : '—', mun: '', cls: '', km: 0, urb: 0, al: cod, n: '', sol: app && a.s ? new Array(a.s).fill(0) : null }, score: nota, faixa: 0, status: 'Elegível', topo: false, segs: { imp: 0, his: 0, man: 0 }, bonus: 0, f: {}, resumo: { n, kv: app ? a.kva : a.kv, s: a.s }, pos: null, mov: 0 });
+      }
+      rows.sort((a, b) => b.score - a.score); rows.forEach((r, i) => { r.t.i = i; });
+      return rows;
+    }
+    let zs = [];
+    for (const cod of N.escopo) {
+      const c = N.cache.get(cod); if (!c) continue;
+      let l = c.zs.map((z) => Object.assign(z, { solS: solDe(z) }));
+      if (N.modo === 'trecho') l = AT.porTrecho(l);
+      for (const z of l) { AT.aplica(z, W); zs.push([z, c.polo, c.reg]); }
+    }
+    zs.sort((a, b) => (b[0].topo - a[0].topo) || b[0].nota - a[0].nota || b[0].nae - a[0].nae || b[0].dec - a[0].dec);
+    return zs.map(([z, p, r], i) => montaLinha(z, i, p, r));
+  }
+  const rotaF5 = 'T1 com mais de 3 anos desde a última execução de faixa (ou sem registro)';
 
   // ---------- controles ----------
   function tituloRef() { $('#pz-tit').title = 'Limpeza de faixa · referência ' + S.P.ref.split('-').reverse().join('/'); }
@@ -94,21 +182,16 @@
   }
   document.addEventListener('click', (e) => { if (!e.target.closest('.ms')) fechaMs(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && Object.values(MS).some((m) => !m.pop.hidden)) { e.stopPropagation(); fechaMs(true); } }, true);
-  // o polo lista só os das regionais escolhidas (pares regional/polo que existem nos trechos)
-  const poloPorReg = {};
-  for (const t of ctx.trechos) (poloPorReg[t.reg] = poloPorReg[t.reg] || new Set()).add(t.polo);
-  const opsPolo = () => {
-    const ps = new Set();
-    for (const [r, set] of Object.entries(poloPorReg)) if (!S.f.reg.size || S.f.reg.has(r)) set.forEach((p) => ps.add(p));
-    return [...ps].sort((a, b) => (a === 'Sem polo') - (b === 'Sem polo') || a.localeCompare(b, 'pt-BR')).map((p) => [p, poloTxt(p)]);
-  };
+  // regional, polo e município: os de ranking-polos-dados.js (os do mapa); o polo lista só os das regionais escolhidas
+  const ptc = (a, b) => a.localeCompare(b, 'pt-BR');
+  const opsPolo = () => POL.polos.filter((p) => !S.f.reg.size || S.f.reg.has(p.regional)).map((p) => p.nome).sort(ptc).map((p) => [p, p]);
   const filtroMudou = () => renderRanking();
-  multi('reg', 'Todas', REGIONAIS.map((p) => [p, nomeReg(p)]), () => { opcoesMs('polo', opsPolo()); renderRanking(); });
+  multi('reg', 'Todas', [...new Set(POL.polos.map((p) => p.regional))].sort(ptc).map((r) => [r, r]), () => { opcoesMs('polo', opsPolo()); renderRanking(); });
   multi('polo', 'Todos', opsPolo(), filtroMudou);
   multi('cls', 'Todas', [['T1', 'T1'], ['T2', 'T2'], ['T3', 'T3']], filtroMudou);
   multi('zona', 'Todos', [['urbano', 'Urbano'], ['rural', 'Rural']], filtroMudou);
-  multi('sol', 'Todas', [['com', 'Com solicitação'], ['sem', 'Sem solicitação']], filtroMudou);
-  multi('mun', 'Todos', [...new Set(ctx.trechos.map((t) => t.mun))].filter((m) => m !== '—').sort((a, b) => a.localeCompare(b, 'pt-BR')).map((m) => [m, m]), filtroMudou, true);
+  multi('sol', 'Geral', [['com', 'App 2025–26 (com solicitação)'], ['sem', 'Sem solicitação']], filtroMudou);
+  multi('mun', 'Todos', Object.values(POL.muns).sort(ptc).map((m) => [m, m]), filtroMudou, true);
   const pkPolo = $('#pk-polo');
   pkPolo.add(new Option('Todos', 'todos'));
   REGIONAIS.forEach((p) => pkPolo.add(new Option(p, p)));
@@ -206,8 +289,7 @@
   // critérios opcionais (desligados no padrão): Clientes soma na nota; Grupo A liga a regra F2 no trecho marcado na ficha
   for (const k of ['cli', 'ga']) $('#u-' + k).addEventListener('change', (e) => { S.P.usa[k] = e.target.checked; if (k === 'cli') desenharPesos(); agendar(); });
   $('#ref').addEventListener('change', (e) => { if (e.target.value) { S.P.ref = e.target.value; tituloRef(); agendar(); } else e.target.value = S.P.ref; });
-  if (!temUrb) { const z = MS.zona.btn; z.disabled = true; z.title = 'Sem a base de área urbanizada (dados/urbano-trechos.js): filtro indisponível'; $('#aviso-zona').hidden = false; }
-  if (!ctx.sol) { const z = MS.sol.btn; z.disabled = true; z.title = 'Sem a base de solicitações (dados/solicitacoes-trechos.js): filtro indisponível'; }
+  { const z = MS.zona.btn; z.disabled = true; z.title = 'Sem a base de área urbanizada para os trechos novos do mapa: filtro indisponível'; $('#aviso-zona').hidden = false; }
   let tmrBusca = null;
   $('#f-busca').addEventListener('input', (e) => { S.f.busca = e.target.value.trim().toUpperCase(); clearTimeout(tmrBusca); tmrBusca = setTimeout(renderRanking, 160); });
   $('#f-ocultos').addEventListener('change', (e) => { S.f.ocultos = e.target.checked; renderRanking(); });
@@ -251,7 +333,7 @@
   function linhaRef() {
     const pe = V.periodo(ctx, S.P), refBr = V.dataDe(ctx, V.diaDe(ctx, S.P.ref));
     $('#pz-ref').innerHTML = ['Referência <b>' + refBr + '</b>', 'Pesos <b>' + (editada() ? 'editados' : 'da planilha') + (S.P.usa.cli ? ' + Clientes' : '') + (S.P.usa.ga ? ' + Grupo A' : '') + '</b>',
-      'NAE e DEC/FEC <b>' + esc(pe.cob) + '</b>', 'OS de <b>' + (osData || '—') + '</b>', 'Trechos de <b>' + segData + '</b>'].map((x) => '<span>' + x + '</span>').join('');
+      'NAE e DEC/FEC <b>' + esc(pe.cob) + '</b>', 'OS de <b>' + (osData || '—') + '</b>', 'Trechos <b>novos do mapa</b>'].map((x) => '<span>' + x + '</span>').join('');
     const lac = pe.lacuna, el = $('#pz-lacuna');
     const avisos = (lac.length ? ['As ocorrências param em ' + pe.fimTxt + ': os critérios de histórico recente (NAE, DEC, FEC, F1 de 90 dias e F4) não enxergam ' + (lac[0] === lac[1] ? lac[0] : 'de ' + lac[0] + ' a ' + lac[1]) + '. Sem evento recente pode ser falta de dado.'] : []).concat(pe.avisos);
     el.hidden = !avisos.length;
@@ -274,17 +356,13 @@
     return '<div class="score"><div class="barra" role="img" aria-label="Nota ' + fmtV(r.score) + '">' + h + '</div><b>' + fmtV(r.score) + '</b></div>';
   }
   function filtrar(semFaixa) {
-    const f = S.f;
-    return S.out.ranked.filter((r) => {
-      const t = r.t;
-      if (!f.ocultos && r.status !== 'Elegível') return false;
-      if (f.reg.size && !f.reg.has(t.reg)) return false;
-      if (f.polo.size && !f.polo.has(t.polo)) return false;
-      if (f.mun.size && !f.mun.has(t.mun)) return false;
-      if (f.cls.size && !f.cls.has(t.cls)) return false;
-      if (temUrb && f.zona.size && !f.zona.has(t.urb >= ctx.urbCorte ? 'urbano' : 'rural')) return false;
-      if (ctx.sol && f.sol.size && !f.sol.has(t.sol ? 'com' : 'sem')) return false;
-      if (f.busca && !t.id.toUpperCase().includes(f.busca)) return false;
+    const f = S.f, so = f.sol.size === 1 ? [...f.sol][0] : '';
+    return N.res.filter((r) => {
+      if (r.resumo) return !f.busca || r.t.id.toUpperCase().includes(f.busca);
+      if (f.cls.size && !f.cls.has(r.t.cls)) return false;
+      if (so === 'com' && !r.t.sol) return false;
+      if (so === 'sem' && r.t.sol) return false;
+      if (f.busca && !r.t.id.toUpperCase().includes(f.busca)) return false;
       if (!semFaixa && f.faixa.size && !f.faixa.has(r.faixa)) return false;
       return true;
     });
@@ -294,7 +372,7 @@
   let mostrar = PASSO, listaAtual = [];
   // marca discreta abaixo do trecho: T1 no topo pela regra F5 ("efetiva" = OS executada cobrindo ≥ 50% do trecho; com OS só
   // parcial, a marca diz). Bandeira ao lado do trecho: pedido de limpeza do app de faixa (planilha do Ranking de faixa)
-  const marcaF5 = (r) => (r.f.ult === null ? 'T1 sem limpeza efetiva registrada' + (r.f.parcial ? ' (só OS parcial)' : '') : 'T1 com limpeza efetiva há mais de ' + fmtP(S.P.t1Anos) + (S.P.t1Anos === 1 ? ' ano' : ' anos'));
+  const marcaF5 = (r) => (r.z ? rotaF5 : r.f.ult === null ? 'T1 sem limpeza efetiva registrada' + (r.f.parcial ? ' (só OS parcial)' : '') : 'T1 com limpeza efetiva há mais de ' + fmtP(S.P.t1Anos) + (S.P.t1Anos === 1 ? ' ano' : ' anos'));
   const BANDEIRA = '<svg class="pz-band" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5v13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.3 2.2h8.4l-2.1 3 2.1 3H4.3z" fill="currentColor"/></svg>';
   function linha(r) {
     const t = r.t;
@@ -304,11 +382,12 @@
     return '<tr data-i="' + t.i + '" tabindex="0"' + (S.sel === t.i ? ' class="sel"' : '') + '>' +
       '<td class="r num muted">' + (r.pos ?? '—') + mv + '</td>' +
       '<td><span class="trecho-id">' + esc(t.id) + '</span>' + sol + (marcas.length ? '<span class="sub pz-marca">' + esc(marcas.join(' · ')) + '</span>' : '') + '</td>' +
-      '<td>' + FAIXA(r.faixa) + '</td><td>' + barra(r) + '</td></tr>';
+      '<td>' + (r.resumo ? '<span class="sub">' + fmtN(r.resumo.n) + ' ativos</span>' : FAIXA(r.faixa)) + '</td><td>' + barra(r) + '</td></tr>';
   }
   function rodapeLista() {
     const m = listaAtual.length, n = Math.min(mostrar, m), btn = $('#mais');
-    $('#exibindo').textContent = m ? 'Exibindo ' + fmtN(n) + ' de ' + qtd(m, 'trecho', 'trechos') : '';
+    const un = N.escopo ? (N.modo === 'trecho' ? ['trecho', 'trechos'] : ['ativo', 'ativos']) : ['alimentador', 'alimentadores'];
+    $('#exibindo').textContent = m ? 'Exibindo ' + fmtN(n) + ' de ' + qtd(m, un[0], un[1]) : '';
     btn.hidden = n >= m;
     btn.textContent = 'Carregar mais ' + fmtN(Math.min(PASSO, m - n));
   }
@@ -321,18 +400,29 @@
   function renderRanking(manter) {
     if (!S.out) return;   // filtro usado antes da primeira conta: a lista sai com ele quando a conta terminar
     if (manter !== true) mostrar = PASSO;
+    N.escopo = escopoCods(); carregaEscopo(); N.res = linhasN();
     const base = filtrar(true), lista = filtrar(false);
+    lista.forEach((r, k) => { r.pos = k + 1; });
+    const carga = $('#pz-carga'), ger = !N.escopo;
+    carga.hidden = false;
+    carga.textContent = ger ? (N.rs ? 'Visão geral dos alimentadores (resumo de ' + String(N.rs.gerado).split('-').reverse().join('/') + '): escolha regional, polo ou município para listar os ativos de proteção.' : 'Carregando o resumo…')
+      : N.feitos < N.total ? 'carregando ' + fmtN(N.feitos) + '/' + fmtN(N.total) + ' alimentadores…' : fmtN(N.total) + ' alimentadores carregados' + (S.f.mun.size ? ' (os que atendem o município)' : '') + (visApp() ? ' · App 2025–26: só ativos com solicitação' : '');
     const cont = { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] };
-    for (const r of base) if (r.status === 'Elegível') { cont[r.faixa][0]++; cont[r.faixa][1] += r.t.km; }
+    for (const r of base) if (r.status === 'Elegível' && r.faixa) { cont[r.faixa][0]++; cont[r.faixa][1] += r.t.km; }
     const nomes = { 1: 'P1', 2: 'P2', 3: 'P3', 4: 'P4' };
-    $('#resumo').innerHTML = [1, 2, 3, 4].map((n) =>
+    $('#resumo').innerHTML = ger ? '' : [1, 2, 3, 4].map((n) =>
       '<button type="button" class="tile' + (S.f.faixa.has(n) ? ' on' : '') + '" data-faixa="' + n + '" aria-pressed="' + S.f.faixa.has(n) + '"><span class="t f' + n + '"><span class="ponto"></span>' + nomes[n] + '</span><span class="v">' + fmtN(cont[n][0]) + '</span></button>').join('');
     listaAtual = lista;
-    $('#corpo').innerHTML = lista.length ? lista.slice(0, mostrar).map(linha).join('') : '<tr><td colspan="4" class="vazio">Nenhum trecho.</td></tr>';
+    $('#corpo').innerHTML = lista.length ? lista.slice(0, mostrar).map(linha).join('') : '<tr><td colspan="4" class="vazio">' + (N.escopo && N.feitos < N.total ? 'Carregando…' : 'Nenhum resultado.') + '</td></tr>';
     rodapeLista();
     // computador: a ficha da direita nunca fica vazia; abre o primeiro trecho da lista
-    if (S.sel === null && lista.length && !gaveta.matches) abrirFicha(lista[0].t.i, true);
+    if (S.sel === null && lista.length && !lista[0].resumo && !gaveta.matches) abrirFicha(lista[0].t.i, true);
   }
+  document.querySelectorAll('#pz-modo button').forEach((b) => b.addEventListener('click', () => {
+    N.modo = b.dataset.modo; S.sel = null;
+    document.querySelectorAll('#pz-modo button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    renderRanking();
+  }));
   $('#resumo').addEventListener('click', (e) => {
     const b = e.target.closest('[data-faixa]'); if (!b) return;
     const n = Number(b.dataset.faixa); S.f.faixa.has(n) ? S.f.faixa.delete(n) : S.f.faixa.add(n); renderRanking();   // várias faixas ao mesmo tempo
@@ -340,18 +430,28 @@
   $('#corpo').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) abrirFicha(Number(tr.dataset.i)); });
   $('#corpo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-i]'); if (tr) { e.preventDefault(); abrirFicha(Number(tr.dataset.i)); } } });
 
+  function csvN(lista) {
+    const n4 = (x) => String(Math.round(x * 1e4) / 1e4).replace('.', ','), q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
+    const ls = ['posicao;ativo_ou_trecho;alimentador;classe;regional;polo;km;nota;faixa;nae;dec_h;fec;lente_imagem;lente_ma;lente_seg;km_vencidos_sem_registro;solicitacoes_app'];
+    for (const r of lista) {
+      if (r.resumo) ls.push([r.pos, q(r.t.id), q(r.t.al), '', q(r.t.reg), q(r.t.polo), '', n4(r.score), '', '', '', '', '', '', '', n4(r.resumo.kv), r.resumo.s].join(';'));
+      else { const z = r.z; ls.push([r.pos, q(r.t.id), q(r.t.al), z.cls, q(r.t.reg), q(r.t.polo), n4(r.t.km), n4(r.score), 'P' + r.faixa, z.nae, n4(z.dec), n4(z.fec), z.img, z.ma, z.seg, n4(z.kmvs), r.t.sol ? r.t.sol.length : 0].join(';')); }
+    }
+    return ls.join('\n');
+  }
   $('#copiar').addEventListener('click', (e) => {
     const todos = filtrar(false), lista = todos.slice(0, 500);
     const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
     const CLS = { T1: 'T1', T2: 'T2', T3: 'T3' };
     const linhas = ['posicao;trecho;classe;regional;polo;municipio;km;nota;faixa;nae;dec_h;fec;lente_imagem;ucs_jusante;' + V.CRIT.map((c) => 'parcela_' + ({ img: 'lente', cli: 'clientes' }[c.k] || c.k)).join(';') + ';soma_t1_f5;soma_plano;situacao;regras;solicitacoes;ultima_solicitacao;justificativa'];
     for (const r of lista) {
+      if (r.z || r.resumo) break;
       const sl = r.t.sol, s0 = sl ? sl[0] : null;
       const n4 = (x) => String(Math.round(x * 1e4) / 1e4).replace('.', ',');
       linhas.push([r.pos ?? '', q(r.t.id), q(CLS[r.t.cls]), q(r.t.reg), q(r.t.polo), q(r.t.mun), fmtKm(r.t.km), n4(r.score), 'P' + r.faixa, r.f.n, n4(r.f.dec), n4(r.f.fec), r.t.lente || '', r.v.cli.uc ? r.v.cli.uc[1] : '',
         ...V.CRIT.map((c) => n4(r.pts[c.k])), n4(r.bonusT1), n4(r.bonus), q(r.status), q(r.regras.map((g) => g.id).join(' ')), sl ? sl.length : 0, q(s0 ? [s0.criado ? s0.criado.split('-').reverse().join('/') : '', s0.prio, s0.os].filter(Boolean).join(' · ') : ''), q(V.justificar(ctx, r, S.P, S.T))].join(';'));
     }
-    const txt = linhas.join('\n'), btn = e.currentTarget;
+    const txt = todos[0] && (todos[0].z || todos[0].resumo) ? csvN(lista) : linhas.join('\n'), btn = e.currentTarget;
     const ok = () => { btn.textContent = 'Copiado: ' + fmtN(lista.length) + ' de ' + qtd(todos.length, 'linha', 'linhas'); setTimeout(() => { btn.textContent = 'Copiar ranking (CSV)'; }, 2500); };
     const falha = () => {
       const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
@@ -373,7 +473,50 @@
   fundo.addEventListener('click', fecharFicha);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && gav.classList.contains('aberta')) fecharFicha(); });
   gaveta.addEventListener('change', () => { if (!gaveta.matches) { fecharFicha(); if (S.sel === null) renderRanking(); } });
-  function abrirFicha(i, manter) {
+  // ficha de um ativo (ou trecho) do mapa: de onde vem a nota (valor × peso do grupo) e as solicitações do app
+  function abrirFichaN(i, manter) {
+    const r = N.res[i];
+    if (!r) return;
+    if (r.resumo) {   // linha da visão geral: abre o polo do alimentador na lista
+      const p = poloDeAl[r.t.al];
+      if (p) { S.f.polo.add(p.nome); opcoesMs('polo', opsPolo()); rotuloMs('polo'); renderRanking(); }
+      return;
+    }
+    const z = r.z, t = r.t, w = z.w;
+    if (!manter) focoAnterior = document.activeElement;
+    S.sel = i;
+    document.querySelectorAll('#corpo tr').forEach((tr) => tr.classList.toggle('sel', Number(tr.dataset.i) === i));
+    const lin = (nome, cor, dado, sub, valor, peso, p) => '<tr' + (p > 0 ? '' : ' class="zero"') + '><td><span class="amostra" style="background:' + cor + '"></span> ' + nome + '</td><td>' + dado + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') +
+      '</td><td class="r num"><b>' + fmtV(p) + '</b><span class="sub">× ' + fmtP(peso) + '</span></td></tr>';
+    const imp = V.BLOCOS.find((b) => b.k === 'imp').cor, his = V.BLOCOS.find((b) => b.k === 'his').cor;
+    const lenteG = z.cls === 'T1' ? ['Lente de Meio Ambiente', z.ma, w.ma, z.pMa] : ['Lente de Segurança', z.seg, w.seg, z.pSeg];
+    const extrato = lin('NAE', his, fmtN(z.nae), z.antes ? fmtN(z.antes) + ' antes da última limpeza (não contam)' : '', z.nae, w.nae, z.pNae) +
+      lin('DEC', his, fmtH(z.dec) + ' h', z.nSem ? fmtN(z.nSem) + ' sem dado na Crítica' : '', z.dec, w.dec, z.pDec) +
+      lin('FEC', his, fmtH(z.fec), z.nExp ? fmtN(z.nExp) + ' expurgada(s)' : '', z.fec, w.fec, z.pFec) +
+      lin('Lente de imagem', imp, z.img ? 'nota ' + fmtN(z.img) : 'sem dado', '', z.img, w.img, z.pImg) +
+      lin(lenteG[0], imp, lenteG[1] ? 'nota ' + fmtN(lenteG[1]) : 'sem dado', '', lenteG[1], lenteG[2], lenteG[3]) +
+      '<tr class="total"><td colspan="2">Nota</td><td class="r num"><b>' + fmtV(r.score) + '</b></td></tr>';
+    const Lm = S.P.lim;
+    const porque = 'P' + r.faixa + ': ' + (r.topo ? rotaF5 + ' (no topo, P1)' : ['nota ' + fmtP(Lm.p1) + ' ou mais', 'nota de ' + fmtP(Lm.p2) + ' a ' + fmtP(Lm.p1), 'nota de ' + fmtP(Lm.p3) + ' a ' + fmtP(Lm.p2), 'nota abaixo de ' + fmtP(Lm.p3)][r.faixa - 1]);
+    const dBr = (x) => (x ? x.split('-').reverse().join('/') : 'sem data');
+    const ids = t.sol || [];
+    const evSol = ids.length ? '<ul class="regras sol-lista">' + ids.map((n) => { const x = SOLU.por && SOLU.por.get(n); return x ? '<li><span class="chip' + (x.p === 'Emergencial' ? ' corr' : '') + '">' + esc(x.p || 'sem prioridade') + '</span><span><b>' + dBr(x.d) + '</b> · ' +
+      esc([x.dep, x.c, typeof x.km === 'number' ? fmtD(x.km) + ' km' : '', x.os ? 'OS ' + x.os : 'sem OS'].filter(Boolean).join(' · ')) + (x.info ? '<span class="sub">' + esc(String(x.info).slice(0, 220)) + '</span>' : '') + '<span class="sub">nº ' + n + ' do app</span></span></li>' : '<li>nº ' + n + '</li>'; }).join('') + '</ul>' : '';
+    const sub = z.grupo ? fmtN(z.nAt) + ' ativos do trecho: ' + z.ativos.slice(0, 12).join(', ') + (z.ativos.length > 12 ? '…' : '') : z.tipo + ' ' + z.ativo + (z.elo ? ' · elo ' + z.elo : '');
+    gav.innerHTML =
+      '<div class="g-cab"><div class="g-topo"><div><h2 id="g-titulo">' + esc(t.id) + '</h2></div><button class="fechar" type="button" id="fechar">Fechar</button></div>' +
+      '<div class="chips"><a class="botao g-mapa" href="../alimentadores/' + encodeURIComponent(t.al) + '/?t=' + encodeURIComponent(z.t) + '">Ver no mapa</a><span class="chip">' + fmtKm(t.km) + ' km</span><span class="chip">' + esc(t.reg) + ' · ' + esc(t.polo) + '</span><span class="chip">' + esc(z.cls) + ' · pesos ' + esc(z.g) + '</span>' +
+      (z.se ? '<span class="chip">' + esc(z.se) + '</span>' : '') + (z.kmvs ? '<span class="chip">' + fmt1(z.kmvs) + ' km vencidos ou sem registro</span>' : '') + '</div>' +
+      '<p class="sub">' + esc(sub) + (z.loc ? ' · ' + esc(z.loc) : '') + '</p></div>' +
+      '<div class="g-nota"><span class="rot">Nota</span><b>' + fmtV(r.score) + '</b>' + FAIXA(r.faixa) + '<span class="por">' + esc(porque) + '</span></div>' +
+      '<section><h3>De onde vem a nota</h3><div class="tabela-wrap"><table class="tab-mini extrato"><thead><tr><th>Critério</th><th>No ' + (z.grupo ? 'trecho' : 'ativo') + '</th><th class="r">Na nota</th></tr></thead><tbody>' + extrato + '</tbody></table></div>' +
+      '<p class="dica">Soma dos trechos da zona do ativo (NAE, DEC e FEC depois da última limpeza efetiva de cada um); as lentes são do ativo. Os mesmos números do Priorizador do mapa.</p></section>' +
+      (ids.length ? '<details class="g-mais" open><summary>Solicitações do app 2025-26 (' + ids.length + ')</summary>' + evSol + '<p class="dica">Pedidos de limpeza do app de faixa: não mudam a nota.</p></details>' : '');
+    if (gaveta.matches && !manter) { gav.classList.add('aberta'); fundo.hidden = false; $('#fechar').focus(); }
+    $('#fechar').addEventListener('click', fecharFicha);
+  }
+  function abrirFicha(i, manter) { abrirFichaN(i, manter); }
+  function abrirFichaVelha(i, manter) {
     const r = S.out.res[i], t = r.t, f = r.f;
     if (!manter) focoAnterior = document.activeElement;
     const abertos = manter ? [...gav.querySelectorAll('details.g-mais')].map((d) => d.open) : [];

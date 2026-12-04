@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="../assets/priorizacao.css?v=202611162330"><style id="versao-css">.versao-tag{color:#f59e0b!important;font-weight:700!important;letter-spacing:.3em!important}</style></head><body><div class="wrap">
+<link rel="stylesheet" href="../assets/priorizacao.css?v=20261206m1"><style id="versao-css">.versao-tag{color:#f59e0b!important;font-weight:700!important;letter-spacing:.3em!important}</style></head><body><div class="wrap">
 <header class="cab"><h1><b>ARGOS</b> <span class="versao-tag">VERSÃO</span> <span>PRIORIZAÇÃO</span></h1><a class="cab-link" href="../">Mapa</a></header>
 <div class="pz-app">
 <div class="pz" id="pz">
   <div class="pz-topo">
     <div class="pz-barra" role="search" aria-label="Filtros dos trechos">
-      <input class="busca pz-busca" type="search" id="f-busca" placeholder="Buscar trecho" aria-label="Buscar trecho" autocomplete="off" enterkeyhint="search">
+      <input class="busca pz-busca" type="search" id="f-busca" placeholder="Buscar ativo ou alimentador" aria-label="Buscar ativo ou alimentador" autocomplete="off" enterkeyhint="search">
       <div class="pz-f ms" data-f="reg"><span class="rot" id="ms-reg-rot">Regional</span><button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false" aria-labelledby="ms-reg-rot ms-reg-val"><span class="ms-val" id="ms-reg-val">Todas</span></button><div class="ms-pop" role="group" aria-labelledby="ms-reg-rot" hidden></div></div>
       <div class="pz-f ms" data-f="polo"><span class="rot" id="ms-polo-rot">Polo</span><button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false" aria-labelledby="ms-polo-rot ms-polo-val"><span class="ms-val" id="ms-polo-val">Todos</span></button><div class="ms-pop" role="group" aria-labelledby="ms-polo-rot" hidden></div></div>
       <div class="pz-f ms" data-f="cls"><span class="rot" id="ms-cls-rot">Classe</span><button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false" aria-labelledby="ms-cls-rot ms-cls-val"><span class="ms-val" id="ms-cls-val">Todas</span></button><div class="ms-pop" role="group" aria-labelledby="ms-cls-rot" hidden></div></div>
@@ -32,7 +32,7 @@
       </fieldset>
       <button type="button" class="pz-prem-btn" id="prem-btn" aria-expanded="false" aria-controls="sec-premissas">Pesos</button>
     </div>
-    <p class="pz-aviso" id="aviso-zona" role="note" hidden>Filtro urbano ou rural indisponível: a base de área urbanizada (IBGE 2022) não carregou.</p>
+    <p class="pz-aviso" id="aviso-zona" role="note" hidden>Filtro urbano ou rural indisponível: não há base de área urbanizada para os trechos novos do mapa.</p>
     <section class="pz-prem" id="sec-premissas" aria-label="Pesos da nota" hidden>
       <div class="prem-corpo">
         <p class="pz-formula" id="formula"></p>
@@ -51,13 +51,15 @@
   </div>
 
   <section class="pz-centro conteudo" id="pz-centro" aria-labelledby="pz-tit">
-    <h2 class="pz-h2" id="pz-tit" title="Limpeza de faixa · referência 09/11/2026">Trechos</h2>
+    <h2 class="pz-h2" id="pz-tit" title="Limpeza de faixa · referência 09/11/2026">Ativos de proteção</h2>
     <p class="pz-ref" id="pz-ref"></p>
+    <p class="pz-ref" id="pz-carga" role="status" hidden></p>
+    <div class="pz-modo" id="pz-modo" role="group" aria-label="Agrupar"><button type="button" class="botao" data-modo="ativo" aria-pressed="true">Por ativo</button> <button type="button" class="botao" data-modo="trecho" aria-pressed="false">Por trecho</button></div>
     <p class="pz-lacuna" id="pz-lacuna" role="note" hidden></p>
     <div class="resumo" id="resumo"></div>
     <div class="tabela-wrap">
       <table>
-        <thead><tr><th class="r">#</th><th>Trecho</th><th>Faixa</th><th>Nota</th></tr></thead>
+        <thead><tr><th class="r">#</th><th>Ativo</th><th>Faixa</th><th>Nota</th></tr></thead>
         <tbody id="corpo"></tbody>
       </table>
     </div>
@@ -353,8 +355,11 @@
 <script defer src="../dados/decfec-trechos.js?v=202611162330"></script>
 <script defer src="../dados/lente-imagem.js?v=202611161900"></script>
 <script defer src="../dados/solicitacoes-trechos.js?v=202611161900"></script>
+<script defer src="../assets/config-faixa.js?v=20261206m1"></script>
+<script defer src="../assets/ranking-polos-dados.js?v=20261205p1"></script>
 <script defer src="../assets/priorizacao-motor.js?v=20261203p1"></script>
-<script defer src="../assets/priorizacao.js?v=20261203p1"></script>
+<script defer src="../assets/priorizacao-ativos.js?v=20261206m1"></script>
+<script defer src="../assets/priorizacao.js?v=20261206m1"></script>
 </div>
 <script src="../assets/menu.js"></script>
 </body></html>
