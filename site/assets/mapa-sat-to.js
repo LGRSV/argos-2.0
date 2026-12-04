@@ -1059,8 +1059,8 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261206m1'),
-    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261203p1'),   // (03/12) a nota do priorizacao/, por ativo
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261207n1'),
+    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261207n1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
   // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
@@ -1152,10 +1152,11 @@
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
       solEl.innerHTML = '<div class="sol-h"><button type="button" class="sol-t" disabled><i aria-hidden="true"></i>Solicitações…</button></div>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261205a'))
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261207n1'))
         .then(() => {
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
-            alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax(), autoFecha, config: corpoConfig });
+            alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax(), autoFecha, config: corpoConfig,
+            legenda: () => { if (estado === 'on') poeAviso(legenda()); } });   // (04/12) abrir/fechar o cartão muda a legenda (o tracejado)
           sincSol();
         }).catch(() => { solP = null; solEl.innerHTML = '<div class="sol-h"><span class="sol-t">Solicitações não carregaram</span></div>'; });
     }
@@ -1600,12 +1601,15 @@
     return secao('Faixa', sub, tabela('km', SIT_TAB.map(x => ({ f: { k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` },
       n: [k.T1[SIT.indexOf(x)], k.T2[SIT.indexOf(x)], d3 === false ? '–' : d3 === null ? '…' : k3[x]] }))), seletorFx(), 'tb');
   }
-  // (04/12) as linhas TRACEJADAS coloridas de perto são do botão Solicitações (cor = prioridade), não da situação da faixa
+  // (04/12) os quadradinhos coloridos são do botão Solicitações (cor = prioridade); o trecho TRACEJADO aparece só da
+  // solicitação clicada (com o cartão), não da situação da faixa
   function legSol() {
     let t = null;
     try { t = SOL && SOL.teste(); } catch (e) { /* sem o módulo */ }
-    if (!t || !t.cfg || !t.cfg.on || !map || map.getZoom() < 11 || !t.trechos) return '';
-    return secao('Solicitações', 'tracejado colorido = prioridade (outra camada)');
+    if (!t || !t.cfg || !map) return '';
+    if (t.sel != null && t.trechos) return secao('Solicitações', `tracejado = trecho da solicitação #${t.sel} (cor = prioridade); fechar o cartão tira`);
+    if (!t.cfg.on || map.getZoom() < 11 || !t.noMapa) return '';
+    return secao('Solicitações', 'quadradinho = solicitação (cor = prioridade); clique para ver o trecho tracejado');
   }
   // OS de limpeza de faixa (os quadradinhos de perto) e o "i" com a regra do que conta como OS de faixa
   let notaOs = false, osZq = null;
@@ -4072,7 +4076,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204cm1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261207n1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

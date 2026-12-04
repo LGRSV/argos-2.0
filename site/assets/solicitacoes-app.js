@@ -7,8 +7,11 @@
 // - O botão fica na coluna da esquerda do satélite com a camada Faixa ligada (também no alimentador aberto no modo Faixa,
 //   o Ctrl+M); mapa-sat-to.js cria (ARGOS_SOL.cria) e liga/desliga (mostra).
 // - No mapa (canvas próprio, pane st-sol): um quadradinho na cor da prioridade no ativo inicial de cada solicitação
-//   procedente que passa nos filtros; de perto (Z_TR), o trecho dela tracejado na mesma cor. Clicar abre o cartão (popup)
-//   e realça o trecho (sem trecho na rede: a reta tracejada entre os ativos, avisada no cartão).
+//   procedente que passa nos filtros, maior de perto (zoom 11+) para clicar fácil (o ímã pega o quadradinho inteiro).
+//   (04/12/2026, pedido do dono: "deixa pra aparecer o trecho que foi solicitado só quando eu clicar na solicitação") o
+//   trecho tracejado (A → B, na cor da prioridade) aparece SÓ da solicitação clicada, junto com o cartão (popup), e some ao
+//   fechar o cartão ou escolher outra (sem trecho na rede: a reta pontilhada entre os ativos, avisada no cartão). Antes, de
+//   perto, todas desenhavam o trecho e poluíam o mapa.
 // - Improcedentes: a aba delas lista todas (fora do mapa; "mostrar no mapa" põe por cima, em cinza), cada uma vai ao
 //   lugar dela, e "Exportar CSV" baixa a lista (separador ;, UTF-8 com BOM, para o Excel).
 // - Escolhas guardadas neste navegador (sol-cfg): ligado, prioridades e classes.
@@ -19,6 +22,8 @@
   const PRI_COR = { Emergencial: '#dc2626', Alta: '#f97316', 'Programável': '#38bdf8', Baixa: '#a3a3a3' };
   const CLS = ['T1', 'T2', 'T3'], CLS_COR = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
   const Z_TR = 11, IMP_COR = '#9ca3af';
+  // o meio lado do quadradinho (px) pelo zoom: de perto maior, para acertar o clique
+  const raioQuad = z => (z >= 13 ? 8 : z >= Z_TR ? 7 : z >= 9 ? 5 : 4.5);
   const NF0 = new Intl.NumberFormat('pt-BR'), NF1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const CSS = '.st-solw{width:min(300px,calc(100vw - 40px));color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
     'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));font:500 12.5px/1.35 var(--f-body,sans-serif);box-sizing:border-box}' +
@@ -74,8 +79,8 @@
     const cfg = (() => { try { return Object.assign({ on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }, JSON.parse(localStorage.getItem('sol-cfg') || '{}')); } catch (e) { return { on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }; } })();
     const grava = () => { try { localStorage.setItem('sol-cfg', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
     let S = null, carregou = null, aberto = false, aba = 'mapa', visivel = false, sel = null;
-    let camada = null, trs = null, realce = null, pop = null, cfgBloco = null;
-    let ultLista = [], idx = null, hovTr = null;                  // (ímã: os itens à vista, o índice em grade e o realce do trecho)
+    let camada = null, realce = null, pop = null, cfgBloco = null;
+    let ultLista = [], idx = null;                                // (ímã: os itens à vista e o índice em grade)
     const marcas = new Map();                                     // (n da solicitação → quadradinho)
     if (!map.getPane('st-sol')) { const p = map.createPane('st-sol'); p.style.zIndex = 645; }
     const rend = L.canvas({ pane: 'st-sol', padding: 0.2 });
@@ -121,7 +126,7 @@
         p.innerHTML = tabs + `<label class="sol-sw"><input type="checkbox" data-sol="on"${cfg.on ? ' checked' : ''}> Mostrar no mapa</label>` +
           `<div class="sol-l" role="group" aria-label="Prioridade"><b>Prioridade</b>${PRI.map(k => `<button type="button" class="sol-f" data-sol-pri="${k}" aria-pressed="${cfg.pri.includes(k)}" style="--c:${PRI_COR[k]}"><i></i>${k}<small>${NF0.format(cp[k] || 0)}</small></button>`).join('')}</div>` +
           `<div class="sol-l" role="group" aria-label="Classe do trecho"><b>Classe</b>${CLS.map(k => `<button type="button" class="sol-f" data-sol-cls="${k}" aria-pressed="${cfg.cls.includes(k)}" style="--c:${CLS_COR[k]}"><i></i>${k}<small>${NF0.format(cc[k] || 0)}</small></button>`).join('')}</div>` +
-          `<p class="sol-n">${NF0.format(S.s.filter(passa).length)} de ${NF0.format(S.total - S.improcedentes)} procedentes · o quadradinho é o ativo inicial; de perto, o trecho tracejado. ${NF0.format(S.loc.trecho)} com o trecho pela rede, as outras só pelos ativos.</p>`;
+          `<p class="sol-n">${NF0.format(S.s.filter(passa).length)} de ${NF0.format(S.total - S.improcedentes)} procedentes · o quadradinho é o ativo inicial; clique nele para ver o trecho solicitado (tracejado) e o cartão. ${NF0.format(S.loc.trecho)} com o trecho pela rede, as outras só pelos ativos.</p>`;
         // (05/12, pedido do dono) as Configurações da faixa no mesmo menu (prazo de vencimento T1/T2/T3 e abrir alimentador)
         if (ctx.config) {
           if (!cfgBloco) { cfgBloco = document.createElement('div'); cfgBloco.className = 'sol-cfg'; cfgBloco.innerHTML = '<b>Configurações da faixa</b>'; cfgBloco.append(ctx.config()); }
@@ -162,12 +167,12 @@
     const foco = s => { const f = el.querySelector(s); if (f) f.focus({ preventScroll: true }); };
 
     // ---------- no mapa ----------
-    function tira() { if (camada) { camada.remove(); camada = null; } if (trs) { trs.remove(); trs = null; } ultLista = []; idx = null; marcas.clear(); }
+    function tira() { if (camada) { camada.remove(); camada = null; } ultLista = []; idx = null; marcas.clear(); }
     function desenha() {
       tira();
       if (!visivel || !S) return;
       const lista = S.s.filter(o => o.ll && ((cfg.on && passa(o)) || (o.imp && cfg.impMapa)));
-      const r = map.getZoom() >= 13 ? 6 : map.getZoom() >= 9 ? 5 : 4.5;
+      const r = raioQuad(map.getZoom());
       ultLista = lista; idx = null; marcas.clear();
       camada = L.layerGroup(lista.map(o => {
         const m = new Quad(o.ll, { renderer: rend, pane: 'st-sol', radius: r, fillColor: corDe(o), opacity: o.imp ? 0.85 : 1, bubblingMouseEvents: false });
@@ -176,30 +181,22 @@
         m.on('click', e => { L.DomEvent.stopPropagation(e); abre(o, m.getLatLng()); });
         return m;
       })).addTo(map);
-      // os trechos de perto (as polilinhas decodificadas na 1ª vez)
-      if (map.getZoom() >= Z_TR) {
-        const b = map.getBounds().pad(0.2), ls = [];
-        for (const o of lista) {
-          if (!o.t) continue;
-          if (!o.tl) o.tl = o.t.map(decodifica);
-          if (!o.tl.some(l => l.some(p => b.contains(p)))) continue;
-          // (o tracejado com um fio escuro por baixo: não se confunde com as linhas contínuas da situação da faixa)
-          ls.push(L.polyline(o.tl, { renderer: rend, pane: 'st-sol', color: '#0b0f14', weight: 6, opacity: 0.55, interactive: false }));
-          ls.push(L.polyline(o.tl, { renderer: rend, pane: 'st-sol', color: corDe(o), weight: 3, opacity: 0.95, dashArray: '7 6', interactive: false }));
-        }
-        trs = L.layerGroup(ls).addTo(map);
-      }
+      // (04/12) o trecho de cada solicitação não é mais desenhado aqui: só o da clicada (abre → realce)
     }
     map.on('zoomend moveend', () => { if (visivel && S) { clearTimeout(desenha.t); desenha.t = setTimeout(desenha, 60); } });
-    // o cartão (popup) e o trecho realçado
+    // o cartão (popup) e o trecho da solicitação: tracejado na cor da prioridade (com um fio escuro por baixo, para não se
+    // confundir com as linhas contínuas da situação da faixa) e um anel no quadradinho dela; só enquanto o cartão está aberto
     function abre(o, ll) {
       tiraRealce();
       sel = o;
       const linhas = o.t ? (o.tl || (o.tl = o.t.map(decodifica))) : (o.a && o.b && o.b.length ? o.b.map(b => [o.a, b]) : null);
+      const ls = [];
       if (linhas) {
-        realce = L.layerGroup([L.polyline(linhas, { renderer: rend, pane: 'st-sol', color: '#0b0f14', weight: 9, opacity: 0.7, interactive: false }),
-          L.polyline(linhas, { renderer: rend, pane: 'st-sol', color: corDe(o), weight: 5, opacity: 1, dashArray: o.t ? null : '8 8', interactive: false })]).addTo(map);
+        ls.push(L.polyline(linhas, { renderer: rend, pane: 'st-sol', color: '#0b0f14', weight: 9, opacity: 0.7, interactive: false }),
+          L.polyline(linhas, { renderer: rend, pane: 'st-sol', color: corDe(o), weight: 5, opacity: 1, dashArray: o.t ? '12 8' : '3 9', lineCap: o.t ? 'butt' : 'round', interactive: false }));
       }
+      if (o.ll) ls.push(L.circleMarker(o.ll, { renderer: rend, pane: 'st-sol', radius: raioQuad(map.getZoom()) + 7, color: '#ffffff', weight: 2.5, opacity: 0.95, fill: false, interactive: false }));
+      if (ls.length) realce = L.layerGroup(ls).addTo(map);
       const loc = { trecho: `trecho pela rede do alimentador: ${o.tm != null ? NF1.format(o.tm) + ' km' : ''}`, pontos: 'sem o trecho na rede: a reta liga os ativos (aproximado)',
         inicio: 'só o ativo inicial foi achado na base', fim: 'só o ativo final foi achado na base', sem: 'nenhum dos ativos foi achado na base' }[o.loc] || '';
       const html = `<div class="sol-c"><h4><span style="--c:${corDe(o)}">${esc(o.p || 'sem prioridade')}</span>Solicitação #${o.i}${o.imp ? ' · improcedente' : ''}</h4><dl>` +
@@ -208,10 +205,12 @@
         `<dt>OS</dt><dd>${esc(o.os || '—')}</dd><dt>Contratada</dt><dd>${esc(o.ctr || '—')}</dd>` +
         `<dt>Ativos</dt><dd>${esc(o.ai || '?')} → ${esc(o.af || '?')}</dd><dt>Local</dt><dd>${esc([o.reg, o.polo].filter(Boolean).join(' · ') || '—')}</dd></dl>` +
         (o.info ? `<p>${esc(o.info)}</p>` : '') + `<div class="sol-av">${esc(loc)}</div></div>`;
-      if (!pop) pop = L.popup({ className: 'sol-pop', autoPanPadding: [24, 24], maxWidth: 340 }).on('remove', () => { tiraRealce(); sel = null; });
+      if (!pop) pop = L.popup({ className: 'sol-pop', autoPanPadding: [24, 24], maxWidth: 340 }).on('remove', () => { tiraRealce(); sel = null; avisaLeg(); });
       pop.setLatLng(ll || o.ll).setContent(html).openOn(map);
+      avisaLeg();
     }
     function tiraRealce() { if (realce) { realce.remove(); realce = null; } }
+    const avisaLeg = () => { if (ctx.legenda) { try { ctx.legenda(); } catch (e) { /* (a legenda é de quem chamou) */ } } };
     function vai(o) {
       if (!o.ll) return;
       if (o.imp && !cfg.impMapa) { cfg.impMapa = true; grava(); pintaPainel(); }
@@ -219,53 +218,42 @@
       desenha();
       abre(o, L.latLng(o.ll));
     }
-    // ---------- ímã (ima.js): o quadradinho ou o trecho mais perto do mouse, dentro do raio do zoom ----------
-    // Índice em grade (px do mundo no zoom de agora: o arrasto não o invalida) dos quadradinhos e, de perto (Z_TR), dos
-    // segmentos dos trechos; refeito só quando o desenho muda (desenha) ou o zoom muda, na 1ª consulta depois disso.
+    // ---------- ímã (ima.js): o quadradinho mais perto do mouse, dentro do raio do zoom ----------
+    // Índice em grade (px do mundo no zoom de agora: o arrasto não o invalida) dos quadradinhos; refeito só quando o desenho
+    // muda (desenha) ou o zoom muda, na 1ª consulta depois disso. (04/12) Só os quadradinhos: o trecho não fica mais no mapa.
+    // A distância conta da BORDA do quadradinho (de perto ele é grande: clicar em qualquer ponto dele vale) e a folga da fonte
+    // soma o meio lado ao raio do ímã.
     function montaIdx() {
       const t0 = performance.now(), z = map.getZoom(), IMA = window.ARGOS_IMA, g = new IMA.Grade(48), it = [];
-      const proj = ll => map.project(ll, z);
-      for (const o of ultLista) {
-        const p = proj(o.ll);
-        g.ponto(p.x, p.y, it.length); it.push({ o, x1: p.x, y1: p.y });
-        if (z >= Z_TR && o.tl && !o.imp) {
-          for (const l of o.tl) {
-            let a = null;
-            for (const ll of l) {
-              const q = proj(ll);
-              if (a) { g.seg(a.x, a.y, q.x, q.y, it.length); it.push({ o, x1: a.x, y1: a.y, x2: q.x, y2: q.y }); }
-              a = q;
-            }
-          }
-        }
-      }
+      for (const o of ultLista) { const p = map.project(o.ll, z); g.ponto(p.x, p.y, it.length); it.push({ o, x1: p.x, y1: p.y }); }
       g.fim(it.length);
-      idx = { z, g, it };
+      idx = { z, g, it, r: raioQuad(z) + 2 };
       IMA.montagem('sol', performance.now() - t0, it.length);
     }
     const fonteIma = {
       nome: 'sol', bonus: 10, exclusivo: true,
+      get folga() { return raioQuad(map.getZoom()) + 2; },
       achar(ctx) {
         if (!visivel || !S || !camada || map._animatingZoom) return null;
         if (!idx || idx.z !== map.getZoom()) montaIdx();
-        const IMA = window.ARGOS_IMA, w = map.getPixelOrigin().add(map.containerPointToLayerPoint(ctx.cp)), q = { x: 0, y: 0 }, b = { x: 0, y: 0 };
+        const w = map.getPixelOrigin().add(map.containerPointToLayerPoint(ctx.cp)), rq = idx.r;
         let mi = -1, md = Infinity;
-        idx.g.consulta(w.x, w.y, ctx.r, i => {
-          const e = idx.it[i], d = e.x2 === undefined ? Math.hypot(w.x - e.x1, w.y - e.y1) : IMA.dSeg(w.x, w.y, e.x1, e.y1, e.x2, e.y2, q);
-          if (d < md) { md = d; mi = i; if (e.x2 !== undefined) { b.x = q.x; b.y = q.y; } }
+        idx.g.consulta(w.x, w.y, ctx.r + rq, i => {
+          const e = idx.it[i], d = Math.hypot(w.x - e.x1, w.y - e.y1);
+          if (d < md) { md = d; mi = i; }
         });
         if (mi < 0) return null;
         const e = idx.it[mi], o = e.o;
-        const pw = e.x2 === undefined ? L.point(e.x1, e.y1) : L.point(b.x, b.y);
-        return { id: 's' + o.i, o, d: md, pos: map.layerPointToContainerPoint(pw.subtract(map.getPixelOrigin())) };
+        // dentro do quadradinho (com a borda escura) vale 0; fora, a distância até a borda mais o meio lado (a folga da fonte
+        // devolve o meio lado: o ímã fica com o raio dele em volta do quadradinho inteiro)
+        const dx = Math.max(0, Math.abs(w.x - e.x1) - rq), dy = Math.max(0, Math.abs(w.y - e.y1) - rq), dq = Math.hypot(dx, dy);
+        return { id: 's' + o.i, o, d: dq ? dq + rq : 0, pos: map.layerPointToContainerPoint(L.point(e.x1, e.y1).subtract(map.getPixelOrigin())) };
       },
       realca(h) {
-        if (hovTr) { hovTr.remove(); hovTr = null; }
         for (const m of marcas.values()) if (m.isTooltipOpen && m.isTooltipOpen()) m.closeTooltip();
         if (!h) return;
         const m = marcas.get(h.o.i);
         if (m) m.openTooltip();
-        if (!h.o.imp && h.o.tl && map.getZoom() >= Z_TR) hovTr = L.polyline(h.o.tl, { renderer: rend, pane: 'st-sol', color: '#ffffff', weight: 7, opacity: 0.55, interactive: false }).addTo(map);
       },
       abre(h) { abre(h.o, L.latLng(h.o.ll)); },
     };
@@ -298,7 +286,7 @@
       mostra,
       esc: () => { if (pop && map.hasLayer(pop)) { map.closePopup(pop); return true; } if (aberto) { aberto = false; pintaBotao(); foco('.sol-b'); return true; } return false; },
       // (testes)
-      teste: () => ({ carregado: !!S, total: S ? S.total : 0, imp: S ? S.improcedentes : 0, noMapa: camada ? camada.getLayers().length : 0, trechos: trs ? trs.getLayers().length : 0, sel: sel ? sel.i : null, cfg: JSON.parse(JSON.stringify(cfg)) }),
+      teste: () => ({ carregado: !!S, total: S ? S.total : 0, imp: S ? S.improcedentes : 0, noMapa: camada ? camada.getLayers().length : 0, trechos: realce ? realce.getLayers().filter(l => !(l instanceof L.CircleMarker)).length / 2 : 0, sel: sel ? sel.i : null, raio: raioQuad(map.getZoom()), cfg: JSON.parse(JSON.stringify(cfg)) }),
       abreI: i => { const o = S && S.s.find(x => x.i === i); if (o) vai(o); return !!o; },
       csv,
     };
