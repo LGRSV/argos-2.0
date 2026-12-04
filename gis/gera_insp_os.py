@@ -1,8 +1,8 @@
 """OS de inspeção por alimentador (pedido do dono, 04/12/2026: "na visão Inspeção preciso ver o número da OS de inspeção").
 
-Lê o OS_STATUS (Critica/OS_STATUS_parquet, só as colunas usadas, um arquivo por vez) e grava, por alimentador,
-site/dados/inspos/<AL>.json com as OS de inspeção de rede (DESCESQUEMA "INSP - …", sem as de subestação " - SE"),
-criadas ou executadas de 2025 em diante, sem as canceladas:
+Lê o OS_STATUS (gis/os_status.txt, a mais nova; só as colunas usadas, um arquivo por vez) e grava, por alimentador,
+site/dados/inspos/<AL>.json com as OS das equipes de inspeção (04/12: o código da equipe com IN no meio, ETO-INAR01...,
+qualquer esquema, sem as de subestação " - SE"), criadas ou executadas de 2022 em diante, sem as canceladas:
 
     {"al", "gerado", "fonte", "tipos": ["VISUAL - MT", "DETALHADA - RD", ...],
      "os": [[número "EQUIPE 000000/AAAA", tipo (índice em tipos), criada AAAA-MM-DD, executada AAAA-MM-DD ou "",
@@ -31,6 +31,12 @@ SIT = {'EXECUTADA': 'e', 'CRIADA': 'c', 'PROGRAMADA': 'p', 'DESPACHADA': 'd', 'A
 
 
 def acha_os_dir():
+    try:                                               # (04/12) a OS_STATUS mais nova que o robo_bases.py achou
+        q = open(os.path.join(AQUI, 'os_status.txt'), encoding='utf-8').read().strip()
+        if q and os.path.isdir(q):
+            return q
+    except OSError:
+        pass
     d = AQUI
     for _ in range(10):
         p = os.path.join(d, 'Critica', 'OS_STATUS_parquet')
@@ -58,7 +64,7 @@ def tipo_curto(e):
 
 def main():
     a = sys.argv[1:]
-    desde = a[a.index('--desde') + 1] if '--desde' in a else '2025-01-01'
+    desde = a[a.index('--desde') + 1] if '--desde' in a else '2022-01-01'
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     pasta = acha_os_dir()
@@ -70,7 +76,8 @@ def main():
     n_lidas = 0
     for f in arqs:
         t = pq.read_table(f, columns=COLS)
-        t = t.filter(pc.starts_with(pc.fill_null(t['DESCESQUEMA'], ''), 'INSP - '))
+        # (04/12, pedido do dono) as OS das equipes de inspeção: o código da equipe com IN no meio (ETO-INAR01...), qualquer esquema
+        t = t.filter(pc.match_substring_regex(pc.utf8_trim_whitespace(pc.fill_null(t['NUMERO_OS'], '')), r'^[A-Z]{2,4}-IN'))
         n_lidas += t.num_rows
         for r in t.to_pylist():
             e = r['DESCESQUEMA'] or ''
@@ -94,7 +101,7 @@ def main():
         del t
     os.makedirs(SAIDA, exist_ok=True)
     hoje = dt.date.today().isoformat()
-    fonte = "OS_STATUS (DESCESQUEMA 'INSP - …', sem as de subestação), criadas ou executadas desde %s, sem as canceladas" % desde
+    fonte = "OS_STATUS: OS das equipes de inspeção (ETO-IN..), criadas ou executadas desde %s, sem as canceladas" % desde
     indice = {}
     for al, d in sorted(por_al.items()):
         l = sorted(d.values(), key=lambda x: (x[3] or x[2], x[0]), reverse=True)
@@ -108,7 +115,7 @@ def main():
     with open(os.path.join(SAIDA, 'indice.json'), 'w', encoding='utf-8', newline='\n') as fh:
         json.dump({'gerado': hoje, 'fonte': fonte, 'gerador': 'gis/gera_insp_os.py', 'tipos': tipos, 'als': indice}, fh, ensure_ascii=False, separators=(',', ':'))
     tot = [sum(v[i] for v in indice.values()) for i in range(3)]
-    print('lidas %d (INSP - …); %d alimentadores; %d OS (%d executadas, %d abertas); %d tipos' % (n_lidas, len(indice), tot[0], tot[1], tot[2], len(tipos)))
+    print('lidas %d (equipes IN); %d alimentadores; %d OS (%d executadas, %d abertas); %d tipos' % (n_lidas, len(indice), tot[0], tot[1], tot[2], len(tipos)))
 
 
 if __name__ == '__main__':

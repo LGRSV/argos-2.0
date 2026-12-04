@@ -340,6 +340,124 @@ def os_de_faixa(R, log=print):
     return regs
 
 
+RX_EQ_IN = r'^[A-Z]{2,4}-IN'       # equipes de inspeção: o "IN" no meio do código (ETO-INAR01, ETO-INPA02...)
+
+
+def os_status_dir():
+    """A OS_STATUS mais nova que o robo_bases.py achou (gis/os_status.txt); senão a de sempre."""
+    try:
+        p = open(os.path.join(G.AQUI, 'os_status.txt'), encoding='utf-8').read().strip()
+        if p and os.path.exists(p):
+            return p
+    except OSError:
+        pass
+    return acha_os_dir()
+
+
+def insp_equipes(R, log=print):
+    """(04/12/2026, pedido do dono: "use para inspeção todas as OS executadas da base OS Status das equipes que têm IN
+    no meio, ex. ETO INAR") as OS EXECUTADAS das equipes ETO-IN.. (qualquer esquema) de 2022 em diante, localizadas nos
+    vãos do GIS: a de inspeção (INSP - ...) cobre o bloco do ELEMENTO (do ativo até a próxima chave; ELEMENTO = o próprio
+    alimentador: ele inteiro); as outras (corretivas que a equipe fez), os vãos da estrutura. Devolve
+    {al: {'os': [{os, os_completa, eq, data, crit}], 'por_s': {vão: [índices em os]}}}."""
+    import duckdb
+    import pandas as pd
+    d = os_status_dir()
+    arq = (os.path.join(d, '*.parquet') if os.path.isdir(d) else d).replace(os.sep, '/')
+    df = duckdb.connect().execute(
+        "select NUMERO_OS, DESCRICAO_OS, ALIMENTADOR, ESTRUTURA, ELEMENTO, ABRANGENCIA, MONT_ABRANGENCIA, DESCESQUEMA, "
+        "SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC from read_parquet(?) where SITUACAO = 'EXECUTADA' "
+        "and regexp_matches(trim(NUMERO_OS), ?)", [arq, RX_EQ_IN]).df()
+    for c in ('DATA_CRIACAO', 'INICIO_EXEC', 'FIM_EXEC'):
+        df[c] = pd.to_datetime(df[c], errors='coerce')
+    por_al_s = collections.defaultdict(lambda: collections.defaultdict(set))
+    lst = collections.defaultdict(list)
+    vistos, n_loc, n_tot, ate = {}, 0, 0, ''
+    for r in df.itertuples(index=False):
+        data = GF.data_exec(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO)
+        if not data or int(data[:4]) < GF.ANO_MIN_FAIXA:
+            continue
+        al = str(r.ALIMENTADOR or '').strip()
+        num = re.sub(r'\s+', ' ', str(r.NUMERO_OS).strip())
+        if not al or (al, num) in vistos:
+            continue
+        n_tot += 1
+        ate = max(ate, data)
+        esq = str(r.DESCESQUEMA or '')
+        elem = str(r.ELEMENTO or '').strip()
+        if elem == al:
+            ss = [s for s in R.por_al.get(al, ())] if hasattr(R, 'por_al') else [s for s in range(len(R.al)) if R.al[s] == al]
+        else:
+            try:
+                ss, _, _ = GF.localiza(R, r, '' if esq.startswith('INSP') else 'PONTOS DA OS DE INSPECAO')
+            except Exception:
+                ss = []
+        ss = [s for s in ss if R.al[s] == al] or list(ss)
+        tipo = re.sub(r'^INSP\s*-\s*(INSPE[CÇ][AÃ]O\s+)?', '', GF.sem_acento(esq).strip()) or esq
+        k = len(lst[al])
+        vistos[(al, num)] = k
+        lst[al].append({'os': num.split(' ', 1)[-1], 'os_completa': num, 'eq': num.split(' ')[0], 'data': data, 'crit': tipo[:40]})
+        for s in ss:
+            por_al_s[R.al[s]][s].add((al, k))
+        n_loc += bool(ss)
+    out = {}
+    for al in set(lst) | set(por_al_s):
+        out[al] = {'os': lst.get(al, []), 'por_s': {}, 'ate': ate}
+    # um vão de outro alimentador (a OS citou um ativo vizinho) leva as OS para a lista daquele alimentador
+    for al_v, m in por_al_s.items():
+        dst = out[al_v]
+        for s, ks in m.items():
+            idx = []
+            for (al_o, k) in ks:
+                if al_o == al_v:
+                    idx.append(k)
+                else:
+                    o = lst[al_o][k]
+                    key = ('_x', o['os_completa'])
+                    j = dst.setdefault('_x', {}).get(o['os_completa'])
+                    if j is None:
+                        j = len(dst['os'])
+                        dst['os'].append(o)
+                        dst['_x'][o['os_completa']] = j
+                    idx.append(j)
+            dst['por_s'][s] = sorted(set(idx))
+    for v in out.values():
+        v.pop('_x', None)
+    log('inspeção (equipes IN, OS_STATUS %s): %d OS executadas desde %d, %d localizadas nos vãos; base até %s'
+        % (os.path.basename(d.rstrip('/\\')), n_tot, GF.ANO_MIN_FAIXA, n_loc, ate))
+    return out
+
+
+def escreve_insp_txt(R, INSP, log=print):
+    """site/dados/redes/inspecao.txt (a camada Inspeção do estado) pelas OS das equipes IN: por alimentador, os vãos T1/T2
+    agrupados pelos anos das inspeções (o mais recente primeiro), como o leitor do mapa-sat-to.js (leCamada) espera."""
+    cod = GF.Codificador(R.srs)
+    anos_tot, linhas = set(), []
+    for al in sorted(INSP):
+        Q = INSP[al]
+        grupos = collections.defaultdict(list)
+        for s, ks in Q['por_s'].items():
+            if R.al[s] != al or R.tt[s] not in ('1', '2'):
+                continue
+            an = tuple(sorted({int(Q['os'][k]['data'][:4]) for k in ks}, reverse=True))
+            grupos[an].append(s)
+        if not grupos:
+            continue
+        linhas.append('A\t' + al)
+        for an, ss in sorted(grupos.items(), reverse=True):
+            g = cod.linhas([R.geo[s] for s in ss])
+            if g:
+                anos_tot.update(an)
+                linhas.append('I\t%s\t%d\t%s' % (','.join(map(str, an)), round(sum(R.m[s] for s in ss)), g))
+    arq = os.path.join(SITE, 'dados', 'redes', 'inspecao.txt')
+    with open(arq + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#' + json.dumps({'v': 1, 'anos': sorted(anos_tot, reverse=True), 'prec': GF.PREC,
+                                   'fonte': 'OS_STATUS: OS executadas das equipes ETO-IN (gis/gera_trechos_al.py)'}) + '\n')
+        f.write('\n'.join(linhas) + '\n')
+    os.replace(arq + '.tmp', arq)
+    log('inspecao.txt: %d alimentadores, %.0f KB' % (sum(1 for l in linhas if l[0] == 'A'), os.path.getsize(arq) / 1024))
+
+
 class Trechos:
     """Os trechos de um alimentador (índices dos vãos do GIS)."""
 
@@ -494,6 +612,7 @@ def main():
     log('dispositivos: RL %d, FU %d' % (sum(1 for e in ef[0] if e == 'RL'), sum(1 for e in ef[0] if e == 'FU')))
     sol_al, sol_info = solicitacoes_2526(R, log)
     regs = [] if '--sem-os' in a else os_de_faixa(R, log)
+    INSP = {} if '--sem-os' in a else insp_equipes(R, log)
     os_do_vao = collections.defaultdict(list)
     for k, o in enumerate(regs):
         for s in o['vaos']:
@@ -713,7 +832,17 @@ def main():
         I0 = le_js(os.path.join(pasta, 'inspecao.js'))
         M0 = le_js(os.path.join(pasta, 'manutencao.js'))
         ins = None
-        if I0 and D0.get('vaos'):
+        Q = INSP.get(al)
+        if Q is not None:                                   # (04/12) as OS das equipes IN do OS_STATUS (insp_equipes)
+            iv = {}
+            for j, s in enumerate(js):
+                kk = Q['por_s'].get(s)
+                if kk:
+                    iv[str(vid[j])] = kk
+            ins = {'fonte': 'OS_STATUS: OS executadas das equipes de inspeção (ETO-IN..) desde %d, nos vãos do GIS' % GF.ANO_MIN_FAIXA,
+                   'gerado': hoje, 'base_ate': Q['ate'], 'os': Q['os'], 'vaos': iv}
+            tot['insp_vaos_casados'] += len(iv)
+        elif I0 and D0.get('vaos') and not INSP:
             pp_j = {}
             for j, s in enumerate(js):
                 a_, b_ = R.pp[s]
@@ -830,6 +959,8 @@ def main():
             gc.collect()
     with open(os.path.join(saida, 'indice.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump({'gerado': hoje, 'classes': cv_ger, 'gerador': 'gis/gera_trechos_al.py', 'als': indice}, f, ensure_ascii=False, separators=(',', ':'))
+    if INSP and so is None:
+        escreve_insp_txt(R, INSP, log)
     log('lentes por ativo casadas: %d ativos distintos de %d da planilha' % (len(lt_usados), len(lt_at)))
     log('pronto: %s' % json.dumps({k: (round(v / 1000) if k.startswith('m_') else round(v / 1048576, 1) if k == 'bytes' else v) for k, v in tot.items()}, ensure_ascii=False))
 

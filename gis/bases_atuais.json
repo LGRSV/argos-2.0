@@ -1,689 +1,14 @@
 {
- "gerado": "2026-11-27 20:57:53",
- "duracao_s": 66.9,
+ "gerado": "2026-12-04 14:24:20",
+ "duracao_s": 147.9,
  "pastas": [
-  "C:\\Users\\usuario\\Downloads",
-  "C:\\Users\\usuario\\Documents",
-  "C:\\Users\\usuario\\OneDrive - Energisa",
-  "C:\\Users\\usuario\\OneDrive"
+  "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads",
+  "C:\\Users\\JOAO ANTONIO LAGARES\\Documents",
+  "C:\\Users\\JOAO ANTONIO LAGARES\\Desktop",
+  "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa",
+  "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive"
  ],
  "bases": {
-  "os_status": {
-   "nome": "OS_STATUS (OS de manutenção, limpeza de faixa e executadas)",
-   "escolhida": {
-    "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
-    "formato": "pasta",
-    "tamanho": 27585409,
-    "tamanho_txt": "26.3 MB",
-    "modificado": "2026-11-16 10:44:04",
-    "nuvem": false,
-    "linhas": 566697,
-    "de": "2014-01-02 00:00:00",
-    "ate": "2026-11-16 07:35:53",
-    "coluna": "DATA_CRIACAO",
-    "leitura_s": 0.1,
-    "periodo": {
-     "de": "2014-01-02 00:00:00",
-     "ate": "2026-11-16 07:35:53"
-    },
-    "lido": true
-   },
-   "arquivos": [
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
-     "formato": "pasta",
-     "tamanho": 27585409,
-     "tamanho_txt": "26.3 MB",
-     "modificado": "2026-11-16 10:44:04",
-     "nuvem": false,
-     "linhas": 566697,
-     "de": "2014-01-02 00:00:00",
-     "ate": "2026-11-16 07:35:53",
-     "coluna": "DATA_CRIACAO",
-     "leitura_s": 0.1,
-     "periodo": {
-      "de": "2014-01-02 00:00:00",
-      "ate": "2026-11-16 07:35:53"
-     },
-     "lido": true
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 97058774,
-     "tamanho_txt": "92.6 MB",
-     "modificado": "2026-11-16 08:18:47",
-     "nuvem": false,
-     "linhas": 566697,
-     "de": "2014-01-02 00:00:00",
-     "ate": "2026-11-16 07:35:53",
-     "coluna": "DATA_CRIACAO",
-     "aba": "Dados",
-     "leitura_s": 99.8,
-     "periodo": {
-      "de": "2014-01-02 00:00:00",
-      "ate": "2026-11-16 07:35:53"
-     },
-     "lido": true
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 98857158,
-     "tamanho_txt": "94.3 MB",
-     "modificado": "2026-11-16 07:57:41",
-     "nuvem": false,
-     "linhas": 566697,
-     "de": "2014-01-02 00:00:00",
-     "ate": "2026-11-16 07:35:53",
-     "coluna": "DATA_CRIACAO",
-     "aba": "Dados",
-     "leitura_s": 143.4,
-     "periodo": {
-      "de": "2014-01-02 00:00:00",
-      "ate": "2026-11-16 07:35:53"
-     },
-     "lido": true
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\Diagnóstico NAE ARGOS 2025-2026\\04 - Base OS_STATUS 2025-2026.xlsx",
-     "formato": "xlsx",
-     "tamanho": 37617482,
-     "tamanho_txt": "35.9 MB",
-     "modificado": "2026-11-18 16:45:56",
-     "nuvem": false,
-     "linhas": 209143,
-     "de": "2025-01-01 07:40:30",
-     "ate": "2026-11-16 07:35:53",
-     "coluna": "DATA_CRIACAO",
-     "aba": "OS_STATUS",
-     "leitura_s": 37.5,
-     "periodo": {
-      "de": "2025-01-01 07:40:30",
-      "ate": "2026-11-16 07:35:53"
-     },
-     "lido": true
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_2026.parquet",
-     "formato": "parquet",
-     "tamanho": 5221061,
-     "tamanho_txt": "5.0 MB",
-     "modificado": "2026-11-16 10:44:32",
-     "nuvem": false,
-     "linhas": 106801,
-     "de": "2025-12-27 00:00:00",
-     "ate": "2026-11-16 07:35:53",
-     "coluna": "DATA_CRIACAO",
-     "leitura_s": 0.6,
-     "periodo": {
-      "de": "2025-12-27 00:00:00",
-      "ate": "2026-11-16 07:35:53"
-     },
-     "lido": true
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\1 - OS_STATUS.parquet",
-     "formato": "parquet",
-     "tamanho": 26730495,
-     "tamanho_txt": "25.5 MB",
-     "modificado": "2026-10-29 16:53:35",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 79420341,
-     "tamanho_txt": "75.7 MB",
-     "modificado": "2026-11-16 14:23:09",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: só na nuvem (76 MB; use --nuvem-mb para baixar)"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\MATERIAL 2026\\PD Manutenção V2\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 35995582,
-     "tamanho_txt": "34.3 MB",
-     "modificado": "2026-11-05 14:16:51",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\Nova pasta\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 98006282,
-     "tamanho_txt": "93.5 MB",
-     "modificado": "2026-11-03 06:11:07",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\5 - Equipamentos Especiais\\1 - Gestão\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 97907997,
-     "tamanho_txt": "93.4 MB",
-     "modificado": "2026-10-29 16:12:16",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\1 - OS_STATUS.zip",
-     "formato": "zip",
-     "tamanho": 95680773,
-     "tamanho_txt": "91.2 MB",
-     "modificado": "2026-10-19 09:26:47",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\OS_STATUS_Executadas_2021-2026.zip",
-     "formato": "zip",
-     "tamanho": 23046314,
-     "tamanho_txt": "22.0 MB",
-     "modificado": "2026-10-14 10:22:26",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\OS_STATUS_Executadas_2021-2026.txt",
-     "formato": "txt",
-     "tamanho": 151807914,
-     "tamanho_txt": "144.8 MB",
-     "modificado": "2026-10-14 10:22:20",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\OS_STATUS_Executadas_2025-2026.xlsx",
-     "formato": "xlsx",
-     "tamanho": 25861084,
-     "tamanho_txt": "24.7 MB",
-     "modificado": "2026-10-14 09:54:03",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\OS_STATUS_Executadas_2024.xlsx",
-     "formato": "xlsx",
-     "tamanho": 13898201,
-     "tamanho_txt": "13.3 MB",
-     "modificado": "2026-10-14 09:52:00",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Downloads\\OS_STATUS_Executadas_2021-2023.xlsx",
-     "formato": "xlsx",
-     "tamanho": 28903108,
-     "tamanho_txt": "27.6 MB",
-     "modificado": "2026-10-14 09:27:11",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\OS Status 2026.xlsx",
-     "formato": "xlsx",
-     "tamanho": 16116694,
-     "tamanho_txt": "15.4 MB",
-     "modificado": "2026-10-06 18:06:03",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\_ai\\os_status.csv",
-     "formato": "csv",
-     "tamanho": 223290109,
-     "tamanho_txt": "212.9 MB",
-     "modificado": "2026-09-14 08:16:04",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\Documents\\Codex\\2026-09-14\\a\\work\\archive-build-20260914\\verificacao\\1 - OS_STATUS - Setembro.xlsx",
-     "formato": "xlsx",
-     "tamanho": 94651730,
-     "tamanho_txt": "90.3 MB",
-     "modificado": "2026-09-14 07:36:11",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\1 - OS_STATUS - Setembro.xlsx",
-     "formato": "xlsx",
-     "tamanho": 94651730,
-     "tamanho_txt": "90.3 MB",
-     "modificado": "2026-09-14 07:36:11",
-     "nuvem": false,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Projetos Estruturantes COEP\\2026\\11 - DIVERSOS ANDRESA\\5 - DADOS PARA BI\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 94337442,
-     "tamanho_txt": "90.0 MB",
-     "modificado": "2026-09-04 17:07:57",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\OS Status.xlsx",
-     "formato": "xlsx",
-     "tamanho": 8532,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2026-08-22 22:23:46",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\OS STATUS JOAO.xlsx",
-     "formato": "xlsx",
-     "tamanho": 503064,
-     "tamanho_txt": "0.5 MB",
-     "modificado": "2026-06-27 16:44:34",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - LIMPEZA DE FAIXA 2026\\3 - Plano de Recuperação\\Faixa\\Pendencia\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 71618563,
-     "tamanho_txt": "68.3 MB",
-     "modificado": "2026-03-31 12:08:13",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2023\\Carteira de manut\\OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 36067107,
-     "tamanho_txt": "34.4 MB",
-     "modificado": "2025-09-22 17:27:40",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS-ETOPMJRPA-0150N.xlsx",
-     "formato": "xlsx",
-     "tamanho": 33263511,
-     "tamanho_txt": "31.7 MB",
-     "modificado": "2022-10-24 21:22:24",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 33263509,
-     "tamanho_txt": "31.7 MB",
-     "modificado": "2022-10-24 21:22:24",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6) (1)-ETOPMJRPA-0150N.txt",
-     "formato": "txt",
-     "tamanho": 772162,
-     "tamanho_txt": "0.7 MB",
-     "modificado": "2022-08-08 07:58:07",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6) (1).txt",
-     "formato": "txt",
-     "tamanho": 772162,
-     "tamanho_txt": "0.7 MB",
-     "modificado": "2022-08-08 07:58:07",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (5)-ETOPMJRPA-0150N.xlsx",
-     "formato": "xlsx",
-     "tamanho": 8259301,
-     "tamanho_txt": "7.9 MB",
-     "modificado": "2022-07-27 11:34:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (5).xlsx",
-     "formato": "xlsx",
-     "tamanho": 8259307,
-     "tamanho_txt": "7.9 MB",
-     "modificado": "2022-07-27 11:34:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6)-ETOPMJRPA-0150N.txt",
-     "formato": "txt",
-     "tamanho": 5251930,
-     "tamanho_txt": "5.0 MB",
-     "modificado": "2022-06-01 08:12:28",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6).txt",
-     "formato": "txt",
-     "tamanho": 5251930,
-     "tamanho_txt": "5.0 MB",
-     "modificado": "2022-06-01 08:12:28",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021 e 2022-ETOPMJRPA-0150N.xlsx",
-     "formato": "xlsx",
-     "tamanho": 15350517,
-     "tamanho_txt": "14.6 MB",
-     "modificado": "2022-05-04 08:53:44",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021 e 2022.xlsx",
-     "formato": "xlsx",
-     "tamanho": 15350517,
-     "tamanho_txt": "14.6 MB",
-     "modificado": "2022-05-04 08:53:44",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021-ETOPMJRPA-0150N-ETOPMJRPA-0150N.xlsx",
-     "formato": "xlsx",
-     "tamanho": 12507417,
-     "tamanho_txt": "11.9 MB",
-     "modificado": "2022-05-04 08:52:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021-ETOPMJRPA-0150N.xlsx",
-     "formato": "xlsx",
-     "tamanho": 12507419,
-     "tamanho_txt": "11.9 MB",
-     "modificado": "2022-05-04 08:52:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021.xlsx",
-     "formato": "xlsx",
-     "tamanho": 12507417,
-     "tamanho_txt": "11.9 MB",
-     "modificado": "2022-05-04 08:52:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Bases Atualizadas\\OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 24647711,
-     "tamanho_txt": "23.5 MB",
-     "modificado": "2022-03-29 14:46:38",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.TXT",
-     "formato": "txt",
-     "tamanho": 5637,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2022-03-11 13:30:38",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Bases Atualizadas\\SQL\\1 - OS_STATUS.TXT",
-     "formato": "txt",
-     "tamanho": 5637,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2022-03-11 13:30:33",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\B2\\OS_STATUS_ ALBERTTO.XLSX",
-     "formato": "xlsx",
-     "tamanho": 36760240,
-     "tamanho_txt": "35.1 MB",
-     "modificado": "2022-02-23 15:41:54",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\OS STATUS SOMA.xlsx",
-     "formato": "xlsx",
-     "tamanho": 10387308,
-     "tamanho_txt": "9.9 MB",
-     "modificado": "2022-02-23 15:39:49",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\B2\\OS STATUS.txt",
-     "formato": "txt",
-     "tamanho": 0,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2022-02-07 16:32:08",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS (1).txt",
-     "formato": "txt",
-     "tamanho": 5637,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2021-12-28 15:55:57",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS status.txt",
-     "formato": "txt",
-     "tamanho": 6414,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2021-11-18 11:03:26",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\OS status.txt",
-     "formato": "txt",
-     "tamanho": 6414,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2021-11-18 11:03:15",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS.txt",
-     "formato": "txt",
-     "tamanho": 43412235,
-     "tamanho_txt": "41.4 MB",
-     "modificado": "2021-10-18 16:02:10",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 228032,
-     "tamanho_txt": "0.2 MB",
-     "modificado": "2021-06-02 09:14:38",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\BI's\\BI_Manut\\BI Manutenção Antigo\\2021 - Narah\\SQL's\\SQL_Developer\\1 - OS_STATUS_SOMA.txt",
-     "formato": "txt",
-     "tamanho": 5637,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2021-03-05 15:23:33",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2021\\SOMA 4.0\\GO LIVE\\OS STATUS 18-19-20.xlsx",
-     "formato": "xlsx",
-     "tamanho": 48338189,
-     "tamanho_txt": "46.1 MB",
-     "modificado": "2021-03-04 11:41:14",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\Avaliação de Fornecedores\\2020\\Bases\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 46519897,
-     "tamanho_txt": "44.4 MB",
-     "modificado": "2020-12-17 14:08:12",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\BI Materiais e Alimentadores - Eng Manut\\Bases para testes\\1 - OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 51524,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2020-12-04 16:26:07",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2020\\PLANO MESTRE MANUTENÇÃO\\Bases Apoio\\OS_STATUS - 03-07.xlsx",
-     "formato": "xlsx",
-     "tamanho": 40809215,
-     "tamanho_txt": "38.9 MB",
-     "modificado": "2020-07-03 08:38:48",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2020\\BI MANUTENÇÃO\\ARQUIVOS F\\OS_STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 40809225,
-     "tamanho_txt": "38.9 MB",
-     "modificado": "2020-07-01 14:38:33",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\BI's\\BI_Manut\\BI Manutenção Antigo\\2020\\Bases\\Arquivos\\COEP_OS_Status_V2.txt",
-     "formato": "txt",
-     "tamanho": 66213817,
-     "tamanho_txt": "63.1 MB",
-     "modificado": "2020-04-28 12:21:37",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\OS STATUS - 11-02.xlsx",
-     "formato": "xlsx",
-     "tamanho": 21253735,
-     "tamanho_txt": "20.3 MB",
-     "modificado": "2019-02-11 14:51:33",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\OS STATUS.xlsx",
-     "formato": "xlsx",
-     "tamanho": 560837,
-     "tamanho_txt": "0.5 MB",
-     "modificado": "2019-02-07 15:40:43",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    },
-    {
-     "caminho": "C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\Cópia de OS STATUS_2.xlsx",
-     "formato": "xlsx",
-     "tamanho": 30808861,
-     "tamanho_txt": "29.4 MB",
-     "modificado": "2019-02-05 14:41:58",
-     "nuvem": true,
-     "lido": false,
-     "motivo": "não lido: modificado antes da data dos dados da escolhida"
-    }
-   ],
-   "avisos": [
-    "Pode haver versão mais nova só na nuvem: C:\\Users\\usuario\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\1 - OS_STATUS.xlsx (modificado em 2026-11-16 14:23:09)"
-   ],
-   "argos": [
-    {
-     "base_argos": "executadas",
-     "nome": "OS de manutenção executadas",
-     "argos_ate": "2026-11-15",
-     "pc_ate": "2026-11-16",
-     "mais_nova_no_pc": true
-    },
-    {
-     "base_argos": "limpeza",
-     "nome": "OS de limpeza de faixa",
-     "argos_ate": "2026-11-15",
-     "pc_ate": "2026-11-16",
-     "mais_nova_no_pc": true
-    }
-   ],
-   "os_status_txt": "C:\\Users\\usuario\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet"
-  },
   "inspecao": {
    "nome": "Base de inspeção",
    "escolhida": {
@@ -4147,6 +3472,781 @@
      "talvez_mais_nova_sem_leitura": true
     }
    ]
+  },
+  "os_status": {
+   "nome": "OS_STATUS (OS de manutenção, limpeza de faixa e executadas)",
+   "escolhida": {
+    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
+    "formato": "pasta",
+    "tamanho": 47092439,
+    "tamanho_txt": "44.9 MB",
+    "modificado": "2026-11-16 10:44:04",
+    "nuvem": false,
+    "linhas": 949074,
+    "de": "2014-01-02 00:00:00",
+    "ate": "2026-11-16 07:35:53",
+    "coluna": "DATA_CRIACAO",
+    "leitura_s": 0.1,
+    "periodo": {
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-11-16 07:35:53"
+    },
+    "lido": true
+   },
+   "arquivos": [
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
+     "formato": "pasta",
+     "tamanho": 47092439,
+     "tamanho_txt": "44.9 MB",
+     "modificado": "2026-11-16 10:44:04",
+     "nuvem": false,
+     "linhas": 949074,
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-11-16 07:35:53",
+     "coluna": "DATA_CRIACAO",
+     "leitura_s": 0.1,
+     "periodo": {
+      "de": "2014-01-02 00:00:00",
+      "ate": "2026-11-16 07:35:53"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\Diagnóstico NAE ARGOS 2025-2026\\04 - Base OS_STATUS 2025-2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 37617482,
+     "tamanho_txt": "35.9 MB",
+     "modificado": "2026-11-18 16:45:56",
+     "nuvem": true,
+     "linhas": 209143,
+     "de": "2025-01-01 07:40:30",
+     "ate": "2026-11-16 07:35:53",
+     "coluna": "DATA_CRIACAO",
+     "aba": "OS_STATUS",
+     "leitura_s": 6.0,
+     "periodo": {
+      "de": "2025-01-01 07:40:30",
+      "ate": "2026-11-16 07:35:53"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_2026.parquet",
+     "formato": "parquet",
+     "tamanho": 5221061,
+     "tamanho_txt": "5.0 MB",
+     "modificado": "2026-11-16 10:44:32",
+     "nuvem": true,
+     "linhas": 106801,
+     "de": "2025-12-27 00:00:00",
+     "ate": "2026-11-16 07:35:53",
+     "coluna": "DATA_CRIACAO",
+     "leitura_s": 0.1,
+     "periodo": {
+      "de": "2025-12-27 00:00:00",
+      "ate": "2026-11-16 07:35:53"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_2026.parquet",
+     "formato": "parquet",
+     "tamanho": 5221061,
+     "tamanho_txt": "5.0 MB",
+     "modificado": "2026-11-16 10:44:32",
+     "nuvem": true,
+     "erro": "IOException: IO Error: Could not read file \"C:/Users/JOAO ANTONIO LAGARES/OneDrive - Energisa/Área de Trabalho/Critica/OS_STATUS_2026.parquet\" (error in ReadFile(location: 5204677, nr_bytes: 16384)): O provedor do",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
+     "formato": "pasta",
+     "tamanho": 27585409,
+     "tamanho_txt": "26.3 MB",
+     "modificado": "2026-11-16 10:44:04",
+     "nuvem": false,
+     "erro": "IOException: IO Error: Could not read file \"C:/Users/JOAO ANTONIO LAGARES/OneDrive - Energisa/Área de Trabalho/Critica/OS_STATUS_parquet/OS_STATUS_parte_1.parquet\" (error in ReadFile(location: 6562907, nr_bytes: 1",
+     "leitura_s": 0.4,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\1 - OS_STATUS.parquet",
+     "formato": "parquet",
+     "tamanho": 26730495,
+     "tamanho_txt": "25.5 MB",
+     "modificado": "2026-10-29 16:53:35",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\1 - OS_STATUS.parquet",
+     "formato": "parquet",
+     "tamanho": 26730495,
+     "tamanho_txt": "25.5 MB",
+     "modificado": "2026-10-29 16:53:35",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-codigo-txt\\ARGOS-VERSAO\\gis\\os_status.txt.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-30 17:02:17",
+     "nuvem": true,
+     "erro": "OSError: [Errno 22] Invalid argument",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS-codigo-txt\\ARGOS-VERSAO\\gis\\os_status.txt.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-30 17:02:17",
+     "nuvem": true,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Documents\\ARGOS-projeto\\ARGOS\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": false,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": false,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.0,
+     "copia_de": "C:\\Users\\JOAO ANTONIO LAGARES\\Documents\\ARGOS-projeto\\ARGOS\\gis\\os_status.txt",
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": true,
+     "erro": "OSError: [Errno 22] Invalid argument",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": true,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": true,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\Diagnóstico NAE ARGOS 2025-2026\\04 - Base OS_STATUS 2025-2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 37617482,
+     "tamanho_txt": "35.9 MB",
+     "modificado": "2026-11-18 16:45:56",
+     "nuvem": true,
+     "erro": "BadZipFile: File is not a zip file",
+     "leitura_s": 0.0,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 79420341,
+     "tamanho_txt": "75.7 MB",
+     "modificado": "2026-11-16 14:23:09",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: só na nuvem (76 MB; use --nuvem-mb para baixar)"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 97058774,
+     "tamanho_txt": "92.6 MB",
+     "modificado": "2026-11-16 08:18:47",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: só na nuvem (93 MB; use --nuvem-mb para baixar)"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 97058774,
+     "tamanho_txt": "92.6 MB",
+     "modificado": "2026-11-16 08:18:47",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: só na nuvem (93 MB; use --nuvem-mb para baixar)"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\MATERIAL 2026\\PD Manutenção V2\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 35995582,
+     "tamanho_txt": "34.3 MB",
+     "modificado": "2026-11-05 14:16:51",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 97898706,
+     "tamanho_txt": "93.4 MB",
+     "modificado": "2026-10-29 16:12:16",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\5 - Equipamentos Especiais\\1 - Gestão\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 97907997,
+     "tamanho_txt": "93.4 MB",
+     "modificado": "2026-10-29 16:12:16",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\5 - Equipamentos Especiais\\1 - Gestão\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 97907997,
+     "tamanho_txt": "93.4 MB",
+     "modificado": "2026-10-29 16:12:16",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\OS Status 2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 16116694,
+     "tamanho_txt": "15.4 MB",
+     "modificado": "2026-10-06 18:06:03",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\OS Status 2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 16116694,
+     "tamanho_txt": "15.4 MB",
+     "modificado": "2026-10-06 18:06:03",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\_ai\\os_status.csv",
+     "formato": "csv",
+     "tamanho": 223290109,
+     "tamanho_txt": "212.9 MB",
+     "modificado": "2026-09-14 08:16:04",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\_ai\\os_status.csv",
+     "formato": "csv",
+     "tamanho": 223290109,
+     "tamanho_txt": "212.9 MB",
+     "modificado": "2026-09-14 08:16:04",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\1 - OS_STATUS - Setembro.xlsx",
+     "formato": "xlsx",
+     "tamanho": 94651730,
+     "tamanho_txt": "90.3 MB",
+     "modificado": "2026-09-14 07:36:11",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\1 - OS_STATUS - Setembro.xlsx",
+     "formato": "xlsx",
+     "tamanho": 94651730,
+     "tamanho_txt": "90.3 MB",
+     "modificado": "2026-09-14 07:36:11",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Projetos Estruturantes COEP\\2026\\11 - DIVERSOS ANDRESA\\5 - DADOS PARA BI\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 94337442,
+     "tamanho_txt": "90.0 MB",
+     "modificado": "2026-09-04 17:07:57",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\OS Status.xlsx",
+     "formato": "xlsx",
+     "tamanho": 8532,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-08-22 22:23:46",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\OS Status.xlsx",
+     "formato": "xlsx",
+     "tamanho": 8532,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-08-22 22:23:46",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\OS STATUS JOAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 503064,
+     "tamanho_txt": "0.5 MB",
+     "modificado": "2026-06-27 16:44:34",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\OS STATUS JOAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 503064,
+     "tamanho_txt": "0.5 MB",
+     "modificado": "2026-06-27 16:44:34",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - LIMPEZA DE FAIXA 2026\\3 - Plano de Recuperação\\Faixa\\Pendencia\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 71618563,
+     "tamanho_txt": "68.3 MB",
+     "modificado": "2026-03-31 12:08:13",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2023\\Carteira de manut\\OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 36067107,
+     "tamanho_txt": "34.4 MB",
+     "modificado": "2025-09-22 17:27:40",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS-ETOPMJRPA-0150N.xlsx",
+     "formato": "xlsx",
+     "tamanho": 33263511,
+     "tamanho_txt": "31.7 MB",
+     "modificado": "2022-10-24 21:22:24",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 33263509,
+     "tamanho_txt": "31.7 MB",
+     "modificado": "2022-10-24 21:22:24",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6) (1)-ETOPMJRPA-0150N.txt",
+     "formato": "txt",
+     "tamanho": 772162,
+     "tamanho_txt": "0.7 MB",
+     "modificado": "2022-08-08 07:58:07",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6) (1).txt",
+     "formato": "txt",
+     "tamanho": 772162,
+     "tamanho_txt": "0.7 MB",
+     "modificado": "2022-08-08 07:58:07",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (5)-ETOPMJRPA-0150N.xlsx",
+     "formato": "xlsx",
+     "tamanho": 8259301,
+     "tamanho_txt": "7.9 MB",
+     "modificado": "2022-07-27 11:34:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (5).xlsx",
+     "formato": "xlsx",
+     "tamanho": 8259307,
+     "tamanho_txt": "7.9 MB",
+     "modificado": "2022-07-27 11:34:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6)-ETOPMJRPA-0150N.txt",
+     "formato": "txt",
+     "tamanho": 5251930,
+     "tamanho_txt": "5.0 MB",
+     "modificado": "2022-06-01 08:12:28",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS (6).txt",
+     "formato": "txt",
+     "tamanho": 5251930,
+     "tamanho_txt": "5.0 MB",
+     "modificado": "2022-06-01 08:12:28",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021 e 2022-ETOPMJRPA-0150N.xlsx",
+     "formato": "xlsx",
+     "tamanho": 15350517,
+     "tamanho_txt": "14.6 MB",
+     "modificado": "2022-05-04 08:53:44",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021 e 2022.xlsx",
+     "formato": "xlsx",
+     "tamanho": 15350517,
+     "tamanho_txt": "14.6 MB",
+     "modificado": "2022-05-04 08:53:44",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021-ETOPMJRPA-0150N-ETOPMJRPA-0150N.xlsx",
+     "formato": "xlsx",
+     "tamanho": 12507417,
+     "tamanho_txt": "11.9 MB",
+     "modificado": "2022-05-04 08:52:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021-ETOPMJRPA-0150N.xlsx",
+     "formato": "xlsx",
+     "tamanho": 12507419,
+     "tamanho_txt": "11.9 MB",
+     "modificado": "2022-05-04 08:52:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS - 2021.xlsx",
+     "formato": "xlsx",
+     "tamanho": 12507417,
+     "tamanho_txt": "11.9 MB",
+     "modificado": "2022-05-04 08:52:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Bases Atualizadas\\OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 24647711,
+     "tamanho_txt": "23.5 MB",
+     "modificado": "2022-03-29 14:46:38",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.TXT",
+     "formato": "txt",
+     "tamanho": 5637,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2022-03-11 13:30:38",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Bases Atualizadas\\SQL\\1 - OS_STATUS.TXT",
+     "formato": "txt",
+     "tamanho": 5637,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2022-03-11 13:30:33",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\B2\\OS_STATUS_ ALBERTTO.XLSX",
+     "formato": "xlsx",
+     "tamanho": 36760240,
+     "tamanho_txt": "35.1 MB",
+     "modificado": "2022-02-23 15:41:54",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\OS STATUS SOMA.xlsx",
+     "formato": "xlsx",
+     "tamanho": 10387308,
+     "tamanho_txt": "9.9 MB",
+     "modificado": "2022-02-23 15:39:49",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\B2\\OS STATUS.txt",
+     "formato": "txt",
+     "tamanho": 0,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2022-02-07 16:32:08",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS (1).txt",
+     "formato": "txt",
+     "tamanho": 5637,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2021-12-28 15:55:57",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS status.txt",
+     "formato": "txt",
+     "tamanho": 6414,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2021-11-18 11:03:26",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\Albertto Dias\\OS status.txt",
+     "formato": "txt",
+     "tamanho": 6414,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2021-11-18 11:03:15",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\OS_STATUS.txt",
+     "formato": "txt",
+     "tamanho": 43412235,
+     "tamanho_txt": "41.4 MB",
+     "modificado": "2021-10-18 16:02:10",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 228032,
+     "tamanho_txt": "0.2 MB",
+     "modificado": "2021-06-02 09:14:38",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\BI's\\BI_Manut\\BI Manutenção Antigo\\2021 - Narah\\SQL's\\SQL_Developer\\1 - OS_STATUS_SOMA.txt",
+     "formato": "txt",
+     "tamanho": 5637,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2021-03-05 15:23:33",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2021\\SOMA 4.0\\GO LIVE\\OS STATUS 18-19-20.xlsx",
+     "formato": "xlsx",
+     "tamanho": 48338189,
+     "tamanho_txt": "46.1 MB",
+     "modificado": "2021-03-04 11:41:14",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Arquivos de Chat do Microsoft Teams\\Avaliação de Fornecedores\\2020\\Bases\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 46519897,
+     "tamanho_txt": "44.4 MB",
+     "modificado": "2020-12-17 14:08:12",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\BI Materiais e Alimentadores - Eng Manut\\Bases para testes\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 51524,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2020-12-04 16:26:07",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2020\\PLANO MESTRE MANUTENÇÃO\\Bases Apoio\\OS_STATUS - 03-07.xlsx",
+     "formato": "xlsx",
+     "tamanho": 40809215,
+     "tamanho_txt": "38.9 MB",
+     "modificado": "2020-07-03 08:38:48",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2020\\BI MANUTENÇÃO\\ARQUIVOS F\\OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 40809225,
+     "tamanho_txt": "38.9 MB",
+     "modificado": "2020-07-01 14:38:33",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\BI's\\BI_Manut\\BI Manutenção Antigo\\2020\\Bases\\Arquivos\\COEP_OS_Status_V2.txt",
+     "formato": "txt",
+     "tamanho": 66213817,
+     "tamanho_txt": "63.1 MB",
+     "modificado": "2020-04-28 12:21:37",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\OS STATUS - 11-02.xlsx",
+     "formato": "xlsx",
+     "tamanho": 21253735,
+     "tamanho_txt": "20.3 MB",
+     "modificado": "2019-02-11 14:51:33",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\OS STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 560837,
+     "tamanho_txt": "0.5 MB",
+     "modificado": "2019-02-07 15:40:43",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2019\\OS'S TRATADAS COEP\\Cópia de OS STATUS_2.xlsx",
+     "formato": "xlsx",
+     "tamanho": 30808861,
+     "tamanho_txt": "29.4 MB",
+     "modificado": "2019-02-05 14:41:58",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    }
+   ],
+   "avisos": [
+    "Pode haver versão mais nova só na nuvem: C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\1 - OS_STATUS.xlsx (modificado em 2026-11-16 14:23:09)",
+    "Pode haver versão mais nova só na nuvem: C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\1 - OS_STATUS.xlsx (modificado em 2026-11-16 08:18:47)",
+    "Pode haver versão mais nova só na nuvem: C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\1 - OS_STATUS.xlsx (modificado em 2026-11-16 08:18:47)",
+    "Não foi possível ler (só na nuvem) um arquivo possivelmente mais novo que o escolhido: C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-codigo-txt\\ARGOS-VERSAO\\gis\\os_status.txt.txt (modificado em 2026-11-30 17:02; OSError: [Errno 22] Invalid argument)",
+    "Não foi possível ler (só na nuvem) um arquivo possivelmente mais novo que o escolhido: C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt (modificado em 2026-11-27 16:48; OSError: [Errno 22] Invalid argument)"
+   ],
+   "argos": [
+    {
+     "base_argos": "executadas",
+     "nome": "OS de manutenção executadas",
+     "argos_ate": "2026-11-15",
+     "pc_ate": "2026-11-16",
+     "mais_nova_no_pc": true,
+     "talvez_mais_nova_sem_leitura": true
+    },
+    {
+     "base_argos": "limpeza",
+     "nome": "OS de limpeza de faixa",
+     "argos_ate": "2026-11-15",
+     "pc_ate": "2026-11-16",
+     "mais_nova_no_pc": true,
+     "talvez_mais_nova_sem_leitura": true
+    }
+   ],
+   "os_status_txt": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet"
   }
  }
 }
