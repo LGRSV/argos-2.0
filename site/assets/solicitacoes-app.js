@@ -27,7 +27,10 @@
   const NF0 = new Intl.NumberFormat('pt-BR'), NF1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const CSS = '.st-solw{width:min(300px,calc(100vw - 40px));color:var(--vidro-fg,#f3f4f4);background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
     'border:1px solid var(--vidro-borda,rgba(255,255,255,.12));border-radius:var(--r2,10px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));font:500 12.5px/1.35 var(--f-body,sans-serif);box-sizing:border-box}' +
-    '.st-solw[hidden]{display:none}.st-solw{position:relative;z-index:6}.sol-h{display:flex;align-items:stretch;min-height:40px}' +
+    '.st-solw[hidden]{display:none}.st-solw{position:relative;z-index:6}' +
+    // (04/12, bug do dono) com o menu aberto, o cartão fica acima dos outros cartões da coluna (o Priorizador, z 6, vem depois
+    // e cobria o topo do menu)
+    '.st-solw:has(.sol-p:not([hidden])){z-index:31}.sol-h{display:flex;align-items:stretch;min-height:40px}' +
     '.sol-t{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;cursor:pointer;font:600 13px var(--f-body,sans-serif)}' +
     '.sol-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;flex:none;cursor:pointer}' +
     '.sol-t:focus-visible,.sol-b:focus-visible,.sol-p button:focus-visible,.sol-p input:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -79,7 +82,7 @@
     const cfg = (() => { try { return Object.assign({ on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }, JSON.parse(localStorage.getItem('sol-cfg') || '{}')); } catch (e) { return { on: true, pri: PRI.slice(), cls: CLS.slice(), impMapa: false }; } })();
     const grava = () => { try { localStorage.setItem('sol-cfg', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
     let S = null, carregou = null, aberto = false, aba = 'mapa', visivel = false, sel = null;
-    let camada = null, realce = null, pop = null, cfgBloco = null;
+    let camada = null, realce = null, pop = null;
     let ultLista = [], idx = null;                                // (ímã: os itens à vista e o índice em grade)
     const marcas = new Map();                                     // (n da solicitação → quadradinho)
     if (!map.getPane('st-sol')) { const p = map.createPane('st-sol'); p.style.zIndex = 645; }
@@ -110,7 +113,7 @@
       // navegador); a setinha só abre e fecha o painel de filtros
       el.innerHTML = `<div class="sol-h"><button type="button" class="sol-t" aria-pressed="${cfg.on}" title="${cfg.on ? 'Tirar as solicitações do mapa' : 'Mostrar as solicitações no mapa'} (planilha SOLICITAÇÕES APP)">` +
         `<i aria-hidden="true"></i>Solicitações<em>${n === null ? (carregou ? '…' : '') : NF0.format(n) + (cfg.on ? '' : ' · ocultas')}</em></button>` +
-        `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" aria-haspopup="true" aria-label="Filtros das solicitações e configurações da faixa" title="Filtros das solicitações e configurações da faixa">` +
+        `<button type="button" class="sol-b" aria-expanded="${aberto}" aria-controls="sol-p" aria-haspopup="true" aria-label="Filtros das solicitações" title="Filtros das solicitações">` +
         '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;flex:none"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h16"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div><div class="sol-p" id="sol-p"' + (aberto ? '' : ' hidden') + '></div>';
       if (aberto) pintaPainel();
     }
@@ -127,11 +130,8 @@
           `<div class="sol-l" role="group" aria-label="Prioridade"><b>Prioridade</b>${PRI.map(k => `<button type="button" class="sol-f" data-sol-pri="${k}" aria-pressed="${cfg.pri.includes(k)}" style="--c:${PRI_COR[k]}"><i></i>${k}<small>${NF0.format(cp[k] || 0)}</small></button>`).join('')}</div>` +
           `<div class="sol-l" role="group" aria-label="Classe do trecho"><b>Classe</b>${CLS.map(k => `<button type="button" class="sol-f" data-sol-cls="${k}" aria-pressed="${cfg.cls.includes(k)}" style="--c:${CLS_COR[k]}"><i></i>${k}<small>${NF0.format(cc[k] || 0)}</small></button>`).join('')}</div>` +
           `<p class="sol-n">${NF0.format(S.s.filter(passa).length)} de ${NF0.format(S.total - S.improcedentes)} procedentes · o quadradinho é o ativo inicial; clique nele para ver o trecho solicitado (tracejado) e o cartão. ${NF0.format(S.loc.trecho)} com o trecho pela rede, as outras só pelos ativos.</p>`;
-        // (05/12, pedido do dono) as Configurações da faixa no mesmo menu (prazo de vencimento T1/T2/T3 e abrir alimentador)
-        if (ctx.config) {
-          if (!cfgBloco) { cfgBloco = document.createElement('div'); cfgBloco.className = 'sol-cfg'; cfgBloco.innerHTML = '<b>Configurações da faixa</b>'; cfgBloco.append(ctx.config()); }
-          p.append(cfgBloco);
-        }
+        // (04/12, pedido do dono: "não tem nada a ver") o menu só com o que é das solicitações: o prazo, as reclassificações e
+        // os pesos saíram daqui (engrenagem e tela Configurações de faixa, priorizacao/pesos.html)
       } else {
         imps.sort((a, b) => String(b.d).localeCompare(String(a.d)));
         p.innerHTML = tabs + `<p class="sol-n">Improcedentes: <b>Contratada = NÃO</b> na planilha (não há coluna de procedência). Ficam fora do mapa.</p>` +

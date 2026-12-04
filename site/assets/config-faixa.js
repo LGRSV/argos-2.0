@@ -6,7 +6,9 @@
 //   'argos-prazo-meses'; mudar avisa a página pelo evento 'argos-prazo' (document), e as outras abas pelo 'storage'.
 // - Reclassificações de trecho feitas no mapa (window.ARGOS_RECLASS, alimentador-no-mapa.js): ficam só neste navegador
 //   (localStorage 'argos-reclass') até alguém exportar o JSON para o gerador oficial. Evento 'argos-reclass'.
-// - O painel "Configurações" (a engrenagem do satélite, mapa-sat-to.js): ARGOS_PRAZO.painel() devolve o conteúdo pronto.
+// - ARGOS_PRAZO.painel(op) devolve o conteúdo pronto. (04/12, pedido do dono) o prazo fica só na tela Configurações de
+//   faixa (priorizacao/pesos.html: painel({reclass: false})); a engrenagem do satélite (mapa-sat-to.js) mostra só as
+//   reclassificações (painel({prazo: false})). O mapa aberto em outra aba recalcula pelo evento 'storage' (abaixo).
 (function () {
   'use strict';
   if (window.ARGOS_PRAZO) return;
@@ -123,25 +125,28 @@
     '.cfg button:focus-visible,.cfg input:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.cfg-ok{min-height:16px;color:#86efac;font-size:11.5px}';
   const COR = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
-  function painel() {
-    if (!document.getElementById('cfg-css')) { const s = document.createElement('style'); s.id = 'cfg-css'; s.textContent = CSS; document.head.append(s); }
+  // op: {prazo, reclass} (os dois por padrão). (04/12, pedido do dono) o prazo saiu do mapa: fica só na tela Configurações de
+  // faixa (priorizacao/pesos.html, {reclass: false}); a engrenagem do mapa fica com as reclassificações ({prazo: false})
+  function painel(op) {
+    op = Object.assign({ prazo: true, reclass: true }, op);
+    if (!document.getElementById('cfg-css') && !op.semCss) { const s = document.createElement('style'); s.id = 'cfg-css'; s.textContent = CSS; document.head.append(s); }
     const el = document.createElement('form');
     el.className = 'cfg';
     el.noValidate = true;
     const pinta = () => {
       const n = lista().length, als = new Set(lista().map(x => x.al)).size;
-      el.innerHTML = '<h4>Prazo de vencimento da faixa</h4>' +
+      el.innerHTML = (op.prazo ? '<h4>Prazo de vencimento da faixa</h4>' +
         '<p>Meses entre uma limpeza e a próxima, por classe. Vale para a vista Vencimento, as cores, a legenda e o painel do alimentador.</p>' +
         `<div class="cfg-g">${['T1', 'T2', 'T3'].map(c => `<label for="cfg-${c}"><i style="--c:${COR[c]}"></i>${c}</label>` +
           `<input id="cfg-${c}" name="${c}" type="number" inputmode="numeric" min="1" max="${MAX}" step="1" value="${meses(c)}" aria-describedby="cfg-${c}-t">` +
           `<small id="cfg-${c}-t">${meses(c) % 12 ? 'meses' : 'meses · ' + texto(c)}</small>`).join('')}</div>` +
         `<p>"Vence em breve": falta até ${AVISO} meses, ou 1/3 do prazo se ele for curto (T1 agora: ${janela('T1')} ${janela('T1') === 1 ? 'mês' : 'meses'}).</p>` +
         '<div class="cfg-b"><button type="submit" class="pri">Aplicar</button><button type="button" data-cfg="padrao">Padrão (3 · 48 · 60)</button></div>' +
-        '<div class="cfg-ok" role="status"></div>' +
-        '<h4>Reclassificações de trecho</h4>' +
+        '<div class="cfg-ok" role="status"></div>' : '') +
+        (op.reclass ? '<h4>Reclassificações de trecho</h4>' +
         `<p>${n ? `${n} reclassificaç${n === 1 ? 'ão' : 'ões'} em ${als} alimentador${als === 1 ? '' : 'es'}, <b>só neste navegador</b> até exportar.` : 'Nenhuma. No alimentador aberto, escolha um trecho e use "Reclassificar".'}</p>` +
-        (n ? '<div class="cfg-b"><button type="button" data-cfg="exporta">Exportar reclassificações (JSON)</button><button type="button" data-cfg="apaga">Apagar todas</button></div>' : '') +
-        '<p>Tudo aqui fica guardado só neste navegador.</p>';
+        (n ? '<div class="cfg-b"><button type="button" data-cfg="exporta">Exportar reclassificações (JSON)</button><button type="button" data-cfg="apaga">Apagar todas</button></div>' : '') : '') +
+        '<p>Fica guardado só neste navegador.</p>';
     };
     const ok = t => { const o = el.querySelector('.cfg-ok'); if (o) o.textContent = t; };
     el.addEventListener('submit', e => {
@@ -158,8 +163,9 @@
       else if (b.dataset.cfg === 'exporta') RECLASS.baixa();
       else if (b.dataset.cfg === 'apaga' && confirm('Apagar todas as reclassificações guardadas neste navegador?')) { RECLASS.limpa(); pinta(); }
     });
-    const ouve = () => { if (el.isConnected) pinta(); else document.removeEventListener('argos-reclass', ouve); };
+    const ouve = () => { if (el.isConnected) pinta(); else { document.removeEventListener('argos-reclass', ouve); document.removeEventListener('argos-prazo', ouve); } };
     document.addEventListener('argos-reclass', ouve);
+    if (op.prazo) document.addEventListener('argos-prazo', ouve);   // (mudado em outra aba: os campos acompanham)
     pinta();
     return el;
   }

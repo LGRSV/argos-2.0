@@ -13,7 +13,10 @@
 //     rede  — T1 azul, T2 verde, T3 amarelo (as cores de COR do satélite);
 //     faixa — cada vão na cor do ano da última limpeza (COR_ANO / corAno), o vão sem OS neutro; na vista Vencimento da
 //             legenda, a cor da situação (em dia / vence em breve / vencida / sem registro), a regra de limpeza.js;
-//     nae   — cada trecho na cor da NAE dele (a rampa e as faixas da camada NAE do satélite).
+//     nae   — cada trecho na cor da NAE dele (a rampa e as faixas da camada NAE do satélite);
+//     insp  — (04/12) cada vão inspecionado na cor do ano da inspeção mais recente (a camada Inspeção do satélite), o resto
+//             neutro; a dica do mouse e o detalhe do trecho trazem as OS de inspeção (número, tipo, data, abertas). Na Faixa
+//             com a Inspeção também ligada, a inspeção vira a borda larga por baixo (como no satélite).
 // - Rótulos por trecho (nome · data da última limpeza · km limpos de km total, como as etiquetas do modo faixa do mapa do
 //   alimentador; no modo NAE, a NAE): T1 e T2 sempre; T3 só com limpeza (Faixa) ou NAE (NAE), de perto (Z_T3), ou o
 //   escolhido; nenhum trecho com menos de MIN_ROT m (querRotulo). Cada um num lugar ao longo do trecho que não cubra outro
@@ -372,16 +375,72 @@
     let camadas = null, contornos = null, selG = null, rots = [], quadroRot = 0, tZoom = 0;
     const clsOn = c => { try { const o = ctx.cls(); return !o || o[c] !== false; } catch (e) { return true; } };
     const vistaSit = () => modo === 'faixa' && ctx.vistaFx && ctx.vistaFx() === 'sit';
+    const bordaInsp = () => modo === 'faixa' && !!(ctx.inspBorda && ctx.inspBorda());
     const anoOn = a => !ctx.anoLigado || ctx.anoLigado(a);
     const sitOn = x => !ctx.sitLigada || ctx.sitLigada(x);        // (situação ligada na legenda da vista Vencimento)
     const kZ = () => { const z = map.getZoom(); return z < 9 ? 0.5 : z < 11 ? 0.65 : z < 13 ? 0.82 : 1; };
     const PESO = { T1: 5, T2: 4, T3: 2.6 };
     const corCls = c => (ctx.COR && ctx.COR[c]) || { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' }[c];
     const corNae = n => { try { return n > 0 ? ctx.naeCor(n) : null; } catch (e) { return null; } };
+    // (04/12, pedido do dono: "a OS de inspeção foi retirada do mapa e das visões") modo Inspeção: cada vão inspecionado na
+    // cor do ano da inspeção mais recente (as cores da camada Inspeção do satélite, ctx.inCorAno), o resto neutro. Os vãos
+    // e as OS vêm do dados/trechos/<COD>.js ("inspecao": a BASE INSPEÇÃO levada aos vãos do GIS por gera_trechos_al.py);
+    // o tipo e a situação de cada OS (e as abertas e as que não estão na base) de dados/inspos/<COD>.json (gera_insp_os.py,
+    // do OS_STATUS), por ctx.inspOs
+    const inspOn = a => !ctx.inspLigado || ctx.inspLigado(a);
+    const corInsp = a => (ctx.inCorAno ? ctx.inCorAno(a) : ({ 2024: '#c084fc', 2025: '#818cf8', 2026: '#2dd4bf', 2027: '#a3e635' }[a] || '#bef264'));
+    // id do vão → {ano, ult (AAAA-MM-DD), ks (índices em B.IN.os)}; feito uma vez por alimentador
+    function inspV(B) {
+      if (B.inspV) return B.inspV;
+      if (B.IN === undefined) {                             // (a página antiga: o inspecao.js dela ainda não lido)
+        extras(B).then(() => { B.inspV = null; B.grupos = {}; B.R.forEach(r => { r.insp = null; }); if (AS.includes(B)) { desenha(); pedeRotulos(); ctx.mudou && ctx.mudou(); } });
+        return new Map();
+      }
+      const m = new Map(), I = B.IN;
+      if (I && I.vaos && Array.isArray(I.os)) for (const id in I.vaos) {
+        let u = '';
+        for (const k of I.vaos[id]) { const d = I.os[k] && I.os[k].data; if (d && d > u) u = d; }
+        if (u) m.set(String(id), { ano: +u.slice(0, 4), ult: u, ks: I.vaos[id] });
+      }
+      return (B.inspV = m);
+    }
+    // as OS de inspeção do OS_STATUS do alimentador (dados/inspos): número normalizado → [número, tipo, criada, executada, sit, elemento]
+    const normOs = s => String(s || '').trim().replace(/\s+/g, ' ');
+    function inspOs(B) {
+      if (B.ios !== undefined) return Promise.resolve(B.ios);
+      if (B.iosP) return B.iosP;
+      B.iosP = (ctx.inspOs ? ctx.inspOs(B.cod) : Promise.resolve(null)).then(j => {
+        B.ios = j && Array.isArray(j.os) ? { tipos: j.tipos || [], os: j.os, por: new Map(j.os.map(o => [normOs(o[0]), o])), gerado: j.gerado } : null;
+        return B.ios;
+      }, () => (B.ios = null));
+      return B.iosP;
+    }
+    const SIT_OS = { e: 'executada', c: 'criada', p: 'programada', d: 'despachada', r: 'a reprogramar' };
+    // as OS de inspeção de um trecho: as da BASE INSPEÇÃO nos vãos dele (com o tipo e a situação do OS_STATUS, se houver) e as
+    // do OS_STATUS cujo ELEMENTO é o ativo que abre o trecho (as abertas e as que não estão na base). [{n, tipo, data, sit, m}]
+    function osDoTrecho(B, i) {
+      const I = B.IN, X = B.ios, out = new Map();
+      if (I && I.vaos && Array.isArray(I.os)) {
+        const m = new Map();
+        for (const j of B.vt[i]) { const ks = I.vaos[String(B.V[j][5])]; if (ks) for (const k of ks) m.set(k, (m.get(k) || 0) + B.V[j][8]); }
+        for (const [k, mm] of m) {
+          const o = I.os[k]; if (!o) continue;
+          const n = normOs(o.os_completa || o.os), x = X && X.por.get(n);
+          out.set(n, { n, tipo: x ? X.tipos[x[1]] || '' : 'VISUAL - MT', data: x ? x[3] || x[2] : o.data, sit: x ? x[4] : 'e', m: mm });
+        }
+      }
+      if (X) {
+        const t = B.T[i], el = String(t.inicio_tipo === 'DJ' ? '' : t.inicio || '').replace(/\s+/g, '');
+        if (el && /^\w+$/.test(el)) for (const x of X.os) if (x[5] === el && !out.has(normOs(x[0]))) out.set(normOs(x[0]), { n: normOs(x[0]), tipo: X.tipos[x[1]] || '', data: x[3] || x[2], sit: x[4], m: 0, el: true });
+      }
+      return [...out.values()].sort((a, b) => String(b.data).localeCompare(String(a.data)) || a.n.localeCompare(b.n));
+    }
+    const osLinha = o => `${esc(o.n)} <span>${esc(o.tipo)}${o.data ? ' · ' + (o.sit === 'e' ? '' : 'criada ') + br(o.data) : ''}${o.sit !== 'e' ? ' · <b style="color:#fbbf24">' + (SIT_OS[o.sit] || 'aberta') + '</b>' : ''}${o.el ? ' · no ativo do trecho' : ''}</span>`;
 
     // a cor (e se é "dado" ou fundo) de cada vão no modo de agora: a chave dos grupos
     // (a classe é a de cada vão, B.VC: o vão reclassificado sai na cor e no prazo da classe nova)
     function chaveModo(B) {
+      if (modo === 'insp') { const IV = inspV(B); return (v, i, j) => { const x = IV.get(String(v[5])); return B.VC[j] + '|i|' + (x ? x.ano : 0); }; }
       if (modo === 'faixa') {
         if (vistaSit()) return (v, i, j) => B.VC[j] + '|s|' + situ(B.ultV.get(String(v[5])), B.VC[j]);
         return (v, i, j) => { const u = B.ultV.get(String(v[5])); return B.VC[j] + '|a|' + (u ? +u.slice(0, 4) : 0); };
@@ -395,8 +454,9 @@
       if (t === 'a') { const a = +x; if (!a || !anoOn(a)) { cor = FUNDOCOR; dado = false; } else cor = corAno(a); }
       else if (t === 's') { if (!sitOn(x)) { cor = '#4b5563'; dado = false; } else { cor = SIT[x] ? SIT[x][1] : FUNDOCOR; dado = x !== 'sem'; } }
       else if (t === 'n') { const cn = corNae(+x); cor = cn || FUNDOCOR; dado = !!cn; }
+      else if (t === 'i') { const a = +x; if (!a || !inspOn(a)) { cor = FUNDOCOR; dado = false; } else cor = corInsp(a); }
       const peso = t === 'r' ? w : dado ? Math.max(w, 2.2 * kZ() + 1.6) : Math.max(1.6, w * 0.6);
-      return { color: cor, weight: peso, opacity: vis ? (dado ? 1 : 0.9) : 0, ord: (t === 'a' ? +x || 0 : t === 'n' ? +x : t === 's' ? 4 - PIOR.indexOf(x) : 0) };
+      return { color: cor, weight: peso, opacity: vis ? (dado ? 1 : 0.9) : 0, ord: (t === 'a' || t === 'i' ? +x || 0 : t === 'n' ? +x : t === 's' ? 4 - PIOR.indexOf(x) : 0) };
     }
     function desenha() {
       tiraDesenho();
@@ -410,6 +470,12 @@
         if (!B.grupos[k]) B.grupos[k] = agrupa(B, chaveModo(B));
         if (!B.grupos.cls) B.grupos.cls = agrupa(B, (v, i, j) => B.VC[j]);
         for (const c of CLS) if (B.grupos.cls.has(c)) { const pl = L.polyline(B.grupos.cls.get(c), Object.assign({}, op)); pl._almC = c; contornos.push(pl); }
+        // (04/12) Faixa com a Inspeção junto: a inspeção vira a borda larga na cor do ano por baixo da faixa (como no satélite
+        // e na página antiga do alimentador)
+        if (bordaInsp()) {
+          if (!B.grupos.ib) { const IV = inspV(B); B.grupos.ib = agrupa(B, (v, i, j) => { const x = IV.get(String(v[5])); return x ? B.VC[j] + '|' + x.ano : ''; }); }
+          B.grupos.ib.forEach((ls, x) => { if (!x) return; const pl = L.polyline(ls, Object.assign({}, op)); pl._almB = x; contornos.push(pl); });
+        }
         B.grupos[k].forEach((ls, x) => todas.push([x, ls, estiloDe(x)]));
       }
       todas.sort((p, q) => CLS.indexOf(p[0].split('|')[0]) - CLS.indexOf(q[0].split('|')[0]) || p[2].ord - q[2].ord);
@@ -423,6 +489,12 @@
       if (!contornos) return;
       const k = kZ();
       for (const pl of contornos) {
+        if (pl._almB) {                                     // (a borda da Inspeção por baixo da Faixa)
+          const [c, a] = pl._almB.split('|'), w0 = Math.max(PESO[c] * k, 2.2 * k + 1.6);
+          const st = { color: corInsp(+a), weight: w0 + 9 * k + 2, opacity: clsOn(c) && inspOn(+a) ? 0.95 : 0 };
+          if (pede) pl.setStyle(st); else L.setOptions(pl, st);
+          continue;
+        }
         const w = PESO[pl._almC] * k;
         const st = { color: '#0b0f14', weight: (modo === 'rede' ? w : Math.max(w, 2.2 * k + 1.6)) + 3.5 * k + 1, opacity: clsOn(pl._almC) ? 0.7 : 0 };
         if (pede) pl.setStyle(st); else L.setOptions(pl, st);
@@ -438,13 +510,23 @@
     // ---------- trecho escolhido ----------
     const linhasJ = (B, js) => { const out = []; let at = null, la = NaN, lo = NaN; for (const j of js) { const v = B.V[j]; if (at && v[0] === la && v[1] === lo) at.push([v[2], v[3]]); else { at = [[v[0], v[1]], [v[2], v[3]]]; out.push(at); } la = v[2]; lo = v[3]; } return out; };
     const linhasDe = (i, B = A) => linhasJ(B, B.vt[i]);
+    // a inspeção de um trecho: metros de vãos inspecionados e a data da mais recente (guardado no R do trecho)
+    function inspTr(B, i) {
+      const r = B.R[i];
+      if (r.insp) return r.insp;
+      const IV = inspV(B);
+      let m = 0, ult = '';
+      for (const j of B.vt[i]) { const x = IV.get(String(B.V[j][5])); if (x) { m += B.V[j][8]; if (x.ult > ult) ult = x.ult; } }
+      return (r.insp = { m, ult });
+    }
     function poeSel(enquadra) {
       if (selG) { selG.remove(); selG = null; }
       poeMarca();
       if (!A || A.oculto || sel < 0 || !A.vt[sel].length) return;
       const ls = linhasDe(sel), c = A.CL[sel], w = Math.max(PESO[c] * kZ(), 3);
       const op = { pane: 'st-alsel', renderer: rendSel, interactive: false, lineCap: 'round', lineJoin: 'round' };
-      const r = A.R[sel], cor = modo === 'faixa' ? (r.ult && !vistaSit() ? corAno(+r.ult.slice(0, 4)) : SIT[r.sit][1]) : modo === 'nae' ? (corNae(r.nae) || FUNDOCOR) : corCls(c);
+      const r = A.R[sel], it = modo === 'insp' ? inspTr(A, sel) : null;
+      const cor = modo === 'faixa' ? (r.ult && !vistaSit() ? corAno(+r.ult.slice(0, 4)) : SIT[r.sit][1]) : modo === 'nae' ? (corNae(r.nae) || FUNDOCOR) : it ? (it.ult ? corInsp(+it.ult.slice(0, 4)) : FUNDOCOR) : corCls(c);
       selG = L.layerGroup([L.polyline(ls, Object.assign({ color: '#0b0f14', weight: w + 10, opacity: 0.75 }, op)),
         L.polyline(ls, Object.assign({ color: '#ffffff', weight: w + 6, opacity: 1 }, op)),
         L.polyline(ls, Object.assign({ color: cor, weight: w + 1, opacity: 1 }, op))]).addTo(map);
@@ -617,6 +699,10 @@
       if (modo === 'nae') {
         cor = corNae(r.nae) || FUNDOCOR;
         corpo = `${r.nae ? NF0.format(r.nae) + ' NAE' : 'sem NAE'}<small>${kmm(r.ext)}</small>`;
+      } else if (modo === 'insp') {
+        const it = inspTr(B, i);
+        cor = it.ult && inspOn(+it.ult.slice(0, 4)) ? corInsp(+it.ult.slice(0, 4)) : FUNDOCOR;
+        corpo = it.ult ? `insp. ${br(it.ult)}<small>${deKm(it.m, r.ext)}</small>` : `sem inspeção<small>${kmm(r.ext)}</small>`;
       } else if (modo === 'faixa') {
         // (vista Vencimento: a situação do trecho, também o sem limpeza, que é pendência; Por ano: o ano da última, ou neutro)
         cor = vistaSit() ? SIT[r.sit][1] : r.ult ? corAno(+r.ult.slice(0, 4)) : FUNDOCOR;
@@ -638,7 +724,7 @@
       if (!clsOn(r.cls) || r.ext < MIN_ROT) return false;
       if (r.cls !== 'T3') return true;
       if (z < Z_T3) return false;
-      return modo === 'faixa' ? !!r.ult : modo === 'nae' ? r.nae > 0 : false;
+      return modo === 'faixa' ? !!r.ult : modo === 'nae' ? r.nae > 0 : modo === 'insp' ? inspTr(B, i).m > 0 : false;
     }
     // pontos ao longo do trecho onde o rótulo pode ficar: o ponto do rótulo do mapa do alimentador (t.rotulo) e depois o
     // meio, os quartos e as pontas da maior linha dele (feito uma vez por trecho)
@@ -777,7 +863,7 @@
     lista.className = 'alm-tr';
     lista.setAttribute('aria-label', 'Trechos do alimentador');
     const MODOS = [['rede', 'Rede', 'T1, T2 e T3 nas cores das classes'], ['faixa', 'Faixa', 'Limpeza de faixa: cada vão na cor do ano da última limpeza (na vista Vencimento da legenda, pela situação)'],
-      ['nae', 'NAE', 'NAE-Vegetação de cada trecho (Crítica, 12 meses)']];
+      ['nae', 'NAE', 'NAE-Vegetação de cada trecho (Crítica, 12 meses)'], ['insp', 'Inspeção', 'Vãos inspecionados, pela cor do ano da inspeção mais recente']];
     function pintaTopo() {
       const ae = document.activeElement, focoAdd = ae && ae.classList && ae.classList.contains('alm-add-q') && topo.contains(ae) ? ae.value : null;
       const st = carregando ? `<div class="alm-st" role="status"><i aria-hidden="true"></i>Carregando ${esc(carregando)}…</div>`
@@ -921,15 +1007,12 @@
       if (A.IN === undefined) return '<em>carregando…</em>';
       const I = A.IN;
       if (!I || !I.vaos) return 'sem o arquivo de inspeção deste alimentador';
-      let m = 0, ult = '';
-      const oss = new Set();
-      for (const j of A.vt[i]) {
-        const ks = I.vaos[String(A.V[j][5])];
-        if (!ks || !ks.length) continue;
-        m += A.V[j][8];
-        for (const k of ks) { oss.add(k); const d = I.os[k] && I.os[k].data; if (d && d > ult) ult = d; }
-      }
-      return m ? `${deKm(m, A.R[i].ext)} inspecionados · ${NF0.format(oss.size)} OS${ult ? ' · última ' + br(ult) : ''}` : 'nenhum vão inspecionado neste trecho';
+      if (A.ios === undefined) { const B = A; inspOs(B).then(() => { if (A === B && sel === i) pintaLista(); }); }
+      const it = inspTr(A, i), os = osDoTrecho(A, i);
+      // (04/12, pedido do dono) o número de cada OS de inspeção do trecho (tipo, data, aberta)
+      const lista = os.length ? `<ul>${os.slice(0, 8).map(o => `<li><i style="--c:${o.sit === 'e' && o.data ? corInsp(+o.data.slice(0, 4)) : '#fbbf24'}"></i>${osLinha(o)}</li>`).join('')}` +
+        `${os.length > 8 ? `<li><span>+${os.length - 8} OS</span></li>` : ''}</ul>` : '';
+      return (it.m ? `${deKm(it.m, A.R[i].ext)} inspecionados${it.ult ? ' · última ' + br(it.ult) : ''}` : 'nenhum vão inspecionado neste trecho') + lista;
     }
     function manutTrecho(i) {
       if (A.MN === undefined) return '<em>carregando…</em>';
@@ -1320,6 +1403,8 @@
       // (04/12, legenda em tabela) os mesmos números por classe (as colunas T1, T2 e T3): ano da última limpeza, sem registro, situação
       const anoC = { T1: {}, T2: {}, T3: {} }, semC = { T1: 0, T2: 0, T3: 0 }, sitC = { T1: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T2: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T3: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
       let sem = 0;
+      // (04/12) a inspeção por classe (ano da mais recente de cada vão, sem inspeção) e a NAE de cada trecho (classe, NAE, m)
+      const IV = inspV(B), inspC = { T1: {}, T2: {}, T3: {} }, semIC = { T1: 0, T2: 0, T3: 0 };
       for (let j = 0; j < B.V.length; j++) {
         const v = B.V[j], c = B.VC[j], m = v[8];
         km[c] += m;
@@ -1328,8 +1413,14 @@
         if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; anoC[c][a] = (anoC[c][a] || 0) + m; } else { sem += m; semC[c] += m; }
         const x = situ(u, c);
         sit[x] += m; sitC[c][x] += m;
+        const xi = IV.get(String(v[5]));
+        if (xi) inspC[c][xi.ano] = (inspC[c][xi.ano] || 0) + m; else semIC[c] += m;
       }
-      return { cod: B.cod, km, ano, sem, sit, anoC, semC, sitC, nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
+      const naeTr = B.R.map(r => [r.cls, r.nae, r.ext]);
+      const iosN = B.ios ? { n: B.ios.os.length, ab: B.ios.os.filter(o => o[4] !== 'e').length } : null;
+      return { cod: B.cod, km, ano, sem, sit, anoC, semC, sitC, inspC, semIC, naeTr, temInsp: !!(B.IN && B.IN.vaos), iosN,
+        naeTot: (B.D.nae && B.D.nae.oc ? B.D.nae.oc.length : 0), meses: (B.D.nae && B.D.nae.meses) || [],
+        nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
     }
     // com mais de um: a soma de todos (os meses da Crítica: do mais antigo ao mais novo entre eles)
     // (03/12, pedido do dono: chips) o painel é do alimentador ativo (o chip escolhido), não a soma de todos
@@ -1399,7 +1490,24 @@
       });
     }
 
+    // (04/12, pedido do dono) a dica do mouse no modo Inspeção: o trecho embaixo do mouse, os km inspecionados e as OS de
+    // inspeção dele (número, tipo, data; as abertas marcadas). HTML no formato do balão de mapa-sat-to.js, ou null
+    function dica(ll) {
+      if (modo !== 'insp' || !AS.length || marca || !ll) return null;
+      const h = vaoEm(ll, 9);
+      if (!h) return null;
+      const B = h.B, i = B.V[h.j][4], r = B.R[i], it = inspTr(B, i), x = inspV(B).get(String(B.V[h.j][5]));
+      if (B.ios === undefined) inspOs(B);
+      const os = osDoTrecho(B, i);
+      const cab = `<span class="h"><b>${esc(r.nome)}</b><i>${AS.length > 1 ? esc(B.cod) + ' · ' : ''}${it.m ? deKm(it.m, r.ext) + ' insp.' : 'sem inspeção'}</i></span>`;
+      const vao = x ? `<small class="st-fx-t"><i style="background:${corInsp(x.ano)}"></i>este vão: inspecionado em ${br(x.ult)}</small>` : '<small>este vão: sem inspeção registrada</small>';
+      const ls = os.length ? os.slice(0, 6).map(o => `<small>${osLinha(o)}</small>`).join('') + (os.length > 6 ? `<small>+${os.length - 6} OS · clique para ver todas no painel</small>` : '<small class="c">Clique para ver no painel</small>')
+        : '<small>nenhuma OS de inspeção neste trecho</small>';
+      return cab + vao + ls;
+    }
+
     return {
+      dica,
       linhasAl, linhas: linhasAl,
       abre, fecha: () => fecha(false), modo: m => (m ? poeModo(m) : modo), clique, escolhe, solta, enquadra, restiliza,
       noTopo: () => topo, noLista: () => lista, noChips: () => chipsEl, aberto: () => (A ? A.cod : AS.length ? AS[0].cod : null), carregando: () => carregando,
@@ -1440,12 +1548,13 @@
       rcExporta: () => (RC() ? RC().baixa() : null),
       rcDesfaz: () => { const l = A && RC() ? RC().doAl(A.cod) : []; if (!l.length) return false; RC().tira(l[l.length - 1].id); return true; },
       // (testes) um ponto da janela no meio de um vão de outro trecho, fora do painel e dos cartões
-      ponto: (outro) => {
+      ponto: (outro, soInsp) => {
         if (!A) return null;
+        const IV = soInsp ? inspV(A) : null;
         const r = map.getContainer().getBoundingClientRect(), t = map.getSize(), ob = (ctx.ocupados ? ctx.ocupados() : []);
         for (let j = 0; j < A.V.length; j++) {
           const v = A.V[j];
-          if ((outro !== false && v[4] === sel) || v[8] < 25 || !clsOn(A.VC[j])) continue;
+          if ((outro !== false && v[4] === sel) || v[8] < 25 || !clsOn(A.VC[j]) || (IV && !IV.has(String(v[5])))) continue;
           const p = map.latLngToContainerPoint([(v[0] + v[2]) / 2, (v[1] + v[3]) / 2]);
           if (p.x < 40 || p.y < 40 || p.x > t.x - 40 || p.y > t.y - 40 || ob.some(o => p.x > o.left - 20 && p.x < o.right + 20 && p.y > o.top - 20 && p.y < o.bottom + 20)) continue;
           if (rots.some(m => { const e = m.getElement(); if (!e || !e.firstElementChild) return false; const q = e.firstElementChild.getBoundingClientRect(); return p.x + r.left > q.left - 10 && p.x + r.left < q.right + 10 && p.y + r.top > q.top - 10 && p.y + r.top < q.bottom + 10; })) continue;

@@ -456,6 +456,21 @@
     .then(a => ({ gerado: a.gerado || '', janela: a.janela_h || 84, fs: (a.focos || []).map(f => ({ la: +f[0], lo: +f[1], t: Date.parse(f[2]), sat: String(f[3] || ''),
       d: +f[5] || 0, al: f[6] || '', tr: f[7] || '', fx: f[8], mun: f[10] || '' })).filter(f => isFinite(f.t) && isFinite(f.la) && isFinite(f.lo)) }))
     .catch(e => { delete lidos.focos; throw e; }));
+  // (04/12, pedido do dono: "preciso ver o número da OS de inspeção") as OS de inspeção de cada alimentador, do OS_STATUS
+  // (dados/inspos/<COD>.json, gis/gera_insp_os.py): [número, tipo (em tipos), criada, executada, situação, elemento];
+  // baixadas sob demanda (a dica da Inspeção, o painel), guardadas. inspOsJa(cod): o que já chegou (ou undefined)
+  const INSPOS = new Map();
+  const inspOsJa = cod => { const p = INSPOS.get(cod); return p && p.v !== undefined ? p.v : undefined; };
+  function inspOsDe(cod) {
+    if (!cod) return Promise.resolve(null);
+    let p = INSPOS.get(cod);
+    if (p) return p;
+    p = fetch(RAIZ + 'dados/inspos/' + encodeURIComponent(cod) + '.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(j => { p.v = j && Array.isArray(j.os) ? j : null; if (cartaoCod === cod && cartaoAl && !cartaoAl.hidden) enchCartao(); return p.v; });
+    INSPOS.set(cod, p);
+    return p;
+  }
+  const SIT_IOS = { e: 'executada', c: 'criada', p: 'programada', d: 'despachada', r: 'a reprogramar' };
   const DADOS = {};                                         // o que já chegou: inspecao, nae, executadas, manutencao, focos
   const ERRO = {};
   function pedeDados(tipo) {
@@ -491,7 +506,8 @@
   function aplicaCams() {
     sincCams();
     if (!map) return;
-    if (alInt && ALM && !alCamsMeu) ALM.modo(modoDasCams());   // (a camada ligada na fileira troca o modo do alimentador aberto)
+    // (a camada ligada na fileira troca o modo do alimentador aberto; a Inspeção ligada ou desligada com a Faixa muda a borda)
+    if (alInt && ALM && !alCamsMeu) { const m0 = ALM.modo(); ALM.modo(modoDasCams()); if (m0 === ALM.modo()) ALM.restiliza(); }
     sincModo();
     pontos.sinc();
     if (estado === 'on') poeAviso(legenda());
@@ -917,7 +933,7 @@
     cfgEl.classList.add('st-susp');
     lado.append(linha1, cfgEl, prMenu, prPan, camsEl, solEl, prCard, cartaoMun);   // (o Priorizador logo abaixo das Solicitações)
     // (05/12) os menus suspensos fecham sozinhos ~400 ms depois de o mouse sair (menu e botão que o abre); no toque, ao tocar fora
-    autoFecha([cfgEl, engBt], () => !cfgEl.hidden, () => configuracoes(false, false), '.cfg input,.st-cfg-ab select');
+    autoFecha([cfgEl, engBt], () => !cfgEl.hidden, () => configuracoes(false, false), '.cfg input,.st-cfg-ab select,.st-cfg-ab input');
     autoFecha([prMenu, prPan, prCard], () => !prMenu.hidden, () => priorizador(false, false));
     lgs.append(aviso);
     caixa.append(lado, lgs, engBt);
@@ -932,6 +948,8 @@
     '.st-pesos{position:fixed;inset:0;z-index:5000;background:#0b0e10}.st-pesos iframe{display:block;width:100%;height:100%;border:0}' +
     '.st-cfg-pesos{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);cursor:pointer;font:600 var(--t-sm,13px) var(--f-body,sans-serif)}' +
     '.st-cfg-pesos:hover{background:rgba(255,255,255,.16)}.st-cfg-pesos:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '.st-cfg-pesos small{margin-left:6px;margin-right:auto;font-weight:500;opacity:.7}.st-cfg-corpo>.cfg{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}' +
+    '.st-cfg-ab.st-cfg-chk label{flex-direction:row;align-items:center;gap:8px;cursor:pointer}.st-cfg-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent,#f08a5d)}' +
     '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
     '.st-chipsdir{position:absolute;right:60px;top:12px;z-index:12;display:flex;justify-content:flex-end;max-width:calc(100% - 560px);pointer-events:none}.st-chipsdir>.alm-chips{pointer-events:auto;justify-content:flex-end}' +
     '@media (max-width:900px){.st-chipsdir{max-width:calc(100% - 190px)}}' +
@@ -949,16 +967,12 @@
     '.st-susp-l button i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0 / .5)}.st-susp-l small{font:500 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .6)}';
   // o conteúdo das Configurações (o prazo de vencimento por classe e as reclassificações, de config-faixa.js, e o "Abrir
   // alimentador"): o menu da engrenagem e o das Solicitações (solicitacoes-app.js) usam o mesmo
+  // (04/12, pedido do dono) só a engrenagem: o prazo de vencimento saiu daqui (e do menu das Solicitações) e fica na tela
+  // Configurações de faixa (priorizacao/pesos.html, junto dos pesos); aqui ficam Abrir alimentador, Solicitações em todas
+  // as visões, as reclassificações (feitas no mapa) e o link para aquela tela
   function corpoConfig() {
     const raiz = document.createElement('div');
     raiz.className = 'st-cfg-corpo';
-    raiz.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel() : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
-    // (03/12, pedido do dono) Pesos do priorizador: outra tela (priorizacao/pesos.html), em tela cheia por cima do mapa
-    const pw = document.createElement('div');
-    pw.className = 'st-cfg-ab';
-    pw.innerHTML = '<button type="button" class="st-cfg-pesos" data-cfg-pesos="1">Pesos do priorizador <span aria-hidden="true">›</span></button>';
-    pw.firstChild.addEventListener('click', () => { configuracoes(false, false); abrePesos(); });
-    raiz.append(pw);
     // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js, o padrão desde 03/12) ou a página completa antiga
     const ab = document.createElement('div');
     ab.className = 'st-cfg-ab';
@@ -967,8 +981,23 @@
     sel.value = alAbrir();
     sel.addEventListener('change', () => { lsSet('st-al-abrir2', sel.value); });
     raiz.append(ab);
+    // (04/12, pedido do dono) as solicitações também fora da camada Faixa (desligado: só com a Faixa, como antes)
+    const so = document.createElement('div');
+    so.className = 'st-cfg-ab st-cfg-chk';
+    so.innerHTML = `<label><input type="checkbox" data-cfg-sol="1"${solTodas() ? ' checked' : ''}><span>Mostrar solicitações em todas as visões</span></label>`;
+    so.querySelector('input').addEventListener('change', e => { lsSet('st-sol-todas', e.target.checked ? '1' : '0'); sincSol(); if (estado === 'on') poeAviso(legenda()); });
+    raiz.append(so);
+    raiz.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel({ prazo: false }) : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
+    // (03/12) a tela dos pesos (priorizacao/pesos.html), em tela cheia por cima do mapa; (04/12) "Configurações de faixa":
+    // pesos do priorizador e prazo de vencimento
+    const pw = document.createElement('div');
+    pw.className = 'st-cfg-ab';
+    pw.innerHTML = '<button type="button" class="st-cfg-pesos" data-cfg-pesos="1">Pesos e prazos <small>Configurações de faixa</small> <span aria-hidden="true">›</span></button>';
+    pw.firstChild.addEventListener('click', () => { configuracoes(false, false); abrePesos(); });
+    raiz.append(pw);
     return raiz;
   }
+  const solTodas = () => lsGet('st-sol-todas') === '1';
   // a tela dos pesos (03/12): um iframe em tela cheia; o "Voltar" dela (ou Esc) manda 'fecha-pesos'. Os pesos ficam no
   // localStorage (o evento 'storage' chega a esta página e o ranking do Priorizador refaz a nota); ao fechar, avisa de novo
   let pesosEl = null;
@@ -976,8 +1005,8 @@
     if (pesosEl) return;
     pesosEl = document.createElement('div');
     pesosEl.className = 'st-pesos';
-    pesosEl.setAttribute('role', 'dialog'); pesosEl.setAttribute('aria-modal', 'true'); pesosEl.setAttribute('aria-label', 'Pesos do priorizador');
-    pesosEl.innerHTML = `<iframe title="Pesos do priorizador" src="${RAIZ}priorizacao/pesos.html"></iframe>`;
+    pesosEl.setAttribute('role', 'dialog'); pesosEl.setAttribute('aria-modal', 'true'); pesosEl.setAttribute('aria-label', 'Configurações de faixa');
+    pesosEl.innerHTML = `<iframe title="Configurações de faixa" src="${RAIZ}priorizacao/pesos.html"></iframe>`;
     document.body.append(pesosEl);
     const ifr = pesosEl.firstChild;
     ifr.addEventListener('load', () => { try { ifr.contentWindow.focus(); } catch (e) { /* outra origem */ } });
@@ -1059,8 +1088,8 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261207n1'),
-    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261207n1'),   // (03/12) a nota do priorizacao/, por ativo
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261208v1'),
+    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261208v1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
   // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
@@ -1084,14 +1113,25 @@
   }
   // abre o alimentador no mapa e escolhe o trecho (espera o painel do alimentador ler os trechos); com ll (o ativo de
   // proteção do Priorizador, 03/12) o mapa vai até o ativo em vez de enquadrar o trecho
+  // (04/12, pedido do dono: "o Priorizador está levando para uma visão diferente do mapa") o Priorizador abre SEMPRE no
+  // mapa (a escolha "Página completa" da engrenagem abria a página antiga por cima, sem o trecho escolhido), sem mexer nas
+  // camadas nem na vista da Faixa (abreAlMapa sem modo); com outro alimentador já aberto, espera o PEDIDO carregar e virar o
+  // do painel antes de escolher o trecho (antes, o ALM.tem() já valia durante a carga e o trecho de mesmo nome do
+  // alimentador anterior era escolhido); o ativo fica na parte livre da vista (fora do painel e da coluna, como o
+  // enquadramento do trecho), sem afastar o zoom de quem já estava mais perto
+  const abreAlPr = cod => { if (!cod || !map || estado !== 'on') return false; if (sob) tiraSob(sob, false); return abreAlMapa(cod); };
   async function abreTrechoAl(cod, nome, ll) {
-    if (!abreAl(cod)) return;
-    for (let i = 0; i < 40; i++) {
+    if (!abreAlPr(cod)) return;
+    for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 250));
       if (!alInt || !ALM) continue;
-      if (ALM.tem && ALM.tem(cod) && !(ALM.carregando && ALM.carregando())) {
+      if (ALM.lista().includes(cod) && !ALM.carregando()) {
+        if (ALM.ativaCod) ALM.ativaCod(cod);
         try { ALM.escolhe(nome, { enquadra: !ll }); } catch (e) { /* fica no alimentador */ }
-        if (ll && map) map.setView(ll, Math.max(map.getZoom(), 16));
+        if (ll && map) {
+          const p = L.latLng(ll), b = L.latLngBounds(p, p), f = folgaAl(b);
+          map.fitBounds(b, { paddingTopLeft: L.point(f.esq, f.topo), paddingBottomRight: L.point(f.dir, f.baixo), maxZoom: Math.max(map.getZoom(), 16), animate: false });
+        }
         return;
       }
     }
@@ -1125,7 +1165,7 @@
       divisao: on => { poeDivPolo(on); if (!on) tiraSelArea(); }, rotulo: t => { const em = prCard.querySelector('.pr-t em'); if (em) em.textContent = t || (P.polos.length + ' polos'); prCard.classList.toggle('pr-on', !!t); },
       abreTrecho: (cod, nome, ll) => abreTrechoAl(cod, nome, ll),
       linhasAl: async cod => { const M = await carregaAlm(); return M.linhas ? M.linhas(cod) : null; },
-      vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAl(cod),
+      vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAlPr(cod),
       corPolo: n => { const a = achaArea(Dv.pol, n); return a && a.cor ? `var(--polo-${a.cor})` : '#8a949b'; },
       fecha: () => priorizador(false, false), pos: posPr, pesos: () => abrePesos(),
     });
@@ -1146,16 +1186,18 @@
     if (prCard) prCard.hidden = !querPr || !window.ARGOS_PRIOR;
     if (!querPr) { if (prMenu && !prMenu.hidden) priorizador(false, false); if (prPan) { prPan.hidden = true; prPan.innerHTML = ''; } if (poloDivOn) poeDivPolo(false); tiraSelArea(); }
     if (!solEl) return;
-    const quer = !!map && estado === 'on' && cams.has('faixa');
+    // (04/12, pedido do dono) "Mostrar solicitações em todas as visões" (engrenagem): o cartão e os marcadores também sem a Faixa
+    const quer = !!map && estado === 'on' && (cams.has('faixa') || solTodas());
     solEl.hidden = !quer;
     if (!quer) { if (SOL) SOL.mostra(false); return; }
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
       solEl.innerHTML = '<div class="sol-h"><button type="button" class="sol-t" disabled><i aria-hidden="true"></i>Solicitações…</button></div>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261207n1'))
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261208v1'))
         .then(() => {
+          // (04/12, pedido do dono) o menu das Solicitações só com o que é delas (sem as Configurações da faixa: config saiu)
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
-            alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax(), autoFecha, config: corpoConfig,
+            alAberto: () => (alInt ? alInt.cod : null), mudou: () => lgsMax(), autoFecha,
             legenda: () => { if (estado === 'on') poeAviso(legenda()); } });   // (04/12) abrir/fechar o cartão muda a legenda (o tracejado)
           sincSol();
         }).catch(() => { solP = null; solEl.innerHTML = '<div class="sol-h"><span class="sol-t">Solicitações não carregaram</span></div>'; });
@@ -1544,7 +1586,7 @@
     const d = dono();
     let h = d === 'faixa' ? legFaixa() : d === 'insp' ? legInsp() : d === 'nae' ? legNae() : legRede(d === 'neutro');
     if (cams.has('faixa')) h += legOs();
-    if (cams.has('faixa')) h += legSol();
+    if (cams.has('faixa') || solTodas()) h += legSol();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
     if (d !== 'nae' && cams.has('nae')) h += legNae(true);
     if (cams.has('imn')) h += legMnt();
@@ -1636,6 +1678,9 @@
       return secao('Rede', `${esc(la.cod)} · ${NF0.format(la.nT)} trechos · km · as outras redes ficam apagadas`,
         ['T1', 'T2', 'T3'].map(c => ficha({ cor: COR[c], nome: `${c} <small class="lg-dz">${DIZ[c]}</small>`, num: kmC(la.km[c]), dica: `${c}: ${DIZ[c]}` })).join(''), '', 1);
     }
+    // (04/12) com o alimentador aberto e só camadas de pontos (Insp→manut, Manutenção, Queimadas), a rede dele continua nas
+    // cores das classes: a legenda diz isso, não o "T1 e T2 neutros" do estado
+    if (la && neutro) return secao('Rede', `${esc(la.cod)} · km · nas cores das classes`, ['T1', 'T2', 'T3'].map(c => ficha({ cor: COR[c], nome: c, num: kmC(la.km[c]) })).join(''), '', 3);
     let n = '';
     // (as classes ligadas no T1 T2 T3; o T3 é desenhado por rede-t3.js)
     const cl = ['T1', 'T2', 'T3'].filter(c => (c === 'T3' ? t3On : !clsOff.has(c))).join('/') || 'nenhuma classe ligada';
@@ -1644,9 +1689,26 @@
     return secao('Rede', n, neutro ? ficha({ cor: FUNDOCOR, nome: 'T1 e T2', dica: 'As linhas ficam neutras com só camadas de pontos ligadas' }) : '');
   }
   // o que entra na conta da legenda: os alimentadores do nível aberto (no Tocantins, todos)
-  const noEscopo = cod => !escopo || escopo.has(cod);
-  const onde = () => (!niv.reg ? '' : niv.mun ? ' · no município' : niv.pol ? ' · no polo' : ' · na regional');
+  // (04/12, pedido do dono) com um alimentador aberto, as contas das camadas de pontos (Insp→manut, Manutenção, Queimadas)
+  // são as dele (os abertos nos chips), não as do estado
+  const alsAbertos = () => (alInt && ALM && !ALM.carregando() ? ALM.lista() : null);
+  const noEscopo = cod => { const ab = alsAbertos(); return ab && ab.length ? ab.includes(String(cod).trim()) : !escopo || escopo.has(cod); };
+  const onde = () => { const ab = alsAbertos(); return ab && ab.length ? ' · ' + esc(ab.length > 2 ? ab.length + ' alimentadores abertos' : ab.join(', ')) : !niv.reg ? '' : niv.mun ? ' · no município' : niv.pol ? ' · no polo' : ' · na regional'; };
+  // a Inspeção do alimentador aberto (os vãos dos trechos novos): tabela ano × T1/T2/T3 e as OS de inspeção dele
+  function legInspAl(la, borda) {
+    const C3 = ['T1', 'T2', 'T3'];
+    if (!la.temInsp) return secao('Inspeção', `${esc(la.cod)} · sem o arquivo de inspeção`, '');
+    const anos = [...new Set(C3.flatMap(c => Object.keys(la.inspC[c]).map(Number)))].sort((x, y) => y - x);
+    const X = inspOsJa(la.cod);
+    if (X === undefined) inspOsDe(la.cod).then(() => { if (estado === 'on') poeAviso(legenda()); });
+    const nOs = X ? X.os.length : null, ab = X ? X.os.filter(o => o[4] !== 'e').length : 0;
+    const sub = `${esc(la.cod)} · km pelo ano da inspeção mais recente${borda ? ' · borda por baixo da Faixa' : ''}` + (nOs === null ? '' : ` · ${NF0.format(nOs)} OS de inspeção${ab ? ` (${NF0.format(ab)} aberta${ab === 1 ? '' : 's'})` : ''}`);
+    return secao('Inspeção', sub, tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ia', v: a, on: !inspOff.has(a), cor: inCorAno(a), nome: a, dica: `Mostrar ou esconder o inspecionado em ${a}` }, n: C3.map(c => la.inspC[c][a]) }))
+      .concat(borda ? [] : [{ f: { cor: FUNDOCOR, nome: 'Sem inspeção', dica: 'Vãos sem inspeção registrada (base desde 2026)' }, n: C3.map(c => la.semIC[c]) }])), '', 'tb');
+  }
   function legInsp(borda) {
+    const la = legAl();
+    if (la) return legInspAl(la, borda);
     const I = DADOS.inspecao, pronta = !!I && (borda ? ativoX === conjB : ativo === conjI);
     const sub = borda ? 'km · borda por baixo da Faixa' : 'km de T1/T2 pelo ano da inspeção mais recente' + onde();
     if (!pronta) return secao('Inspeção', sub, carregaFicha('inspecao', 'a inspeção'));
@@ -1657,6 +1719,18 @@
   }
   const mesesTxt = ms => { const M3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], f = m => `${M3[+m.slice(5, 7) - 1]}/${m.slice(2, 4)}`; return ms && ms.length === 2 ? `Crítica ${f(ms[0])} a ${f(ms[1])}` : 'Crítica'; };
   function legNae(numeros) {
+    // (04/12) alimentador aberto: a NAE dos trechos dele (a mesma que pinta a rede e os selos dele), km por faixa de NAE e classe
+    const la = legAl();
+    if (la) {
+      const fx = faixasNae(), C3 = ['T1', 'T2', 'T3'], k = [0, 1, 2, 3, 4, 5].map(() => ({ T1: 0, T2: 0, T3: 0 }));
+      let tot = 0;
+      for (const [c, v, m] of la.naeTr) { tot += v; if (k[classeNae(v, fx)]) k[classeNae(v, fx)][c] += m; }
+      const rot = i => (i === 5 ? `${fx[5]} ou mais` : fx[i + 1] - 1 > fx[i] ? `${fx[i]} a ${fx[i + 1] - 1}` : String(fx[i]));
+      const sub = `${esc(la.cod)} · ${NF0.format(tot)} NAE nos trechos · ${esc(mesesTxt(la.meses.length ? [la.meses[0], la.meses[la.meses.length - 1]] : null))}`;
+      if (numeros) return secao('NAE', sub + ' · o número de cada trecho', '');
+      return secao('NAE', sub, tabela('NAE <small>km</small>', [1, 2, 3, 4, 5].filter(i => C3.some(c => k[i][c] > 0)).map(i => ({ f: { cor: corNae(i), nome: rot(i), dica: `Trechos com ${rot(i)} NAE` }, n: C3.map(c => k[i][c]) }))
+        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem NAE' }, n: C3.map(c => k[0][c]) }])), '', 'tb');
+    }
     const N = DADOS.nae, pronta = !!N && (numeros || ativo === conjN);
     const per = N ? mesesTxt(N.meses) : 'Crítica';
     const sub = numeros ? `número de cada trecho · ${per}` : `km de T1/T2 pela NAE do trecho · ${per}${onde()}`;
@@ -2514,8 +2588,10 @@
     const Fo = DADOS.focos;
     if (!Fo) return [];
     const fx = FO_DIST[distFo()], ms = (() => { const a = areaDe(niv); return !a ? null : new Set(a.tipo === 'mun' ? [a.m.cod] : a.ms.map(m => m.cod)); })(), agora = Date.now();
-    return Fo.fs.filter(f => fx.includes(f.fx) && (todos || !ms || ms.has(f.mun))).map(f => {
-      const h = (agora - f.t) / 36e5; f.idade = h < 6 ? 0 : h < 24 ? 1 : 2; f.fora = !!ms && !ms.has(f.mun); return f;
+    // (04/12) com um alimentador aberto: os focos perto da rede dele (os outros ficam apagados e fora da conta)
+    const ab = alsAbertos(), dele = f => !ab || !ab.length || ab.includes(f.al);
+    return Fo.fs.filter(f => fx.includes(f.fx) && (todos || ((!ms || ms.has(f.mun)) && dele(f)))).map(f => {
+      const h = (agora - f.t) / 36e5; f.idade = h < 6 ? 0 : h < 24 ? 1 : 2; f.fora = (!!ms && !ms.has(f.mun)) || !dele(f); return f;
     });
   };
   // ---------- pontos por cima das linhas: Insp→manut e Manutenção (losangos), Queimadas (focos) e os números da NAE ----------
@@ -2582,7 +2658,10 @@
       const q = quer();
       if (q && !R) {
         const C = L.Canvas.extend({ _draw() {}, _redraw() {} });
-        R = new C({ pane: 'st-linhas', padding: 0.15 });
+        // (04/12) num pane só deles, logo acima da rede do alimentador aberto (st-al 405, o realce 406): antes, no pane das
+        // linhas (400), os losangos da Insp→manut e da Manutenção do aberto ficavam por baixo da rede dele
+        if (!map.getPane('st-pts')) { const p = map.createPane('st-pts'); p.style.zIndex = 410; p.style.pointerEvents = 'none'; }
+        R = new C({ pane: 'st-pts', padding: 0.15 });
         R.on('update', desenha);
       }
       if (q && !map.hasLayer(R)) { R.addTo(map); R._container.style.pointerEvents = 'none'; R._container.classList.add('st-pts'); }
@@ -2602,7 +2681,9 @@
       const z = map.getZoom(), po = map.getPixelOrigin(), num = z >= Z_NUM, lado = z < 9 ? 4 : z < 12 ? 5.5 : 6.5;
       const x0 = b.min.x - 30, y0 = b.min.y - 30, x1 = b.max.x + 30, y1 = b.max.y + 30, k = Math.pow(2, z) * 256;
       const proj = (la, lo) => { const X = (lo + 180) / 360 * k, sn = Math.sin(la * Math.PI / 180), Y = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * k; return [X - po.x, Y - po.y, X, Y]; };
-      const fora = cod => !!(escopo && cod && !escopo.has(cod));
+      // (04/12) com um alimentador aberto, os pontos dos outros ficam apagados (como as redes deles); os dele, normais
+      const ab = alsAbertos();
+      const fora = cod => (ab && ab.length ? !!cod && !ab.includes(String(cod).trim()) : !!(escopo && cod && !escopo.has(cod)));
       // pontos de uma camada juntos por célula: val(i) → [cor, n] ou null; a da célula, a de maior (maior) ou menor índice
       const junta = (n, ll, val, cel, maior) => {
         const cs = new Map();
@@ -2791,6 +2872,7 @@
   function restilizaV() {
     if (!map) return;
     grupos.forEach(g => g.forEach(pl => { if (pl._stV) pl.setStyle(estiloDe(pl, false)); }));
+    if (alInt && ALM) ALM.restiliza();                       // (04/12: os anos da Inspeção e a NAE no alimentador aberto também)
   }
   // T1 ou T2 desligado nos botões de classe: as linhas dele somem (sem mouse nem clique) em qualquer camada; os pedaços da
   // Inspeção (o arquivo não diz a classe) e os pontos ficam, como nas camadas dos outros no mapa do alimentador
@@ -3835,6 +3917,12 @@
     '.st-al-on .leaflet-st-linhas-pane>canvas:not(.st-realce):not(.st-pts),.st-al-on .leaflet-st-t3-pane>.leaflet-layer,' +
     '.st-al-on .leaflet-rr-mt-pane>.leaflet-layer,.st-al-on .leaflet-rr-t1-pane>.leaflet-layer,.st-al-on .leaflet-rr-t2-pane>.leaflet-layer,' +
     '.st-al-on .leaflet-rr-t3-pane>.leaflet-layer,.st-al-on .leaflet-st-fxt3-pane>canvas{opacity:.3!important}' +
+    // (04/12) as OS de inspeção no painel: o resumo e, aberto, a lista
+    '.st-alc .alc-ios{display:block;margin-top:4px;text-align:left}.st-alc .alc-ios summary{cursor:pointer;font-weight:600;text-align:right}' +
+    '.st-alc .alc-ios summary:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}.st-alc .alc-ios .ab{color:#fbbf24}' +
+    '.st-alc .alc-r .alc-ios small{display:block;margin:3px 0;color:rgb(243 244 244 / .65)}' +
+    '.st-alc .alc-ios ul{margin:2px 0 0;padding:0;list-style:none;max-height:180px;overflow:auto;font:500 11.5px/1.45 var(--f-body,sans-serif)}' +
+    '.st-alc .alc-ios li b{font:600 11.5px var(--f-mono,monospace)}.st-alc .alc-ios li span{color:rgb(243 244 244 / .65)}' +
     '.st-abrindo{position:absolute;left:50%;bottom:16px;z-index:12;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 16px);' +
     'padding:9px 14px;border:1px solid var(--cartao-borda,rgba(255,255,255,.16));border-radius:var(--r2,10px);background:var(--cartao,#111314);color:var(--cartao-fg,#f2f3f2);' +
     'font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif);white-space:nowrap;box-shadow:0 10px 24px -8px rgb(0 0 0 / .6);pointer-events:none}.st-abrindo[hidden]{display:none}' +
@@ -4019,7 +4107,7 @@
       for (const p of ai.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m; else sem += p.m;
       const anos = Object.keys(k).map(Number).sort((x, y) => y - x);
       return anos.slice(0, 3).map(y => `<span style="color:${inCorAno(y)}">●</span> ${y} ${kmTxt(k[y])}`).join(' &nbsp;') + (sem ? ` <em>· ${kmTxt(sem)} sem</em>` : '');
-    })()]);
+    })() + osInspH(cod)]);
     // Manutenções executadas (por ano) e as OS da inspeção (Insp→manut) abertas
     const E = DADOS.executadas;
     linhas.push(['Manutenção', !E ? espera(ERRO.executadas === 'falhou' ? 'não carregou' : 'carregando…') : (() => {
@@ -4061,10 +4149,26 @@
       cartaoAl.querySelector('[data-alm="lista"]').replaceWith(blocos[1]);
       if (focoAlm && focoAlm.isConnected) focoAlm.focus({ preventScroll: true });
     }
+    const dt = cartaoAl.querySelector('details.alc-ios');
+    if (dt) dt.addEventListener('toggle', () => { iosAberto = dt.open ? cod : null; });
     const c = cartaoAl.querySelector('.alc-c'); if (c && rolagem) c.scrollTop = rolagem;
     if (focoOs) { const f = cartaoAl.querySelector(`[data-os="${CSS.escape(focoOs)}"]`); if (f) f.focus({ preventScroll: true }); }
   }
 
+  // (04/12, pedido do dono) as OS de inspeção do alimentador no painel, resumidas (quantas, abertas, por tipo) e, ao abrir,
+  // a lista (número, tipo, data, situação), da mais nova para a mais antiga
+  let iosAberto = null;
+  function osInspH(cod) {
+    const X = inspOsJa(cod);
+    if (X === undefined) { inspOsDe(cod); return '<br><em>carregando as OS de inspeção…</em>'; }
+    if (!X || !X.os.length) return '<br><em>sem OS de inspeção (OS_STATUS) desde 2025</em>';
+    const ab = X.os.filter(o => o[4] !== 'e').length, porT = new Map();
+    for (const o of X.os) { const t = X.tipos[o[1]] || ''; porT.set(t, (porT.get(t) || 0) + 1); }
+    const tipos = [...porT].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => `${esc(t)} ${NF0.format(n)}`).join(' · ');
+    const N = 60, ls = X.os.slice(0, N).map(o => `<li><b>${esc(o[0])}</b> <span>${esc(X.tipos[o[1]] || '')} · ${o[4] === 'e' ? dataBr(o[3]) : `<b class="ab">${SIT_IOS[o[4]] || 'aberta'}</b> ${dataBr(o[2])}`}</span></li>`).join('');
+    return `<details class="alc-ios"${iosAberto === cod ? ' open' : ''}><summary>${NF0.format(X.os.length)} OS de inspeção${ab ? ` · <b class="ab">${NF0.format(ab)} aberta${ab === 1 ? '' : 's'}</b>` : ''}</summary>` +
+      `<small>${tipos}</small><ul>${ls}${X.os.length > N ? `<li><span>+${NF0.format(X.os.length - N)} OS</span></li>` : ''}</ul></details>`;
+  }
   // ---------- o alimentador aberto aqui mesmo, no satélite (abreAl; antes, um iframe com a página dele por cima) ----------
   // abreAl(cod, modo): o cartão vira o painel do alimentador (classe alc-int), as redes dos outros esmaecem (classe
   // st-al-on na caixa do mapa: o CSS em ALC_CSS) e alimentador-no-mapa.js (baixado no 1º uso) lê os dados da página dele
@@ -4076,7 +4180,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261207n1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208v1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -4084,6 +4188,9 @@
         cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On }),
         vistaFx: () => vistaFx, anoLigado: a => !anosOff.has(a), sitLigada: x => !sitOff.has(x),
         naeCor: v => { const i = classeNae(v, faixasNae()); return i ? corNae(i) : null; },
+        // (04/12) a Inspeção no alimentador aberto: as cores e os anos ligados da legenda, a borda por baixo da Faixa e as OS
+        // de inspeção do OS_STATUS (dados/inspos/<COD>.json)
+        inCorAno, inspLigado: a => !inspOff.has(a), inspBorda: () => cams.has('faixa') && cams.has('insp'), inspOs: cod => inspOsDe(cod),
         ocupados: () => ocupados().concat(rectPainel()),
         folga: b => folgaAl(b),
         pedeModo: m => alModo(m),
@@ -4098,6 +4205,8 @@
           }
           if (cartaoCod === alInt.cod) enchCartao();
           if (FXM) FXM.confere();
+          pontos.pede();                                   // (04/12: os pontos dos outros apagados, os dos abertos normais)
+          if (estado === 'on') poeAviso(legenda());          // (a legenda com os números dos abertos)
         },
         fechaTudo: () => fechaAl(true),
         faixa: () => ligaFaixa(), faixaAtiva: () => !!(FXM && FXM.ativo()), mac: MAC,
@@ -4186,14 +4295,21 @@
     if (celular()) return { esq: 24, topo, dir: 24, baixo: Math.max(24, Math.min(t.y * 0.62, c.bottom - p.top + 16)) };
     return { esq, topo, dir: Math.max(24, Math.min(t.x / 2, c.right - p.left + 16)), baixo: 24 };
   }
-  const modoDasCams = () => (cams.has('faixa') ? 'faixa' : cams.has('nae') ? 'nae' : 'rede');
+  // (04/12, pedido do dono: "a OS de inspeção foi retirada do mapa e das visões") o modo do alimentador aberto segue quem
+  // pinta as linhas no estado (dono()): Faixa, Inspeção, NAE; só camadas de pontos (Insp→manut, Manutenção, Queimadas) ou
+  // nenhuma, a rede nas cores das classes
+  const modoDasCams = () => (cams.has('faixa') ? 'faixa' : cams.has('insp') ? 'insp' : cams.has('nae') ? 'nae' : 'rede');
   function alModo(m) {
-    if (!alInt || !['rede', 'faixa', 'nae'].includes(m)) return null;
+    if (!alInt || !['rede', 'faixa', 'nae', 'insp'].includes(m)) return null;
+    // (o pedido de um modo só liga a camada dele quando ela ainda não pinta as linhas: as outras camadas ligadas ficam como
+    // o usuário deixou, sem trocar a visão por baixo dele)
+    if (m === modoDasCams()) { if (ALM) ALM.modo(m); return m; }
     alCamsMeu = true;
     try {
-      if (m === 'faixa') { alternaCam('nae', false); alternaCam('faixa', true); }
-      else if (m === 'nae') { alternaCam('faixa', false); alternaCam('nae', true); }
-      else { alternaCam('faixa', false); alternaCam('nae', false); }
+      if (m === 'faixa') alternaCam('faixa', true);
+      else if (m === 'insp') { alternaCam('faixa', false); alternaCam('insp', true); }
+      else if (m === 'nae') { alternaCam('faixa', false); alternaCam('insp', false); alternaCam('nae', true); }
+      else { alternaCam('faixa', false); alternaCam('insp', false); alternaCam('nae', false); }
     } finally { alCamsMeu = false; }
     if (ALM) ALM.modo(m);
     return m;
@@ -4293,6 +4409,7 @@
       map.setView(a.antes.c, a.antes.z, { animate: false });   // (02/12, pedido do dono: sem voo ao sair)
     }
     pedeRotulos();
+    pontos.pede();
     posMovel();
     if (estado === 'on') poeAviso(legenda());              // (a legenda volta a contar o mapa todo)
     return true;
@@ -4669,11 +4786,48 @@
         }).catch(() => {});
     }, 90);
   }
+  // a dica do pedaço inspecionado no estado (sem o alimentador aberto): o ano, os km do pedaço e as OS de inspeção do
+  // alimentador nesse ano (dados/inspos: o arquivo do estado não diz que OS cobriu cada pedaço; aberto, é por trecho e vão)
+  let dicaInspEv = null;
+  function dicaInsp(cod, p) {
+    const a = p.anos.find(x => !inspOff.has(x)) || p.anos[0], X = inspOsJa(cod);
+    const cab = `<span class="h"><b class="cod">${esc(cod)}</b><i>inspeção ${a || ''}</i></span><small class="st-fx-t"><i style="background:${inCorAno(a)}"></i>${kmTxt(p.m)} neste pedaço${p.anos.length > 1 ? ' · também ' + p.anos.slice(1).join(', ') : ''}</small>`;
+    if (X === undefined) {
+      inspOsDe(cod).then(() => { if (sobre === cod && dicaInspEv && !balao.hidden && dono() === 'insp') { const q = trechoEm(cod, map.mouseEventToLatLng(dicaInspEv)); if (q && !q.base && q.anos) poeBalao(dicaInsp(cod, q), dicaInspEv); } });
+      return cab + '<small>carregando as OS de inspeção…</small>';
+    }
+    if (!X) return cab + '<small>sem as OS de inspeção deste alimentador</small>';
+    const doAno = X.os.filter(o => +(o[3] || o[2]).slice(0, 4) === a), ab = doAno.filter(o => o[4] !== 'e').length;
+    const porT = new Map();
+    for (const o of doAno) { const t = X.tipos[o[1]] || ''; porT.set(t, (porT.get(t) || 0) + 1); }
+    const tipos = [...porT].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => `${esc(t)} ${NF0.format(n)}`).join(' · ');
+    // as de rede MT primeiro (visual e detalhada), depois as outras
+    const pri = o => (/VISUAL - MT|DETALHADA/.test(X.tipos[o[1]] || '') ? 0 : 1);
+    const ls = doAno.slice().sort((x, y) => pri(x) - pri(y) || String(y[3] || y[2]).localeCompare(String(x[3] || x[2]))).slice(0, 5)
+      .map(o => `<small>${esc(o[0])} · ${esc(X.tipos[o[1]] || '')} · ${o[4] === 'e' ? dataBr(o[3]) : '<b>' + (SIT_IOS[o[4]] || 'aberta') + '</b> ' + dataBr(o[2])}</small>`).join('');
+    return cab + `<small>${NF0.format(doAno.length)} OS de inspeção em ${a}${ab ? ` (${NF0.format(ab)} aberta${ab === 1 ? '' : 's'})` : ''}${tipos ? ': ' + tipos : ''}</small>` + ls +
+      '<small class="c">Clique para abrir o alimentador e ver as OS de cada trecho</small>';
+  }
   function aoMover(e, doT3) {
+    if (e && e.originalEvent) dicaInspEv = e.originalEvent;
     if (estado !== 'on' || voandoN) { balao.hidden = true; return; }
     if (!doT3 && (!sobre || sobreT3)) t3Hover(e);
     const ev = e.originalEvent;
     if (ev && ev.target && ev.target.closest && ev.target.closest('.st-card')) { balao.hidden = true; return; }   // em cima de um cartão: o realce é dele
+    // (04/12, pedido do dono) alimentador aberto na Inspeção: o trecho embaixo do mouse e as OS de inspeção dele
+    if (alInt && ALM && ALM.dica && e.latlng && !pontos.em(e.containerPoint)) {
+      const h = ALM.dica(e.latlng);
+      if (h) { realceArea(null); map.getContainer().style.cursor = 'pointer'; poeBalao(h, ev); return; }
+    }
+    // (04/12) no estado, na Inspeção: o pedaço embaixo do mouse (ano, km) e as OS de inspeção do alimentador naquele ano
+    if (sobre && !alInt && dono() === 'insp' && e.latlng) {
+      const p = trechoEm(sobre, e.latlng);
+      if (p && !p.base && p.anos) {
+        realceArea(null); map.getContainer().style.cursor = 'pointer';
+        poeBalao(dicaInsp(sobre, p), ev);
+        return;
+      }
+    }
     if (sobre) {
       realceArea(null);
       map.getContainer().style.cursor = 'pointer';         // (05/12: dá para clicar: mãozinha)
@@ -5616,6 +5770,8 @@
     // o alimentador aberto aqui: {cod, pronto, modo, trecho} (ou null); alModo('rede' | 'faixa' | 'nae'); alTrecho(nome): escolhe o trecho
     alInt: () => (alInt ? { cod: alInt.cod, pronto: !!(ALM && ALM.aberto() === alInt.cod), modo: modoDasCams(), trecho: ALM ? ALM.teste().sel : null } : null),
     alModo: m => alModo(m), alTrecho: nome => !!(alInt && ALM && ALM.escolhe(nome, { enquadra: true })),
+    // (testes, 04/12) um ponto da janela no meio de um vão do alimentador aberto (fora dos cartões e rótulos) e o teste dele
+    alPonto: soInsp => (alInt && ALM ? ALM.ponto(false, !!soInsp) : null), alTeste: () => (alInt && ALM ? ALM.teste() : null),
     realca: cod => { if (estado === 'on' && map) realca(cod && grupos.has(cod) ? cod : null); },
     // a busca (busca-gis.js) escolheu uma OS: se for de limpeza de faixa (osfaixa.json), o trecho dela fica destacado
     // (o mesmo traço do cartão do alimentador) até tiraOs; devolve {n, km, met, aberta, ll, caixa} ou null
