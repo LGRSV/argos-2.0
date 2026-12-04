@@ -920,8 +920,8 @@
   const FX_COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
   const fxCorAno = a => FX_COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');   // as de limpeza.js (e executadas.js)
   const exCorAno = a => (a === -1 ? '#9ca3af' : fxCorAno(a));   // executadas.js: NAE DEOP (data padrão) cinza
-  const IN_COR_ANO = { 2024: '#c084fc', 2025: '#818cf8', 2026: '#2dd4bf', 2027: '#a3e635' };
-  const inCorAno = a => IN_COR_ANO[a] || (a < 2024 ? '#e879f9' : '#bef264');   // as de inspecao.js
+  const IN_COR_ANO = { 2022: '#f43f5e', 2023: '#f97316', 2024: '#fbbf24', 2025: '#a78bfa', 2026: '#2dd4bf', 2027: '#a3e635' };
+  const inCorAno = a => IN_COR_ANO[a] || (a < 2022 ? '#94a3b8' : '#bef264');   // as de inspecao.js
   const FX_FUNDO = '#cbd5e1', FX_SIT = ['#22c55e', '#facc15', '#ef4444', '#e5e7eb'];   // dia, vence, vencida, sem (limpeza.js)
   const FX_SIT_ORDEM = [3, 0, 1, 2];                     // de baixo para cima: sem registro, em dia, vence, vencida
   const MN_SIT = ['venc', 'pend', 'fora', 'exec'], MN_COR = ['#ef4444', '#f59e0b', '#0ea5e9', '#22c55e'];   // manutencao.js, da pior

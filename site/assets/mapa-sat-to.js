@@ -153,8 +153,8 @@
   const inspOff = new Set(), manOff = new Set(), mntOff = new Set();
   const clsOff = new Set();                                  // T1 ou T2 desligado (os botões de classe)   // anos e situações desligados na legenda
   // cores das camadas do mapa do alimentador (inspecao.js, executadas.js, manutencao.js) e a rampa da NAE do mapa dos municípios
-  const IN_COR_ANO = { 2024: '#c084fc', 2025: '#818cf8', 2026: '#2dd4bf', 2027: '#a3e635' };
-  const inCorAno = a => IN_COR_ANO[a] || (a < 2024 ? '#e879f9' : '#bef264');
+  const IN_COR_ANO = { 2022: '#f43f5e', 2023: '#f97316', 2024: '#fbbf24', 2025: '#a78bfa', 2026: '#2dd4bf', 2027: '#a3e635' };
+  const inCorAno = a => IN_COR_ANO[a] || (a < 2022 ? '#94a3b8' : '#bef264');
   const exCorAno = a => (a === -1 ? '#9ca3af' : corAno(a));
   const exRot = a => (a === -1 ? 'NAE DEOP' : a ? String(a) : 'Sem data');
   const MN_SIT = ['venc', 'pend', 'fora', 'exec'], MN_COR = ['#ef4444', '#f59e0b', '#0ea5e9', '#22c55e'];
@@ -4180,7 +4180,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208v1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204c1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

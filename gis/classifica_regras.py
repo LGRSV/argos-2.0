@@ -116,12 +116,13 @@ def main():
 
 
 # Regras do João (03/12/2026), pelo prefixo do número operativo da chave:
-#   religador: Style Subcode RD que não seja do grupo fusível (79.. é o religador de tronco) -> abre T2 (sempre, até dentro
+#   religador: Style Subcode RD com prefixo 79 (04/12: só o 79; os outros RD abrem T3) -> abre T2 (sempre, até dentro
 #     de T3: não existe T3 com religador);
-#   fusível: prefixos 03, 33, 02 e 40 (40.. inclui o religador monofásico de ramal) -> abre T3; LAM e sem elo = manobra
+#   fusível: prefixos 03, 33, 02, 40 e 41 (40.. e 41.. incluem religadores de linha/ramal: abrem T3, mesmo sem elo) -> abre T3; LAM e sem elo = manobra
 #     (o 40 religador conta mesmo sem elo); fusível depois de fusível continua T3;
 #   não dividem trecho: prefixos 88, 80, 90, 31 e 68 (e os que não estão em nenhuma lista).
-PREF_FUS = ('03', '33', '02', '40')
+PREF_FUS = ('03', '33', '02', '40', '41')
+PREF_RL = ('79',)      # (04/12, regra do João: "só abre [T2] se o prefixo for 79"); outro RD (40, 41, 42, 78...) abre T3
 PREF_IGN = ('88', '80', '90', '31', '68')
 TOCO_M = 400.0         # toco: derivação até a chave fusível, sem outra ramificação, vira T3 (até isso)
 FTR_M = 300.0          # fusível no tronco: 1ª chave fusível depois do religador, na linha principal, a menos disso
@@ -130,14 +131,18 @@ FTR_M = 300.0          # fusível no tronco: 1ª chave fusível depois do religa
 def protecao(nome, tipo, cap):
     """Chave fusível que abre T3 (prefixo 03/33/02/40), sem LAM; com elo (o religador 40.. conta mesmo sem elo)."""
     n, c = str(nome), cap.get(nome, '')
-    if n.startswith(PREF_IGN) or not n.startswith(PREF_FUS) or c == 'LAM':
+    if n.startswith(PREF_IGN) or n.startswith(PREF_RL):
         return False
-    return tipo in RL or c not in ('', '0', '0,0')
+    if tipo in RL:                                     # religador de linha que não é 79: abre T3, com ou sem elo
+        return True
+    if not n.startswith(PREF_FUS) or c == 'LAM':
+        return False
+    return c not in ('', '0', '0,0')
 
 
 def religador(nome, tipo):
     n = str(nome)
-    return tipo in RL and not n.startswith(PREF_FUS) and not n.startswith(PREF_IGN)
+    return tipo in RL and n.startswith(PREF_RL)
 
 
 def efeitos(R, cap):
