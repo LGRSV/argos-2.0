@@ -388,7 +388,7 @@
     // o tipo e a situação de cada OS (e as abertas e as que não estão na base) de dados/inspos/<COD>.json (gera_insp_os.py,
     // do OS_STATUS), por ctx.inspOs
     const inspOn = a => !ctx.inspLigado || ctx.inspLigado(a);
-    const corInsp = a => (ctx.inCorAno ? ctx.inCorAno(a) : ({ 2022: '#f43f5e', 2023: '#f97316', 2024: '#fbbf24', 2025: '#a78bfa', 2026: '#2dd4bf', 2027: '#a3e635' }[a] || '#bef264'));
+    const corInsp = a => (ctx.inCorAno ? ctx.inCorAno(a) : ({ 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' }[a] || '#bef264'));
     // id do vão → {ano, ult (AAAA-MM-DD), ks (índices em B.IN.os)}; feito uma vez por alimentador
     function inspV(B) {
       if (B.inspV) return B.inspV;

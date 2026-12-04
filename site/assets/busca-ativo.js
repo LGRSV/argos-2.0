@@ -311,9 +311,10 @@
     // "OS …" das bases antigas de faixa/inspeção (fica só quando a base GIS não tem a OS)
     const ehSS = gisOk() && !!window.ARGOS_GIS.pedeSS && (window.ARGOS_GIS.pedeSS(txt) || window.ARGOS_GIS.soSS(txt, gis));
     const kOS = ehSS || gis.some(g => g.os) ? null : chaveOS(txt);
-    const nLote = window.ARGOS_LOTE ? window.ARGOS_LOTE.conta(txt) : 0;
+    const nVOS = soOS(txt) ? osDoTexto(txt).length : 0, variasOS = nVOS > 1;   // (04/12) várias OS: busca do site, não o lote
+    const nLote = !variasOS && window.ARGOS_LOTE ? window.ARGOS_LOTE.conta(txt) : 0;
     const at = achados.slice(0, rs.length || ps.length || ms.length || as.length ? 6 : 12);
-    if (!kOS && !nLote && !gis.length && !ucs.length && !rs.length && !ps.length && !ms.length && !as.length && !at.length && !tp) {
+    if (!kOS && !variasOS && !nLote && !gis.length && !ucs.length && !rs.length && !ps.length && !ms.length && !as.length && !at.length && !tp) {
       const per = soUC(txt) && kUC ? await periodoUC() : null;
       if (meu !== pedido) return;
       fechaSug();
@@ -325,7 +326,7 @@
     // texto sem número (nome): municípios e alimentadores primeiro; o Enter vai ao município, não à SE de mesmo nome
     const gisPrimeiro = /\d{3}/.test(txt), blocoGis = [gis.length && gis.every(g => g.os) ? 'OS · base GIS' : gis.length && gis.every(g => g.ss) ? 'SS' : 'Base GIS', gis.map(g => item.gis(g))];
     gisVeio = gis.length;
-    mostra([['Vários códigos', nLote > 1 ? [item.lote(nLote, txt)] : []], ['OS', kOS ? [item.os(txt)] : []], ...(gisPrimeiro ? [blocoGis] : []), ['UC', ucs], ['Regionais', rs.map(r => item.reg(r, n))], ['Polos', ps.map(p => item.polo(p, n))],
+    mostra([['Vários códigos', nLote > 1 ? [item.lote(nLote, txt)] : []], ['OS', variasOS ? [{ s: { os: txt }, tipo: 'os', t: `Buscar as ${nVOS} OS`, c: 'todas no mapa, numeradas, e a lista compacta' }] : kOS ? [item.os(txt)] : []], ...(gisPrimeiro ? [blocoGis] : []), ['UC', ucs], ['Regionais', rs.map(r => item.reg(r, n))], ['Polos', ps.map(p => item.polo(p, n))],
       ['Municípios', ms.map(m => item.mun(m, n))], ['Alimentadores', as.map(a => item.al(a, n, kl))], ['Ativos', at.map(a => item.ativo(a, kl))], ...(gisPrimeiro ? [] : [blocoGis]), ...(tp ? tp.blocos : [])],
     (forcar && achados.length > 1 ? `<p class="sug-mais">${nf(achados.length)} ativos começam com <b>${esc(txt)}</b>: escolha um ou continue digitando</p>` :
       achados.length > at.length ? `<p class="sug-mais">e mais ${(achados.length - at.length).toLocaleString('pt-BR')} ativos: continue digitando</p>` : '') + (tp ? tp.rodape : ''));
@@ -357,7 +358,7 @@
     e.preventDefault();
     marca(e.key === 'ArrowDown' ? Math.min(sug.length - 1, marcado + 1) : Math.max(0, marcado - 1));
   });
-  res.addEventListener('mousedown', e => { if (e.target.closest('.sug-op, .ir-mapa, .res-ponto, .sug-lote')) e.preventDefault(); });
+  res.addEventListener('mousedown', e => { if (e.target.closest('.sug-op, .ir-mapa, .res-ponto, .sug-lote, .os-li, .os-todas')) e.preventDefault(); });
   // lista infinita: chegando ao fim da lista, pede mais da base GIS (a lista é refeita no mesmo lugar da rolagem)
   res.addEventListener('scroll', () => {
     if (gisMais || !sug.length || !q.value.trim() || gisVeio < gisN || gisN >= GIS_NMAX) return;
@@ -370,6 +371,7 @@
   // de uma linha juntaria tudo, sem as quebras)
   q.addEventListener('paste', e => {
     const t = e.clipboardData && e.clipboardData.getData('text');
+    if (t && osDoTexto(t).length > 1 && soOS(t)) { e.preventDefault(); q.value = t.replace(/[\r\n\t]+/g, ', ').trim(); buscaOS(q.value); return; }
     if (!t || !window.ARGOS_LOTE || !/[\r\n\t;,]/.test(t.trim()) || window.ARGOS_LOTE.conta(t) < 2) return;
     e.preventDefault();
     fechaCampo();
@@ -384,6 +386,9 @@
     if (e.target.closest('.sug-lote')) { const t = q.value; fechaCampo(); window.ARGOS_LOTE.abre(t && window.ARGOS_LOTE.conta(t) > 1 ? t : ''); return; }
     const b = e.target.closest('.ir-mapa');
     if (b) { fechaCampo(); abreAl(b.dataset.al); return; }
+    const ol = e.target.closest('.os-li');
+    if (ol) { const o = osAchadas[+ol.dataset.o]; if (o) { res.querySelectorAll('.os-li').forEach(x => x.classList.toggle('sel', x === ol)); vaiOS(o); } return; }
+    if (e.target.closest('.os-todas')) { marcasOS(osAchadas, true); return; }
     const r = e.target.closest('.res-ponto');
     if (r && r.dataset.p !== undefined) { const o = pontos[+r.dataset.p]; if (o) vaiPonto(o.al, o.lat, o.lon, o.titulo, o.sub); return; }
     const h = r && listaAtivos[+r.dataset.i];
@@ -467,25 +472,91 @@
   let pontos = [];
   const linhaPonto = (corpo, o) => { pontos.push(o); return `<li class="res-li com-ponto"><button type="button" class="res-ponto" data-p="${pontos.length - 1}">${corpo}<span class="ir">${o.lat != null && o.lat !== '' ? 'Ver no mapa →' : 'Ver o alimentador no mapa →'}</span></button></li>`; };
 
-  // OS: todas as que têm esse número/ano; com a equipe digitada (ex.: ETO-RD-PO 002507/2026) fica só a dela
+  // OS (04/12, pedido do dono: "conserte a busca por OS pra poder ver elas visualmente no mapa" e "a pesquisa por várias
+  // OS como as dos ativos"): uma ou várias OS no mesmo texto (vírgula, espaço, quebra de linha, coluna do Excel), com ou sem
+  // a equipe na frente (com ela, só a da equipe). Sem servidor: o índice dados/os/<fatia>.json. Todas vão ao mapa de uma
+  // vez (marcadores numerados na cor da base) e a lista é compacta (uma linha por OS); o clique numa OS: a de limpeza de
+  // faixa com o trecho destacado (ARGOS_SATMAP.osFaixa), a de inspeção com o alimentador aberto na visão Inspeção, as
+  // outras no ponto.
+  const RX_OS = /(?:\b([A-Z]{2,6}(?:-[A-Z0-9]{1,6}){1,3})\s*)?(\d{1,7})\s*\/\s*(\d{4})(?!\d)/gi;
+  const osDoTexto = t => { const out = [], vis = new Set(); for (const m of String(t || '').matchAll(RX_OS)) { const k = `${+m[2]}/${m[3]}`, eq = (m[1] || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (!vis.has(eq + k)) { vis.add(eq + k); out.push({ k, eq }); } } return out; };
+  const soOS = t => !String(t || '').replace(RX_OS, ' ').replace(/\b(?:O\.?\s?S)\b\.?/gi, ' ').replace(/\b[A-Z]{2,6}(?:-[A-Z0-9]{1,6}){1,3}\b/gi, ' ').replace(/[\s,;|\t]+/g, '').length;
+  const COR_OS = { f: '#fb923c', i: '#2dd4bf', m: '#f472b6', e: '#7fc1ff' };
+  const dataOS = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : (s || '');
+  let osAchadas = [], osCamada = null;
+  function tiraMarcasOS() { if (osCamada) { osCamada.remove(); osCamada = null; } }
+  function marcasOS(lista, enquadrar) {
+    const S = sat(), map = S && S.map && S.map(), L = window.L;
+    tiraMarcasOS();
+    if (!map || !L || !satOn()) return;
+    if (!map.getPane('st-pino')) map.createPane('st-pino').style.zIndex = 680;
+    osCamada = L.layerGroup().addTo(map);
+    const pts = [];
+    lista.forEach((o, i) => {
+      if (o.lat == null || o.lat === '' || !isFinite(+o.lat)) return;
+      const ll = [+o.lat, +o.lon];
+      pts.push(ll);
+      L.marker(ll, { pane: 'st-pino', keyboard: false, riseOnHover: true, title: `${i + 1}. ${o.os} · ${BASE_OS[o.base] || o.base} · ${o.al}`,
+        icon: L.divIcon({ className: 'os-mk', iconSize: [24, 24], iconAnchor: [12, 12], html: `<span style="--c:${COR_OS[o.base] || '#7fc1ff'}">${i + 1}</span>` }) })
+        .on('click', () => vaiOS(o)).addTo(osCamada);
+    });
+    if (enquadrar && pts.length) {
+      if (pts.length === 1) map.flyTo(pts[0], Math.max(map.getZoom(), 16), { duration: 0.9 });
+      else map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft: [420, 60], paddingBottomRight: [40, 40], maxZoom: 16, duration: 1 });
+    }
+  }
+  async function vaiOS(o) {
+    const S = sat();
+    if (!satOn()) { vaiPonto(o.al, o.lat, o.lon, o.os, [BASE_OS[o.base] || o.base, o.al].filter(Boolean).join(' · ')); return; }
+    q.blur();
+    const sub = [BASE_OS[o.base] || o.base, dataOS(o.info), o.al].filter(Boolean).join(' · ');
+    if (S.tiraOs) S.tiraOs();
+    if (o.base === 'f' && S.osFaixa) {                      // limpeza de faixa: o trecho dela destacado
+      const f = await S.osFaixa(o.os).catch(() => null);
+      if (f) {
+        const map = S.map();
+        if (f.caixa) map.flyToBounds(f.caixa, { paddingTopLeft: [420, 60], paddingBottomRight: [40, 40], maxZoom: 17, duration: 1 });
+        if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub }), f.caixa ? 1200 : 0);
+        return;
+      }
+    }
+    if (o.base === 'i' && o.al && S.abreAl) {               // inspeção: o alimentador aberto na visão Inspeção e o pino da OS
+      S.abreAl(o.al, 'insp');
+      if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub }), 1800);
+      return;
+    }
+    if (o.lat != null && o.lat !== '' && S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub })) return;
+    if (o.al) zoomAl(o.al);
+  }
   async function buscaOS(txt) {
-    clearTimeout(espera); pedido++; fechaSug();
-    const k = chaveOS(txt);
-    res.innerHTML = '<p>Buscando a OS…</p>';
-    const d = await baixa('os/' + fatiaOS(k));
-    if (d === null) { res.innerHTML = '<p>Não foi possível carregar o índice de OS. Confira a internet e tente de novo.</p>'; return; }
-    const equipe = s => String(s).replace(/\d{1,7}\s*\/\s*\d{4}.*$/, '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-    const todas = d[k] || [], eq = equipe(txt), comEquipe = /[A-Z]/.test(eq);
-    const daEquipe = comEquipe ? todas.filter(h => equipe(h[0]).includes(eq)) : [];
-    const hits = daEquipe.length ? daEquipe : todas;
-    if (!hits.length) { res.innerHTML = `<p>A OS <b>${esc(txt)}</b> não está nas bases de faixa, inspeção, manutenção nem executadas.</p>`; return; }
-    const lista = hits.slice(0, 40);
+    clearTimeout(espera); const meu = ++pedido; fechaSug();
+    const pedidos = osDoTexto(txt);
+    if (!pedidos.length) return;
+    res.innerHTML = `<p>Buscando ${pedidos.length > 1 ? pedidos.length + ' OS' : 'a OS'}…</p>`;
+    const fats = await Promise.all([...new Set(pedidos.map(x => fatiaOS(x.k)))].map(f => baixa('os/' + f).then(d => [f, d])));
+    if (meu !== pedido) return;
+    if (fats.some(([, d]) => d === null)) { res.innerHTML = '<p>Não foi possível carregar o índice de OS. Confira a internet e tente de novo.</p>'; return; }
+    const D = Object.fromEntries(fats), equipe = s => String(s).replace(/\d{1,7}\s*\/\s*\d{4}.*$/, '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    const lista = [], nao = [];
+    for (const { k, eq } of pedidos) {
+      const todas = (D[fatiaOS(k)] || {})[k] || [];
+      const hits = eq ? todas.filter(h => equipe(h[0]).includes(eq)) : todas;
+      if (!hits.length) { nao.push((eq ? eq + ' ' : '') + k); continue; }
+      for (const [os, al, base, info, lat, lon] of hits) lista.push({ os, al, base, info, lat, lon });
+    }
+    osAchadas = lista.slice(0, 300);
     pontos = [];
-    res.innerHTML = `<p>${hits.length === 1 ? '1 OS' : hits.length + ' OS'} com o número <b>${esc(k)}</b>${comEquipe && !daEquipe.length ? ' (nenhuma da equipe digitada; mostrando todas)' : ''}:</p><ul>` +
-      lista.map(([os, al, base, info, lat, lon]) => linhaPonto(
-        `<b>${esc(os)}</b><span>${esc(BASE_OS[base] || base)}${info ? ' · ' + esc(info) : ''}</span><span>${esc(al)}${AL[al] ? ' · ' + esc(AL[al].se) : ''}</span>`,
-        { al, lat, lon, titulo: os, sub: [BASE_OS[base] || base, al].filter(Boolean).join(' · ') })).join('') + '</ul>' +
-      (hits.length > lista.length ? `<p class="sug-mais">e mais ${hits.length - lista.length}: digite a equipe junto (ex.: ETO-RD-PO ${esc(k)})</p>` : '');
+    if (!lista.length) { res.innerHTML = `<p>${pedidos.length > 1 ? 'Nenhuma dessas OS está' : `A OS <b>${esc(txt)}</b> não está`} nas bases de faixa, inspeção, manutenção nem executadas.</p>`; tiraMarcasOS(); return; }
+    const comLL = osAchadas.filter(o => o.lat != null && o.lat !== '').length;
+    res.innerHTML = `<div class="os-cab"><span>${lista.length === 1 ? '1 OS' : lista.length + ' OS'}${pedidos.length > 1 ? ` de ${pedidos.length} números` : ` com o número <b>${esc(pedidos[0].k)}</b>`}` +
+      `${comLL < osAchadas.length ? ` · ${osAchadas.length - comLL} sem ponto` : ''}</span>` +
+      (comLL ? '<button type="button" class="os-todas">Ver todas no mapa</button>' : '') + '</div>' +
+      `<ul class="os-lista">${osAchadas.map((o, i) => `<li><button type="button" class="os-li" data-o="${i}"><i style="--c:${COR_OS[o.base] || '#7fc1ff'}">${i + 1}</i>` +
+        `<b>${esc(o.os)}</b><span>${esc(BASE_OS[o.base] ? BASE_OS[o.base].replace(/ \(.*\)$/, '') : o.base)} · ${esc(dataOS(o.info))} · ${esc(o.al)}</span></button></li>`).join('')}</ul>` +
+      (lista.length > osAchadas.length ? `<p class="sug-mais">e mais ${lista.length - osAchadas.length}: digite a equipe junto (ex.: ETO-RD-PO ${esc(pedidos[0].k)})</p>` : '') +
+      (nao.length ? `<p class="sug-mais">Não achadas: ${nao.map(esc).join(', ')}</p>` : '');
+    marcasOS(osAchadas, true);
+    if (osAchadas.length === 1) vaiOS(osAchadas[0]);
   }
 
   // UC: transformador (alimentador, trecho e ponto de hoje) das interrupções individuais da Crítica, do mais recente
@@ -518,6 +589,7 @@
     e.preventDefault();
     clearTimeout(espera); const meu = ++pedido; fechaSug();
     const txt = q.value.trim(), k = chave(txt);
+    if (osDoTexto(txt).length > 1 && soOS(txt)) { buscaOS(txt); return; }   // (04/12) várias OS: o índice do site, todas no mapa
     if (window.ARGOS_LOTE && window.ARGOS_LOTE.conta(txt) > 1) { fechaCampo(); window.ARGOS_LOTE.abre(txt); return; }
     const ehSS = gisOk() && !!window.ARGOS_GIS.pedeSS && window.ARGOS_GIS.pedeSS(txt);   // SS: vai à base GIS, não à busca de OS
     if (chaveOS(txt) && !ehSS && !gisOk()) { buscaOS(txt); return; }

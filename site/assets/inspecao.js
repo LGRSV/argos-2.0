@@ -24,8 +24,8 @@
   const vis = v => (!window.__visivel || window.__visivel[CL[v[4]]]) && !(window.__munFora && window.__munFora(D.trechos[v[4]].nome));
 
   // cores por ano, diferentes das da limpeza (para não confundir as duas camadas)
-  const COR_ANO = { 2022: '#f43f5e', 2023: '#f97316', 2024: '#fbbf24', 2025: '#a78bfa', 2026: '#2dd4bf', 2027: '#a3e635' };
-  const corAno = a => COR_ANO[a] || (a < 2022 ? '#94a3b8' : '#bef264');
+  const COR_ANO = { 2021: '#a78bfa', 2022: '#6d28d9', 2023: '#22d3ee', 2024: '#4ade80', 2025: '#facc15', 2026: '#fb923c', 2027: '#f87171', 2028: '#f472b6' };
+  const corAno = a => COR_ANO[a] || (a < 2021 ? '#c4b5fd' : '#fb7185');
   const SEMCOR = '#cbd5e1';
   // a base de inspeção começa em 2026: "sem inspeção" quer dizer sem registro nesse período, não rede nunca inspecionada
   const BASE = `${IN.desde || '2026'}${IN.base_ate ? ', até ' + br(IN.base_ate) : ''}`;

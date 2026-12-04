@@ -727,3 +727,23 @@ html.mt-cheia-trava,html.mt-cheia-trava body{overflow:hidden}
 /* celular: Satélite | Ruas (busca-gis.js) embaixo à esquerda, com a legenda logo acima (mapa-sat-to.js, .st-lgs) */
 @media (max-width:640px){#mapa-to .gis-vis{left:8px;bottom:12px}}
 
+/* (04/12, pedido do dono: "diminua o tamanho do menu suspenso") no satélite a lista da busca fica mais estreita e mais
+   baixa, com as linhas compactas; a das OS (busca-ativo.js: buscaOS) é uma linha por OS, com o número do marcador */
+.st-olho #ativo-res{width:min(380px,calc(100vw - 32px));max-height:min(var(--st-res-max,60vh),46vh)}
+.st-olho #ativo-res a,.st-olho #ativo-res .res-ponto{min-height:0;padding:6px 10px}
+.st-olho #ativo-res a b,.st-olho #ativo-res .res-ponto b{font-size:var(--t-sm)}
+.st-olho #ativo-res a span,.st-olho #ativo-res .res-ponto span{font-size:var(--t-xs)}
+.st-olho #ativo-res .sug-op{min-height:34px;padding:4px 10px}
+.st-olho #ativo-res .sug-t{padding:6px 10px 0}
+.st-olho #ativo-res>p{padding:8px 10px;font-size:var(--t-sm)}
+#ativo-res .os-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;font-size:var(--t-xs);color:var(--muted)}
+#ativo-res .os-cab b{color:var(--fg);font-family:var(--f-mono)}
+#ativo-res .os-todas{border:1px solid var(--line,#2a2f33);background:none;color:var(--accent);font:600 var(--t-xs,12px) var(--f-body,system-ui);padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+#ativo-res .os-todas:hover{border-color:var(--accent)}
+#ativo-res .os-lista li+li{border-top:1px solid var(--line)}
+#ativo-res .os-li{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:center;width:100%;padding:5px 10px;border:0;border-radius:var(--r1);background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+#ativo-res .os-li:hover,#ativo-res .os-li.sel{background:var(--hover)}
+#ativo-res .os-li i{grid-row:span 2;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#0b0f12;font:700 10px/1 var(--f-body,system-ui);font-style:normal}
+#ativo-res .os-li b{font:600 var(--t-sm)/1.25 var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ativo-res .os-li span{font-size:var(--t-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-mk span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c,#7fc1ff);border:2px solid #fff;color:#0b0f12;font:700 11px/1 system-ui;box-shadow:0 1px 4px rgb(0 0 0/.5)}
