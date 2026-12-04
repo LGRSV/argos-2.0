@@ -123,6 +123,7 @@ def main():
 #   não dividem trecho: prefixos 88, 80, 90, 31 e 68 (e os que não estão em nenhuma lista).
 PREF_FUS = ('03', '33', '02', '40')
 PREF_IGN = ('88', '80', '90', '31', '68')
+TOCO_M = 400.0         # toco: derivação até a chave fusível, sem outra ramificação, vira T3 (até isso)
 FTR_M = 300.0          # fusível no tronco: 1ª chave fusível depois do religador, na linha principal, a menos disso
 
 
@@ -364,6 +365,26 @@ def classifica(R, cap, URB, MUN, log=print, etapas=None):
                 cls[v] = 1
     log('T1 entre zonas urbanas: %d ligações (até %.0f km), %.0f km viraram T1' % (n_par, MAX_ENTRE_URB / 1000, km_zu / 1000))
     etapas['zonas_urbanas'] = list(cls)
+    # (05/12, pedido do João: "isso claramente seria um T3 direto, não teria esse T2 no meio") o TOCO: a derivação curta entre
+    # a linha principal e a chave fusível (sem outra ramificação, até TOCO_M) vira T3 junto com o que vem depois da chave
+    n_toco, km_toco, serie_set = 0, 0.0, set(serie)
+    for s in range(N):
+        if cls[s] != 3 or ef[s] != 'FU' or s in serie_set:
+            continue
+        p, d, cam = R.span_pai[s], 0.0, []
+        while p is not None and cls[p] < 3 and len(filhos[p]) == 1 and ef[p] is None:
+            d += R.m[p]
+            if d > TOCO_M:
+                cam = []
+                break
+            cam.append(p)
+            p = R.span_pai[p]
+        if cam and p is not None and len(filhos[p]) > 1:   # (chegou numa derivação: o toco é só o pedaço até ela)
+            for v in cam:
+                cls[v] = 3
+                km_toco += R.m[v]
+            n_toco += 1
+    log('tocos antes da chave fusível que viraram T3: %d (%.1f km)' % (n_toco, km_toco / 1000))
     for s in range(N):
         cont[cls[s]] += R.m[s]
     log('km por classe:', {'T%d' % k: round(v / 1000) for k, v in sorted(cont.items())},
