@@ -20,7 +20,8 @@
 // religadora, faca/interruptora com elo): cada linha é a ZONA do ativo = o trecho novo que ele abre mais as derivações sem
 // chave abaixo dele (trecho "classe", que sobe pelo pai). A nota é a do priorizacao/ (assets/priorizacao-motor.js, VERA.avaliar,
 // pesos da planilha, referência = último dia da Crítica, janela de 12 meses): VERA avalia cada trecho da zona (NAE, DEC e FEC
-// só depois da última limpeza efetiva DELE; F5 só no T1) e a zona soma: nota = Σ(0,3 NAE + 0,3 DEC + 0,2 FEC) dos trechos +
+// só depois da última limpeza efetiva DELE ou da zona; F5 só no T1. 04/12: a limpeza efetiva pelos vãos, VERA.cortes; a janela
+// usada aparece na linha, na dica e no CSV) e a zona soma: nota = Σ(0,3 NAE + 0,3 DEC + 0,2 FEC) dos trechos +
 // 0,1 × Lente do alimentador + 3 se o T1 cai na F5. Confiança: a mesma conta do VERA (parte dos pesos com dado real).
 // Clientes (opcional do priorizacao/) fica desligado.
 // (03/12, pedido do dono) A nota passa a usar os pesos do navegador (tela Pesos do priorizador, priorizacao/pesos.html, pela
@@ -287,14 +288,18 @@
       if (c.zs) return c.zs;
       const V = window.VERA, zs = [];
       if (!c.rows || !c.rows.length) return (c.zs = zs);
-      let R = null, ref = c.ocAte;
+      let R = null, ref = c.ocAte, CT = null, JW = null;
       if (V && ref) {
         const P = V.parametrosPadrao({ oc_ate: ref }), d0 = Date.parse(c.d0 + 'T00:00:00Z'), fim = Math.round((Date.parse(ref + 'T00:00:00Z') - d0) / 864e5);
+        // (04/12, pedido do dono) o corte de cada trecho: a última limpeza efetiva dele ou da zona do ativo, pelos vãos (VERA.cortes):
+        // NAE, DEC e FEC só depois dela; sem ela, os 12 meses
+        CT = V.cortes ? V.cortes(c.rows, P.cobEfetiva) : null;
+        JW = { d0, fim, jan: P.janela * 30.44 };
         // um "trecho" do VERA por trecho novo: oc [d, cons, dur, col, rg], dfc (DEC/FEC de cada ocorrência, null = sem dado), exp
         const ts = c.rows.map((r, i) => {
           const ex = new Set(); r.oc.forEach((o, j) => { if (o[6]) ex.add(j); });
           return { i, n: r.t, al: cod, a: 0, c: r.cls === 'T1' ? 1 : r.cls === 'T2' ? 2 : 3, km: r.m / 1000, oc: r.oc.map(o => o.slice(0, 5)), os: r.os,
-            dfc: c.temDf ? r.oc.map(o => o[5]) : null, exp: ex.size ? ex : null, lente: c.lente, reg: '', cf: '' };
+            dfc: c.temDf ? r.oc.map(o => o[5]) : null, exp: ex.size ? ex : null, lente: c.lente, reg: '', cf: '', lf: CT ? CT.lf[i] : null };
         });
         const ctx = { d0, trechos: ts, dfc: c.temDf ? {} : null, exp: {}, ucs: null, excecao: new Set(), ocIni: 0, ocFim: fim };
         try { R = V.avaliar(ctx, V.PESOS, P, { ga: new Set(), plano: new Set() }).res; } catch (e) { R = null; }
@@ -319,6 +324,7 @@
           if (q.topo) x.f5 = true;
           if (i === idx.get(z)) x.sit = q.status;
         }
+        x.jan = V && V.janelaZona ? V.janelaZona(R, is, idx.get(z), CT && CT.zona.get(z), JW) : null;
         if (!R) x.nae = x.nae0;
         x.semDf = !c.temDf || (x.nae > 0 && x.nSem === x.nae);
         x.kmvs = (x.s.vencida + x.s.sem) / 1000;
@@ -382,7 +388,7 @@
         if (!g) {
           g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: z.pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: z.pr === 'T1' ? 'T1' : 'T2', n: 0, nAt: 0,
             m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), semDf: true,
-            s: { dia: 0, vence: 0, vencida: 0, sem: 0 }, kmvs: 0, sit: '', ativos: [] };
+            s: { dia: 0, vence: 0, vencida: 0, sem: 0 }, kmvs: 0, sit: '', ativos: [], jan: { z: null, h: null, hn: '', t: 0, ult: null } };
           gs.set(k, g);
         }
         if (z.t === z.pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.sit = z.sit; g.cls = z.cls; }
@@ -395,6 +401,7 @@
         if (!z.semDf) g.semDf = false;
         z.solS.forEach(n => g.solS.add(n));
         g.ativos.push(z.ativo);
+        if (window.VERA && window.VERA.somaJan) window.VERA.somaJan(g.jan, z);
       }
       for (const g of gs.values()) { if (!g.ll) { const z = zs.find(q => q.al === g.al && q.pr === g.t); if (z) { g.ll = z.ll; g.loc = z.loc; } } if (!g.ativo) g.ativo = g.t; }
       return [...gs.values()].map(g => aplica(g, W));
@@ -404,7 +411,7 @@
     const lz = x => (x ? NF0.format(x) : '–');
     const PCOLS = [
       { k: 'nota', rot: 'Nota', tip: 'Σ peso × componente (pesos do navegador: T1 ou demais). T1 com mais de 3 anos sem execução fica acima', c: 'c1', val: x => x.nota, fmt: x => f2(x.nota) },
-      { k: 'nae', rot: 'NAE', tip: 'Ocorrências de vegetação depois da última limpeza efetiva (12 meses)', c: 'c1', val: x => x.nae, fmt: x => NF0.format(x.nae) },
+      { k: 'nae', rot: 'NAE', tip: 'Ocorrências de vegetação dos últimos 12 meses; com limpeza efetiva (≥ 50% do trecho ou da zona do ativo, OS executadas somadas) nesse período, só as posteriores a ela. DEC e FEC também', c: 'c1', val: x => x.nae, fmt: x => NF0.format(x.nae) },
       { k: 'dec', rot: 'DEC', tip: 'Horas de DEC do conjunto (Crítica)', c: 'c1', val: x => x.dec, fmt: x => f2(x.dec) },
       { k: 'fec', rot: 'FEC', tip: 'Interrupções de FEC do conjunto (Crítica)', c: 'c1', val: x => x.fec, fmt: x => f2(x.fec) },
       { k: 'img', rot: 'IMG', tip: 'Lente de imagem (1 a 4) do ativo; sem dado do ativo, a do alimentador', c: 'c0', val: x => x.img, fmt: x => lz(x.img) },
@@ -421,6 +428,7 @@
       return v;
     };
     const dataBr = d => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
+    const janTxt = x => (window.VERA && window.VERA.janelaTxt ? window.VERA.janelaTxt(x.jan) : '12 meses');
     function painel() {
       if (!pn) return;
       if (!SEL) { pn.hidden = true; pn.innerHTML = ''; if (cb.pos) cb.pos(); return; }
@@ -438,12 +446,14 @@
         vis.map((x, i) => {
           const tag = x.topo ? ' <em class="pr-f5" title="T1 com mais de 3 anos desde a última execução de faixa (ou sem registro): acima dos demais">T1 &gt;3a</em>' : '';
           const nm = x.grupo ? `${esc(x.al)} · ${esc(x.t)}` : `${esc(x.tipo)} ${esc(x.ativo)}`;
-          const sub = x.grupo ? `${NF0.format(x.nAt)} ${x.nAt === 1 ? 'ativo' : 'ativos'} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}` : `${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}`;
-          const dica = (x.grupo ? x.al + ' · ' + x.t + ' · ' + x.nAt + ' ativos' : x.tipo + ' ' + x.ativo + ' · ' + x.al) + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + ' · pesos ' + x.g + (x.solS.size ? ' · ' + x.solS.size + ' solicitação(ões) do app 2025-26' : '');
+          const jc = window.VERA && window.VERA.janelaCurta ? window.VERA.janelaCurta(x.jan) : '';
+          const sub = (x.grupo ? `${NF0.format(x.nAt)} ${x.nAt === 1 ? 'ativo' : 'ativos'} · ${NF1.format(x.m / 1000)} km` : `${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km`) + (jc ? ' · ' + esc(jc) : '') + (x.loc ? ' · ' + esc(x.loc) : '');
+          const dica = (x.grupo ? x.al + ' · ' + x.t + ' · ' + x.nAt + ' ativos' : x.tipo + ' ' + x.ativo + ' · ' + x.al) + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + ' · pesos ' + x.g + (x.solS.size ? ' · ' + x.solS.size + ' solicitação(ões) do app 2025-26' : '') + ' · NAE, DEC e FEC: ' + janTxt(x) + (x.antes ? ' (' + x.antes + ' ocorrência(s) antes da limpeza não contam)' : '');
           return `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(dica)}"><span>${nm}${tag}</span><small>${sub}</small></button></td>` +
             PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>';
         }).join('') + '</tbody></table>' +
         (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">' + (ts && !ts.fim ? 'carregando…' : VIS === 'app' ? 'Nenhum ativo com solicitação do app de 2025-26.' : '–') + '</p>') + '</div>' +
+        '<p class="pr-nota">NAE, DEC e FEC: 12 meses ou, com limpeza efetiva nesse período, só depois dela (data na linha).</p>' +
         `<p class="pr-nota">${SOLAPP.ok ? `App: ${NF0.format(SOLAPP.n)} solicitações de 2025-26 · até ${dataBr(SOLAPP.ult)} · base de ${dataBr(SOLAPP.gerado)}` : 'App: solicitações não carregadas'} · <a href="#" data-pesos="1">pesos</a></p>`;
       pn._v = vis;
       const r2 = pn.querySelector('.pr-sc'); if (r2 && top) r2.scrollTop = top;
@@ -482,13 +492,13 @@
         'Nota', 'NAE', 'DEC (h)', 'FEC', 'Lente de imagem', 'Lente de Meio Ambiente', 'Lente de Segurança', 'Origem das lentes',
         'Peso NAE', 'Peso DEC', 'Peso FEC', 'Peso Lente imagem', 'Peso Lente MA', 'Peso Lente Seg.', 'Parcela NAE', 'Parcela DEC', 'Parcela FEC', 'Parcela Lente imagem', 'Parcela Lente MA', 'Parcela Lente Seg.',
         'T1 > 3 anos sem execução (acima dos demais)', 'Confiança (0 a 10)', 'Solicitações do app 2025-26', 'Nº das solicitações (dados/solicitacoes-app.json)',
-        'Situação no trecho do ativo (OS de faixa)', 'Ocorrências sem DEC/FEC', 'Expurgadas', 'Ocorrências antes da última limpeza', 'NAE total do mapa', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'].concat(AGR === 'trecho' ? ['Ativos'] : []);
+        'Situação no trecho do ativo (OS de faixa)', 'Ocorrências sem DEC/FEC', 'Expurgadas', 'Ocorrências antes da última limpeza', 'Janela do NAE, DEC e FEC', 'NAE total do mapa', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'].concat(AGR === 'trecho' ? ['Ativos'] : []);
       const lin = v.map(x => [x.pos, VIS === 'app' ? 'App' : 'Geral', AGR === 'trecho' ? 'Por trecho' : 'Por ativo', x.ativo, x.tipo, x.elo, x.ll ? num(x.ll[0], 6) : '', x.ll ? num(x.ll[1], 6) : '', x.loc, x.al, x.se, x.polo, x.reg, x.cls,
         x.g, x.t, x.grupo ? x.nAt : x.n, num(x.m / 1000, 3),
         num(x.nota, 4), x.nae, num(x.dec, 6), num(x.fec, 6), x.img || '', x.ma || '', x.seg || '', ORIG[x.lo] || '',
         ...['nae', 'dec', 'fec', 'img', 'ma', 'seg'].map(k => num(x.w[k] || 0, 4)), num(x.pNae, 4), num(x.pDec, 4), num(x.pFec, 4), num(x.pImg, 4), num(x.pMa, 4), num(x.pSeg, 4),
         x.topo ? 'sim' : 'não', num(10 * x.conf, 1), x.solS.size, [...x.solS].sort((a, b) => a - b).join(' '),
-        x.sit || '', x.nSem, x.nExp, x.antes, x.nae0, num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)].concat(AGR === 'trecho' ? [x.ativos.join(' ')] : []));
+        x.sit || '', x.nSem, x.nExp, x.antes, janTxt(x), x.nae0, num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)].concat(AGR === 'trecho' ? [x.ativos.join(' ')] : []));
       const txt = '﻿' + [cab].concat(lin).map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
       const slug = SEM_ACENTO(SEL.nome).replace(/[^a-z0-9]+/g, '-');
       const a = document.createElement('a');

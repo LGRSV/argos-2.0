@@ -119,7 +119,7 @@
     for (const cod of N.escopo) {
       const c = N.cache.get(cod); if (!c) continue;
       let l = c.zs.map((z) => Object.assign(z, { solS: solDe(z) }));
-      if (N.modo === 'trecho') l = AT.porTrecho(l);
+      if (N.modo === 'trecho') l = AT.porTrecho(l, V);
       for (const z of l) { AT.aplica(z, W); zs.push([z, c.polo, c.reg]); }
     }
     zs.sort((a, b) => (b[0].topo - a[0].topo) || b[0].nota - a[0].nota || b[0].nae - a[0].nae || b[0].dec - a[0].dec);
@@ -490,7 +490,7 @@
       '</td><td class="r num"><b>' + fmtV(p) + '</b><span class="sub">× ' + fmtP(peso) + '</span></td></tr>';
     const imp = V.BLOCOS.find((b) => b.k === 'imp').cor, his = V.BLOCOS.find((b) => b.k === 'his').cor;
     const lenteG = z.cls === 'T1' ? ['Lente de Meio Ambiente', z.ma, w.ma, z.pMa] : ['Lente de Segurança', z.seg, w.seg, z.pSeg];
-    const extrato = lin('NAE', his, fmtN(z.nae), z.antes ? fmtN(z.antes) + ' antes da última limpeza (não contam)' : '', z.nae, w.nae, z.pNae) +
+    const extrato = lin('NAE', his, fmtN(z.nae), z.antes ? fmtN(z.antes) + ' até a última limpeza (não ' + (z.antes === 1 ? 'conta' : 'contam') + ')' : '', z.nae, w.nae, z.pNae) +
       lin('DEC', his, fmtH(z.dec) + ' h', z.nSem ? fmtN(z.nSem) + ' sem dado na Crítica' : '', z.dec, w.dec, z.pDec) +
       lin('FEC', his, fmtH(z.fec), z.nExp ? fmtN(z.nExp) + ' expurgada(s)' : '', z.fec, w.fec, z.pFec) +
       lin('Lente de imagem', imp, z.img ? 'nota ' + fmtN(z.img) : 'sem dado', '', z.img, w.img, z.pImg) +
@@ -509,8 +509,9 @@
       (z.se ? '<span class="chip">' + esc(z.se) + '</span>' : '') + (z.kmvs ? '<span class="chip">' + fmt1(z.kmvs) + ' km vencidos ou sem registro</span>' : '') + '</div>' +
       '<p class="sub">' + esc(sub) + (z.loc ? ' · ' + esc(z.loc) : '') + '</p></div>' +
       '<div class="g-nota"><span class="rot">Nota</span><b>' + fmtV(r.score) + '</b>' + FAIXA(r.faixa) + '<span class="por">' + esc(porque) + '</span></div>' +
-      '<section><h3>De onde vem a nota</h3><div class="tabela-wrap"><table class="tab-mini extrato"><thead><tr><th>Critério</th><th>No ' + (z.grupo ? 'trecho' : 'ativo') + '</th><th class="r">Na nota</th></tr></thead><tbody>' + extrato + '</tbody></table></div>' +
-      '<p class="dica">Soma dos trechos da zona do ativo (NAE, DEC e FEC depois da última limpeza efetiva de cada um); as lentes são do ativo. Os mesmos números do Priorizador do mapa.</p></section>' +
+      '<section><h3>De onde vem a nota</h3><p class="g-jan">Janela do NAE, DEC e FEC: <b>' + esc(V.janelaTxt ? V.janelaTxt(z.jan) : '12 meses') + '</b></p>' +
+      '<div class="tabela-wrap"><table class="tab-mini extrato"><thead><tr><th>Critério</th><th>No ' + (z.grupo ? 'trecho' : 'ativo') + '</th><th class="r">Na nota</th></tr></thead><tbody>' + extrato + '</tbody></table></div>' +
+      '<p class="dica">Soma dos trechos da zona do ativo; as lentes são do ativo. NAE, DEC e FEC: os 12 meses da Crítica ou, se o trecho (ou a zona do ativo) teve limpeza efetiva nesse período, só as ocorrências posteriores a ela. Limpeza efetiva: OS de faixa executadas que, somadas, cobrem ≥ 50% dos vãos (cada vão pela última execução). Os mesmos números do Priorizador do mapa.</p></section>' +
       (ids.length ? '<details class="g-mais" open><summary>Solicitações do app 2025-26 (' + ids.length + ')</summary>' + evSol + '<p class="dica">Pedidos de limpeza do app de faixa: não mudam a nota.</p></details>' : '');
     if (gaveta.matches && !manter) { gav.classList.add('aberta'); fundo.hidden = false; $('#fechar').focus(); }
     $('#fechar').addEventListener('click', fecharFicha);

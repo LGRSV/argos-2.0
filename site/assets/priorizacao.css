@@ -420,3 +420,4 @@ td.r, th.r { text-align: right }
 @media (max-width:340px){.pz-centro .score{grid-template-columns:28px 36px;gap:4px}}
 
 .pz-modo{display:flex;gap:8px}.pz-modo .botao[aria-pressed="true"]{border-color:var(--accent,#f08a5d);color:var(--accent,#f08a5d)}
+.g-jan{margin:0 0 6px;font-size:var(--t-sm);color:var(--muted)}.g-jan b{color:var(--fg)}

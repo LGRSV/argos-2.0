@@ -12,7 +12,8 @@
 // P2 ≥ 1,2, P3 ≥ 0,6, P4 abaixo. Pesos, bônus e cortes editáveis na tela.
 // DEC e FEC: contribuição das ocorrências do trecho no DEC (horas) e no FEC (interrupções) do conjunto ANEEL, pela Crítica, já
 // sem o que o PRODIST não conta; ocorrência expurgada como situação de emergência vale 0, como no indicador oficial (continua no
-// NAE). Janela de 12 meses (U12M) contada da data de referência; contam só as ocorrências depois da última limpeza efetiva.
+// NAE). Janela de 12 meses (U12M) contada da data de referência; contam só as ocorrências POSTERIORES à última limpeza efetiva
+// (04/12/2026: nos trechos novos do mapa, medida pelos vãos, com a soma de OS parciais e a zona do ativo; ver corteVaos e cortes).
 // Regra F5: T1 sem limpeza nos últimos P.t1Anos (3) anos ganha o "+3" da planilha, fica no mínimo P1 e vai ao topo do ranking
 // (entre si, pela nota). Conta como limpeza uma OS executada cobrindo ≥ 50% do trecho ou OS executadas no período que, somadas,
 // cubram ≥ 50%; T1 com menos de P.t1KmMin (0,5 km) fica fora da regra (segue pela nota). Solicitações do app de faixa não mudam
@@ -224,6 +225,79 @@ const VERA = (() => {
   // abertura de disjuntor (T1) ou religador (T2) do trecho, ou abrangência do DJ: o defeito está em ponto não identificado da zona
   const deProtecao = (t, o) => o.rg === 2 || (o.rg === 0 && t.c <= 2);
 
+  // (04/12/2026, pedido do dono: "recontar os indicadores a partir da última limpeza") a ÚLTIMA LIMPEZA EFETIVA medida pelos
+  // vãos (trechos novos do mapa, dados/trechos/<AL>.js). lv = [[dia, metros], ...]: de cada vão já limpo, o dia da última OS de
+  // faixa EXECUTADA nele e os metros do vão; total = metros do trecho (ou da zona). Devolve o dia D mais recente em que os vãos
+  // limpos de D em diante cobrem, somados, pelo menos cob (P.cobEfetiva = 50%) do total; null se nunca chegou a isso. É a regra
+  // de limpeza efetiva de sempre (uma OS cobrindo ≥ 50%) estendida à soma de OS parciais (como na F5), cada vão contado uma vez
+  // (OS repetida no mesmo vão não soma duas vezes). Uma OS pequena e recente não "zera" o trecho: só conta quando, com as
+  // outras depois de D, passa de 50%.
+  function corteVaos(lv, total, cob) {
+    if (!lv || !lv.length || !(total > 0)) return null;
+    const a = lv.slice().sort((p, q) => q[0] - p[0]), alvo = (cob == null ? 0.5 : cob) * total - 1e-9;
+    let s = 0;
+    for (const [d, m] of a) { s += m; if (s >= alvo) return d; }
+    return null;
+  }
+  // os cortes dos trechos novos de um alimentador: rows = [{ t (nome), z (trecho do ativo da zona), m (metros), lv }]. O corte de
+  // cada trecho é o MAIS RECENTE entre a última limpeza efetiva dele e a da zona do ativo (a zona inteira: o trecho do ativo e as
+  // derivações sem chave abaixo dele). Devolve { lf: [dia | null por trecho], zona: Map(trecho do ativo → dia | null) }
+  function cortes(rows, cob) {
+    const idx = new Map(rows.map((r, i) => [r.t, i])), zs = new Map();
+    rows.forEach((r, i) => { const z = idx.has(r.z) ? r.z : r.t; if (!zs.has(z)) zs.set(z, []); zs.get(z).push(i); });
+    const lf = rows.map((r) => corteVaos(r.lv, r.m, cob)), zona = new Map();
+    for (const [z, is] of zs) {
+      let tot = 0; const lv = [];
+      for (const i of is) { tot += rows[i].m || 0; if (rows[i].lv) for (const x of rows[i].lv) lv.push(x); }
+      const dz = corteVaos(lv, tot, cob);
+      zona.set(z, dz);
+      if (dz !== null) for (const i of is) if (lf[i] === null || dz > lf[i]) lf[i] = dz;
+    }
+    return { lf, zona };
+  }
+  // a janela do NAE, DEC e FEC de uma zona de ativo (para mostrar): R = avaliar().res, is = os trechos da zona, ih = o do ativo,
+  // dz = o corte da zona (cortes().zona), JW = { d0 (ms), fim (dia da referência), jan (dias da janela) }.
+  //   z = a última limpeza efetiva da ZONA (ISO), se caiu nos 12 meses; h = a do trecho do ativo (hn = o nome), se mais recente;
+  //   t = os outros trechos da zona com limpeza efetiva própria mais recente (ult = a última delas). Nada disso: 12 meses.
+  function janelaZona(R, is, ih, dz, JW) {
+    const j = { z: null, h: null, hn: '', t: 0, ult: null };
+    if (!R || !JW) return j;
+    const iso = (n) => new Date(JW.d0 + n * DIA).toISOString().slice(0, 10);
+    const zEf = dz != null && JW.fim - dz <= JW.jan ? dz : null;
+    let h = null, ult = null;
+    for (const i of is) {
+      const q = R[i], cj = q && q.f.corteJan;
+      if (cj == null || (zEf !== null && cj <= zEf)) continue;
+      if (i === ih) h = cj; else { j.t++; if (ult === null || cj > ult) ult = cj; }
+    }
+    j.z = zEf === null ? null : iso(zEf); j.h = h === null ? null : iso(h); j.hn = ih != null && R[ih] ? R[ih].t.n : ''; j.ult = ult === null ? null : iso(ult);
+    return j;
+  }
+  // "por trecho": a janela do trecho principal é a da zona dele; as outras zonas com limpeza efetiva contam como trechos à parte
+  function somaJan(g, z) {
+    const j = z.jan; if (!j) return;
+    const mx = (d) => { if (d && (!g.ult || d > g.ult)) g.ult = d; };
+    if (z.t === z.pr) { g.z = j.z; g.h = j.h; g.hn = j.hn; } else if (j.z || j.h) { g.t++; mx(j.z && j.h ? (j.h > j.z ? j.h : j.z) : j.z || j.h); }
+    g.t += j.t; mx(j.ult);
+  }
+  // o texto: "desde a limpeza de 12/03/2026", "desde a limpeza de 30/04/2026 no T1; o resto da zona: 12 meses" ou "12 meses"
+  function janelaTxt(j) {
+    if (!j) return '12 meses';
+    const br = (d) => d.split('-').reverse().join('/');
+    const mais = j.t ? (j.t === 1 ? '1 trecho da zona desde a limpeza dele, em ' : j.t + ' trechos da zona desde a limpeza deles, a última em ') + br(j.ult) : '';
+    if (j.z) return 'desde a limpeza de ' + br(j.z) + (mais ? '; ' + mais : '');
+    if (j.h) return 'desde a limpeza de ' + br(j.h) + ' no ' + j.hn + (mais ? '; ' + mais : '') + '; o resto da zona: 12 meses';
+    return '12 meses' + (mais ? ' (' + mais + ')' : '');
+  }
+  // curto, para a linha da tabela (ano com 2 dígitos, cabe ao lado do km): "limpeza 12/03/26", "limpeza parcial 30/04/26" ou ""
+  function janelaCurta(j) {
+    if (!j) return '';
+    const br = (d) => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4);
+    if (j.z) return 'limpeza ' + br(j.z);
+    const d = j.h || j.ult;
+    return d ? 'limpeza parcial ' + br(j.h && j.ult ? (j.h > j.ult ? j.h : j.ult) : d) : '';
+  }
+
   function avaliar(ctx, T, P, flags) {
     const ref = diaDe(ctx, P.ref), janela = P.janela * 30.44, per = periodo(ctx, P);
     const plano = new Set(P.planoPolos);
@@ -241,8 +315,12 @@ const VERA = (() => {
           if (f >= P.cobBloqueio && ref - d <= P.carencia[t.c] * 30.44 && (!bloq || d > bloq.d)) bloq = { d, cod, f };
         } else if (f >= 0.3 && (!cart || f > cart.f)) cart = { d, cod, f };
       }
-      // NAE, DEC e FEC contam só as ocorrências da janela depois da última limpeza efetiva: as de antes já foram tratadas.
+      // NAE, DEC e FEC contam só as ocorrências da janela POSTERIORES à última limpeza efetiva (a do mesmo dia sai: a limpeza
+      // costuma ser a resposta a ela): as de antes já foram tratadas. A última limpeza efetiva é a OS executada cobrindo ≥ 50%
+      // do trecho (ult) ou, nos trechos novos do mapa, o corte pelos vãos (t.lf, de cortes(): soma de OS parciais e a zona do
+      // ativo), o mais recente dos dois. Sem limpeza efetiva, a janela inteira (12 meses).
       // Clientes por evento, meses com evento e eventos nos últimos 90 dias (regras F1 e F4) usam a janela inteira.
+      const corte = Number.isFinite(t.lf) && (ult === null || t.lf > ult) ? t.lf : ult;
       // DEC e FEC: a contribuição de cada ocorrência no DEC (horas) e no FEC (interrupções) do conjunto ANEEL, pela Crítica
       // (t.dfc, mesma ordem de t.oc). Expurgada como situação de emergência (t.exp): 0, como no indicador oficial (nExp).
       // null = ocorrência não achada na Crítica: conta 0 e entra em nSem ("sem dado")
@@ -253,7 +331,7 @@ const VERA = (() => {
         const [d, cons, dur, col, rg] = t.oc[ix];
         const age = ref - d;
         if (age < 0 || age > janela) continue;
-        const pre = ult !== null && d < ult;
+        const pre = corte !== null && d <= corte;
         const ex = !!(exp && exp.has(ix)), x = dfc && !ex ? dfc[ix] || null : null;
         if (!pre) {
           n++;
@@ -267,7 +345,9 @@ const VERA = (() => {
         if (cons > cliMax) cliMax = cons;
         usadas.push({ d, cons, dur, col, rg, pre, ex, dh: ex ? 0 : x ? x[0] : null, fc: ex ? 0 : x ? x[1] : null });
       }
-      return { ult, parcial, soma3, nSoma3, bloq, cart, n, dec, fec, nSem, nExp, nJan, n90, posBloq, meses: meses.size, cliMax, usadas };
+      // corteJan: o corte que mexe na janela (a limpeza efetiva caiu dentro dos 12 meses); null = a janela inteira
+      const corteJan = corte !== null && ref - corte <= janela ? corte : null;
+      return { ult, corte, corteJan, parcial, soma3, nSoma3, bloq, cart, n, dec, fec, nSem, nExp, nJan, n90, posBloq, meses: meses.size, cliMax, usadas };
     });
     // DEC e FEC sem dado: sem o arquivo por ocorrência, ou com todas as ocorrências que contam não achadas na Crítica
     const semDfc = (f, t) => !ctx.dfc || (f.n > 0 && f.nSem === f.n) || (t.oc.length > 0 && t.dfc && !t.dfc.length);
@@ -517,7 +597,7 @@ const VERA = (() => {
     return { total, totalH, linhas, n: res.length };
   }
 
-  return { CRIT, BLOCOS, PESOS, GRUPOS, CHAVE_PESOS, pesosNavegador, gravaPesos, editados, pesoDe, VERSAO, parametrosPadrao, preparar, avaliar, textos, periodo, deProtecao, justificar, pacotes, retroativo, valor, dataDe, diaDe, fmtN, fmt1, fmtP, fmtD, fmtH, fmtV, fmtKm, pct, qtd };
+  return { CRIT, BLOCOS, PESOS, GRUPOS, CHAVE_PESOS, pesosNavegador, gravaPesos, editados, pesoDe, VERSAO, parametrosPadrao, preparar, avaliar, corteVaos, cortes, janelaZona, somaJan, janelaTxt, janelaCurta, textos, periodo, deProtecao, justificar, pacotes, retroativo, valor, dataDe, diaDe, fmtN, fmt1, fmtP, fmtD, fmtH, fmtV, fmtKm, pct, qtd };
 })();
 if (typeof window !== 'undefined') window.VERA = VERA;
 if (typeof module !== 'undefined') module.exports = VERA;

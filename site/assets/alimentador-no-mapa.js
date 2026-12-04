@@ -1383,6 +1383,11 @@
           for (const [k, m] of cov) { const o = LPo[k]; if (!o) continue; const ex = o.sit === 'EXECUTADA', d = ex ? o.data : o.criada; if (d) out.push([dia(d), ex ? 1 : 0, Math.min(1, m / ext), o.os_completa || o.os]); }
           return out;
         };
+        // (04/12, pedido do dono) o corte da nota: de cada vão já limpo, o dia da última OS EXECUTADA nele e os metros
+        // ([dia, metros] por trecho, somados por dia); VERA.cortes acha a última limpeza efetiva do trecho e da zona do ativo
+        const exV = new Map();
+        for (const [id, ks] of B.ksV) { let mx = null; for (const k of ks) { const o = LPo[k]; if (o && o.sit === 'EXECUTADA' && o.data && (!mx || o.data > mx)) mx = o.data; } if (mx) exV.set(id, mx); }
+        const lvDe = i => { const lv = new Map(); for (const j of B.vt[i]) { const d = exV.get(String(B.V[j][5])); if (d) { const n = dia(d); lv.set(n, (lv.get(n) || 0) + B.V[j][8]); } } return [...lv]; };
         const meta = u.D.meta || {};
         return { cod, se: meta.se || '', chave: JSON.stringify(PZ() ? PZ().get() : 0) + '|' + rcVersao(),
           lente: Number.isInteger(meta.lente) ? meta.lente : null, ocAte: (N.decfec && N.decfec.oc_ate) || null, d0: (N.decfec && N.decfec.d0) || '2026-01-01', temDf: !!N.decfec,
@@ -1390,7 +1395,7 @@
             return { t: r.nome, cls: r.cls, m: r.ext, nae: r.nae, dia: r.m.dia, vence: r.m.vence, vencida: r.m.vencida, sem: r.m.sem,
               ini: t.inicio, tipo: t.inicio_tipo, sub: t.sub || '', elo: t.elo || '', loc: t.loc || '', ll: t.ll || null, z: zona(t), oc: ocT[r.nome] || [], os: osDe(i),
               // (03/12) lentes do ativo [imagem, Meio Ambiente, Segurança, origem], solicitações do app 2025-26 e o trecho de cima
-              li: t.li || null, sol: t.sol || null, pai: t.pai || null }; }) };
+              li: t.li || null, sol: t.sol || null, pai: t.pai || null, lv: lvDe(i) }; }) };
       });
     }
 
