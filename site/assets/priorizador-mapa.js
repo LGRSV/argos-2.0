@@ -23,8 +23,17 @@
 // só depois da última limpeza efetiva DELE; F5 só no T1) e a zona soma: nota = Σ(0,3 NAE + 0,3 DEC + 0,2 FEC) dos trechos +
 // 0,1 × Lente do alimentador + 3 se o T1 cai na F5. Confiança: a mesma conta do VERA (parte dos pesos com dado real).
 // Clientes (opcional do priorizacao/) fica desligado.
+// (03/12, pedido do dono) A nota passa a usar os pesos do navegador (tela Pesos do priorizador, priorizacao/pesos.html, pela
+// engrenagem): grupo T1 e grupo dos demais (regra da planilha do dono; ver zonas() e aplica()). Lentes por ativo (imagem,
+// Meio Ambiente, Segurança) vêm dos trechos novos (gera_trechos_al.py, "li"). Colunas enxutas (Nota, NAE, DEC, FEC, IMG,
+// MA/Seg., Venc. km); o CSV traz tudo. Visões "Geral | App" (App = só os ativos com solicitação do app de faixa de
+// 2025-26) e "Por ativo | Por trecho" (Por trecho soma os ativos de cada trecho principal: o T1 do DJ ou o T2 de cada
+// religador, com os T3 que saem dele).
 (function () {
   'use strict';
+  const RAIZ_SITE = (() => { try { return new URL('../', document.currentScript.src).href; } catch (e) { return '../'; } })();
+  let VIS = 'geral', AGR = 'ativo';                        // visão e agrupamento do painel (ficam entre um polo e outro)
+  const SOLAPP = { p: null, ok: false, n: 0, tot: 0, ult: '', gerado: '', porAt: null };
   const NF0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
   const NF1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const SEM_ACENTO = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -72,8 +81,10 @@
     '.pr-ord button{all:unset;cursor:pointer;padding:3px 8px;border-radius:6px;font:600 11.5px var(--f-body,sans-serif);color:rgb(243 244 244 / .8)}.pr-ord button:hover{background:rgb(255 255 255 / .1)}' +
     '.pr-ord button[aria-pressed="true"]{background:var(--accent,#f08a5d);color:var(--on-accent,#14181b)}.pr-ord button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
     '.pr-f5{font-style:normal;font-size:10px;font-weight:700;padding:0 4px;border-radius:4px;background:rgb(240 138 93 / .25);color:var(--accent,#f08a5d)}' +
-    '.pr-nota{margin:0;font:500 11px var(--f-body,sans-serif);color:rgb(243 244 244 / .55);flex:none}' +
-    '@media (max-width:640px){.pr-tab th.c1{width:46px}.pr-tab th.c2{width:58px}.pr-tab th.c3{width:62px}.pr-tab td.v{font-size:11.5px}.pr-pan .pr-tab th.c1{width:44px}.pr-pan .pr-tab th.c2{width:58px}.pr-pan .pr-tab th.c3{width:58px}.pr-pan .pr-at th.c1{width:38px}.pr-pan .pr-at td.v{font-size:11px}}';
+    '.pr-nota{margin:0;font:500 11px var(--f-body,sans-serif);color:rgb(243 244 244 / .55);flex:none}.pr-nota a{color:inherit}' +
+    '.pr-vis{flex-wrap:wrap;gap:6px}.pr-seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:rgb(255 255 255 / .06)}' +
+    '.pr-pan .pr-tab th.c0{width:34px}.pr-pan .pr-tab th.c1{width:48px}.pr-pan .pr-at th.c1{width:44px}' +
+    '@media (max-width:640px){.pr-pan .pr-tab th.c0{width:28px}.pr-tab th.c1{width:46px}.pr-tab th.c2{width:58px}.pr-tab th.c3{width:62px}.pr-tab td.v{font-size:11.5px}.pr-pan .pr-tab th.c1{width:44px}.pr-pan .pr-tab th.c2{width:58px}.pr-pan .pr-tab th.c3{width:58px}.pr-pan .pr-at th.c1{width:38px}.pr-pan .pr-at td.v{font-size:11px}}';
 
   // a limpeza como em ranking-polos.js (limpeza()): metros por situação, pela regra de cada classe, contando da última OS
   function limpeza(P, lp, hoje, umAno, hojeIso) {
@@ -224,7 +235,13 @@
       };
       Promise.all([un(), un(), un()]).then(() => { if (SEL && SEL.ts === ts) { ts.fim = true; ts.v = null; painel(); } });
     }
-    // ---- a nota de cada zona de ativo de proteção (VERA.avaliar por trecho; a zona soma) ----
+    // ---- a nota de cada zona de ativo de proteção (VERA.avaliar por trecho dá os fatos; a zona soma) ----
+    // (03/12, regra da planilha do dono) a nota usa os pesos do navegador (tela Pesos do priorizador, VERA.pesosNavegador):
+    // grupo T1 (zona do DJ) = Lente de imagem, Lente de Meio Ambiente, NAE, DEC, FEC; demais = Lente de imagem, Lente de
+    // Segurança, NAE, DEC, FEC. nota = Σ peso × componente (NAE, DEC e FEC somados nos trechos da zona; lentes do ativo).
+    // Premissa do T1 ("mais de 3 anos desde a última execução"): a regra F5 do VERA (T1 sem limpeza efetiva nos últimos 3
+    // anos, ou sem registro, com 0,5 km ou mais) marca "T1 > 3 anos" e põe o ativo ACIMA dos demais na ordem pela Nota; o
+    // T1 limpo há menos de 3 anos fica com a nota do grupo T1, sem o topo. Nada soma fora dos pesos (o "+3" antigo saiu).
     const TIPO = { DJ: 'Disjuntor', RD: 'Religador', RL: 'Religador', FU: 'Chave fusível', FR: 'Fusível religadora', CF: 'Chave faca', IS: 'Interruptora', CT: 'Chave tripolar' };
     const tipoDe = r => (r.tipo === 'DJ' ? TIPO.DJ : r.tipo === 'RL' ? TIPO.RL : TIPO[r.sub] || (r.tipo === 'FU' ? 'Proteção' : 'Derivação sem proteção'));
     // as zonas de um alimentador (guardadas no cache dele: só dependem do arquivo, do prazo e das reclassificações)
@@ -246,30 +263,58 @@
       }
       const porZ = new Map(), idx = new Map(c.rows.map((r, i) => [r.t, i]));
       c.rows.forEach((r, i) => { const z = idx.has(r.z) ? r.z : r.t; if (!porZ.has(z)) porZ.set(z, []); porZ.get(z).push(i); });
+      // o trecho "principal" de cada zona (para Por trecho): sobe pelo pai até o T1 ou o T2 de um religador
+      const principal = t => { let r = c.rows[idx.get(t)], k = 0; while (r && !(r.cls === 'T1' || (r.cls === 'T2' && r.tipo === 'RL')) && r.pai && idx.has(r.pai) && k++ < 400) r = c.rows[idx.get(r.pai)]; return r && (r.cls === 'T1' || (r.cls === 'T2' && r.tipo === 'RL')) ? r.t : t; };
       for (const [z, is] of porZ) {
-        const h = c.rows[idx.get(z)], x = { al: cod, se: c.se, t: z, ativo: h.tipo === 'DJ' ? cod : h.ini, tipo: tipoDe(h), elo: h.elo, loc: h.loc, ll: h.ll, cls: h.cls, n: is.length,
-          m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, pNae: 0, pDec: 0, pFec: 0, pImg: 0, f5: false, bonus: 0, nota: 0, conf: 0,
-          lente: c.lente, s: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
+        const h = c.rows[idx.get(z)], li = Array.isArray(h.li) ? h.li : null;
+        const x = { al: cod, se: c.se, t: z, pr: principal(z), ativo: h.tipo === 'DJ' ? cod : h.ini, tipo: tipoDe(h), elo: h.elo, loc: h.loc, ll: h.ll, cls: h.cls, n: is.length,
+          m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, nota: 0, conf: 0, sol: new Set(),
+          img: li ? li[0] || 0 : c.lente || 0, ma: li ? li[1] || 0 : 0, seg: li ? li[2] || 0 : 0, lo: li ? li[3] : c.lente ? 'al' : 's',
+          s: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
         for (const i of is) {
           const r = c.rows[i];
           x.m += r.m; x.nae0 += r.nae; x.s.dia += r.dia; x.s.vence += r.vence; x.s.vencida += r.vencida; x.s.sem += r.sem;
+          (r.sol || []).forEach(n => x.sol.add(n));
           const q = R && R[i];
           if (!q) continue;
           x.nae += q.f.n; x.dec += q.f.dec; x.fec += q.f.fec; x.nSem += q.f.nSem; x.nExp += q.f.nExp; x.antes += q.f.nJan - q.f.n;
-          x.pNae += q.pts.nae; x.pDec += q.pts.dec; x.pFec += q.pts.fec;
-          if (q.topo) { x.f5 = true; x.bonus = Math.max(x.bonus, q.bonusT1); }
-          if (i === idx.get(z)) { x.pImg = q.pts.img; x.sit = q.status; }
+          if (q.topo) x.f5 = true;
+          if (i === idx.get(z)) x.sit = q.status;
         }
         if (!R) x.nae = x.nae0;
-        x.nota = R ? Math.round((x.pNae + x.pDec + x.pFec + x.pImg + x.bonus) * 1e6) / 1e6 : 0;
-        // confiança (a do VERA): parte dos pesos com dado real; DEC e FEC sem dado quando todas as ocorrências que contam estão sem
-        const W = V ? V.PESOS : { nae: 0.3, dec: 0.3, fec: 0.2, img: 0.1 }, semDf = !c.temDf || (x.nae > 0 && x.nSem === x.nae);
-        x.conf = (W.nae + (semDf ? 0 : W.dec + W.fec) + (x.lente ? W.img : 0)) / (W.nae + W.dec + W.fec + W.img);
+        x.semDf = !c.temDf || (x.nae > 0 && x.nSem === x.nae);
         x.kmvs = (x.s.vencida + x.s.sem) / 1000;
         if (x.m > 0 || x.nae0 > 0) zs.push(x);
       }
       return (c.zs = zs);
     }
+    // a nota com os pesos de agora (grupo T1 na zona/trecho T1, demais no resto) e a confiança (parte dos pesos com dado real)
+    function aplica(x, W) {
+      const w = x.cls === 'T1' ? W.t1 : W.dem, p = k => w[k] || 0;
+      x.g = x.cls === 'T1' ? 'T1' : 'Demais'; x.w = w;
+      x.pNae = p('nae') * x.nae; x.pDec = p('dec') * x.dec; x.pFec = p('fec') * x.fec; x.pImg = p('img') * x.img; x.pMa = p('ma') * x.ma; x.pSeg = p('seg') * x.seg;
+      x.nota = Math.round((x.pNae + x.pDec + x.pFec + x.pImg + x.pMa + x.pSeg) * 1e6) / 1e6;
+      x.lms = x.cls === 'T1' ? x.ma : x.seg;            // a lente do grupo: Meio Ambiente no T1, Segurança nos demais
+      x.topo = x.cls === 'T1' && x.f5;                  // premissa do T1: mais de 3 anos sem execução → acima dos demais
+      const tot = ['nae', 'dec', 'fec', 'img', 'ma', 'seg'].reduce((s, k) => s + p(k), 0) || 1;
+      x.conf = (p('nae') + (x.semDf ? 0 : p('dec') + p('fec')) + (x.img ? p('img') : 0) + (x.ma ? p('ma') : 0) + (x.seg ? p('seg') : 0)) / tot;
+      return x;
+    }
+    // solicitações do app de 2025-26 (dados/solicitacoes-app.json): a data e, além do "sol" de cada trecho (o gerador casou
+    // o Ativo Inicial no vão), o código do ativo inicial igual ao do ativo da zona
+    const chaveAt = t => { let k = String(t || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (/^\d+$/.test(k)) k = k.replace(/^0+/, '') || '0'; return k; };
+    function solApp() {
+      if (SOLAPP.p) return SOLAPP.p;
+      SOLAPP.p = fetch(RAIZ_SITE + 'dados/solicitacoes-app.json').then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => {
+        const s = ((j && j.s) || []).filter(x => /^202[56]/.test(String(x.d || '')));
+        SOLAPP.n = s.length; SOLAPP.tot = j && j.s ? j.s.length : 0; SOLAPP.gerado = j && j.gerado; SOLAPP.ult = s.reduce((m, x) => (x.d > m ? x.d : m), '');
+        SOLAPP.porAt = new Map();
+        for (const x of s) { const k = chaveAt(x.ai); if (k && k !== '0') { if (!SOLAPP.porAt.has(k)) SOLAPP.porAt.set(k, []); SOLAPP.porAt.get(k).push(x.i); } }
+        SOLAPP.ok = !!j; if (SEL) painel();
+      });
+      return SOLAPP.p;
+    }
+    const solDe = x => { const s = new Set(x.sol); const a = SOLAPP.porAt && SOLAPP.porAt.get(chaveAt(x.ativo)); if (a) a.forEach(n => s.add(n)); return s; };
     const trechos = () => {
       if (!SEL) return [];
       if (!SEL.ts || SEL.ts.k !== SEL.k) carrega();
@@ -284,35 +329,84 @@
       }
       return (ts.v = v);
     };
+    // a lista da visão (Geral | App) e do agrupamento (Por ativo | Por trecho), já com a nota dos pesos de agora
+    function linhas() {
+      const W = window.VERA ? window.VERA.pesosNavegador() : { t1: { img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }, dem: { img: 0.1, seg: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 } };
+      let zs = trechos();
+      zs.forEach(z => { z.solS = solDe(z); });
+      if (VIS === 'app') zs = zs.filter(z => z.solS.size);
+      if (AGR === 'ativo') return zs.map(z => aplica(z, W));
+      // Por trecho: soma os ativos de cada trecho principal (o T1 do DJ ou o T2 de um religador; os T3 entram no de cima)
+      const gs = new Map();
+      for (const z of zs) {
+        const k = z.al + '|' + z.pr;
+        let g = gs.get(k);
+        if (!g) {
+          g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: z.pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: z.pr === 'T1' ? 'T1' : 'T2', n: 0, nAt: 0,
+            m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), semDf: true,
+            s: { dia: 0, vence: 0, vencida: 0, sem: 0 }, kmvs: 0, sit: '', ativos: [] };
+          gs.set(k, g);
+        }
+        if (z.t === z.pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.sit = z.sit; g.cls = z.cls; }
+        g.nAt++; g.n += z.n; g.m += z.m; g.nae += z.nae; g.nae0 += z.nae0; g.dec += z.dec; g.fec += z.fec; g.nSem += z.nSem; g.nExp += z.nExp; g.antes += z.antes; g.kmvs += z.kmvs;
+        for (const k2 in g.s) g.s[k2] += z.s[k2];
+        if (z.f5 && z.cls === 'T1') g.f5 = true;
+        // as lentes do trecho: a maior entre os ativos dele (risco); a origem, a melhor
+        g.img = Math.max(g.img, z.img); g.ma = Math.max(g.ma, z.ma); g.seg = Math.max(g.seg, z.seg);
+        if (z.lo === 'a' || (z.lo === 'al' && g.lo === 's')) g.lo = z.lo;
+        if (!z.semDf) g.semDf = false;
+        z.solS.forEach(n => g.solS.add(n));
+        g.ativos.push(z.ativo);
+      }
+      for (const g of gs.values()) { if (!g.ll) { const z = zs.find(q => q.al === g.al && q.pr === g.t); if (z) { g.ll = z.ll; g.loc = z.loc; } } if (!g.ativo) g.ativo = g.t; }
+      return [...gs.values()].map(g => aplica(g, W));
+    }
     const NF2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const f2 = x => (x > 0 && x < 0.005 ? '<0,01' : NF2.format(x));
+    const lz = x => (x ? NF0.format(x) : '–');
     const PCOLS = [
-      { k: 'nota', rot: 'Nota', tip: 'Nota do priorizador: 0,3 NAE + 0,3 DEC + 0,2 FEC + 0,1 Lente + 3 no T1 da F5', c: 'c1', val: x => x.nota, fmt: x => f2(x.nota) },
-      { k: 'nae', rot: 'NAE', tip: 'Ocorrências de vegetação na zona depois da última limpeza efetiva (12 meses)', c: 'c1', val: x => x.nae, fmt: x => NF0.format(x.nae) },
+      { k: 'nota', rot: 'Nota', tip: 'Σ peso × componente (pesos do navegador: T1 ou demais). T1 com mais de 3 anos sem execução fica acima', c: 'c1', val: x => x.nota, fmt: x => f2(x.nota) },
+      { k: 'nae', rot: 'NAE', tip: 'Ocorrências de vegetação depois da última limpeza efetiva (12 meses)', c: 'c1', val: x => x.nae, fmt: x => NF0.format(x.nae) },
       { k: 'dec', rot: 'DEC', tip: 'Horas de DEC do conjunto (Crítica)', c: 'c1', val: x => x.dec, fmt: x => f2(x.dec) },
       { k: 'fec', rot: 'FEC', tip: 'Interrupções de FEC do conjunto (Crítica)', c: 'c1', val: x => x.fec, fmt: x => f2(x.fec) },
+      { k: 'img', rot: 'IMG', tip: 'Lente de imagem (1 a 4) do ativo; sem dado do ativo, a do alimentador', c: 'c0', val: x => x.img, fmt: x => lz(x.img) },
+      { k: 'lms', rot: 'MA/ Seg.', tip: 'Lente de Meio Ambiente (T1) ou de Segurança (demais), 1 a 4', c: 'c0', val: x => x.lms, fmt: x => lz(x.lms) },
       { k: 'vs', rot: 'Venc. km', tip: 'Km vencidos pelo prazo da classe (Configurações) mais os sem registro de limpeza', c: 'c1', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
     ];
     const ORD = [['nota', 'Nota'], ['nae', 'NAE'], ['vs', 'Venc. km']];
     const ordena = () => {
       const col = PCOLS.find(c => c.k === SEL.ord) || PCOLS[0];
-      const v = trechos().slice().sort((a, b) => (SEL.desc ? -1 : 1) * (col.val(a) - col.val(b)) || b.nota - a.nota || b.nae - a.nae || b.dec - a.dec || b.kmvs - a.kmvs || a.al.localeCompare(b.al) || a.t.localeCompare(b.t));
+      // pela Nota (decrescente), o T1 da premissa dos 3 anos vem antes de todos
+      const topo = col.k === 'nota' && SEL.desc;
+      const v = linhas().sort((a, b) => (topo ? b.topo - a.topo : 0) || (SEL.desc ? -1 : 1) * (col.val(a) - col.val(b)) || b.nota - a.nota || b.nae - a.nae || b.dec - a.dec || b.kmvs - a.kmvs || a.al.localeCompare(b.al) || a.t.localeCompare(b.t));
       v.forEach((x, i) => { x.pos = i + 1; });
       return v;
     };
+    const dataBr = d => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
     function painel() {
       if (!pn) return;
       if (!SEL) { pn.hidden = true; pn.innerHTML = ''; if (cb.pos) cb.pos(); return; }
+      solApp();
       const v = ordena(), vis = v.slice(0, SEL.mostra), ts = SEL.ts, rolo = pn.querySelector('.pr-sc'), top = rolo ? rolo.scrollTop : 0;
+      const un = AGR === 'trecho' ? ['trecho', 'trechos'] : ['ativo', 'ativos'];
       pn.hidden = false;
-      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${ts && !ts.fim ? `carregando ${NF0.format(ts.feitos)}/${NF0.format(ts.total)}…` : NF0.format(v.length) + ' ativos'}</small>` +
+      const seg = (k, ops, at) => `<span class="pr-seg" role="group" aria-label="${k === 'vis' ? 'Visão' : 'Agrupar'}">` + ops.map(([v2, n]) => `<button type="button" data-${k}="${v2}" aria-pressed="${at === v2}">${n}</button>`).join('') + '</span>';
+      pn.innerHTML = `<div class="pr-ph"><b>${esc(SEL.tipo === 'reg' ? 'Regional ' + SEL.nome : SEL.nome)}</b><small>${ts && !ts.fim ? `carregando ${NF0.format(ts.feitos)}/${NF0.format(ts.total)}…` : NF0.format(v.length) + ' ' + un[v.length === 1 ? 0 : 1]}</small>` +
         '<button type="button" class="pr-csv" data-csv="1" title="Baixar planilha (CSV)" aria-label="Baixar planilha (CSV)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px!important;height:17px!important;min-height:0!important;max-height:none!important"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></button></div>' +
+        '<div class="pr-ord pr-vis">' + seg('vis', [['geral', 'Geral'], ['app', 'App']], VIS) + seg('agr', [['ativo', 'Por ativo'], ['trecho', 'Por trecho']], AGR) + '</div>' +
         '<div class="pr-ord" role="group" aria-label="Ordenar"><span>Ordenar:</span>' + ORD.map(([k, n]) => `<button type="button" data-po="${k}" aria-pressed="${SEL.ord === k}">${n}</button>`).join('') + '</div>' +
-        '<div class="pr-sc">' + (vis.length ? '<table class="pr-tab pr-at"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">Ativo</span></th>' +
+        '<div class="pr-sc">' + (vis.length ? '<table class="pr-tab pr-at"><thead><tr><th class="n" scope="col">#</th><th class="nm" scope="col"><span style="padding:0 4px">' + (AGR === 'trecho' ? 'Trecho' : 'Ativo') + '</span></th>' +
         PCOLS.map(c => `<th scope="col" class="${c.c}"${c.k === SEL.ord ? ` aria-sort="${SEL.desc ? 'descending' : 'ascending'}"` : ''}><button type="button" data-po="${c.k}" title="${esc(c.tip)}">${esc(c.rot)}</button></th>`).join('') + '</tr></thead><tbody>' +
-        vis.map((x, i) => `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(x.tipo + ' ' + x.ativo + ' · ' + x.al + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + (x.f5 ? ' · T1 sem limpeza (F5)' : ''))}"><span>${esc(x.tipo)} ${esc(x.ativo)}${x.f5 ? ' <em class="pr-f5">F5</em>' : ''}</span><small>${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}</small></button></td>` +
-          PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>').join('') + '</tbody></table>' +
-        (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">' + (ts && !ts.fim ? 'carregando…' : '–') + '</p>') + '</div>';
+        vis.map((x, i) => {
+          const tag = x.topo ? ' <em class="pr-f5" title="T1 com mais de 3 anos desde a última execução de faixa (ou sem registro): acima dos demais">T1 &gt;3a</em>' : '';
+          const nm = x.grupo ? `${esc(x.al)} · ${esc(x.t)}` : `${esc(x.tipo)} ${esc(x.ativo)}`;
+          const sub = x.grupo ? `${NF0.format(x.nAt)} ${x.nAt === 1 ? 'ativo' : 'ativos'} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}` : `${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km${x.loc ? ' · ' + esc(x.loc) : ''}`;
+          const dica = (x.grupo ? x.al + ' · ' + x.t + ' · ' + x.nAt + ' ativos' : x.tipo + ' ' + x.ativo + ' · ' + x.al) + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + ' · pesos ' + x.g + (x.solS.size ? ' · ' + x.solS.size + ' solicitação(ões) do app 2025-26' : '');
+          return `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(dica)}"><span>${nm}${tag}</span><small>${sub}</small></button></td>` +
+            PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>';
+        }).join('') + '</tbody></table>' +
+        (v.length > vis.length ? `<button type="button" class="pr-mais" data-pmais="1">+ ${NF0.format(Math.min(POR_VEZ, v.length - vis.length))}</button>` : '') : '<p class="pr-vz">' + (ts && !ts.fim ? 'carregando…' : VIS === 'app' ? 'Nenhum ativo com solicitação do app de 2025-26.' : '–') + '</p>') + '</div>' +
+        `<p class="pr-nota">${SOLAPP.ok ? `App: ${NF0.format(SOLAPP.n)} solicitações de 2025-26 · até ${dataBr(SOLAPP.ult)} · base de ${dataBr(SOLAPP.gerado)}` : 'App: solicitações não carregadas'} · <a href="#" data-pesos="1">pesos</a></p>`;
       pn._v = vis;
       const r2 = pn.querySelector('.pr-sc'); if (r2 && top) r2.scrollTop = top;
       if (cb.pos) cb.pos();
@@ -322,6 +416,9 @@
         e.stopPropagation();
         const o = e.target.closest('button[data-po]');
         if (o && SEL) { if (SEL.ord === o.dataset.po) SEL.desc = !SEL.desc; else { SEL.ord = o.dataset.po; SEL.desc = true; } painel(); const f = pn.querySelector(`button[data-po="${SEL.ord}"]`); if (f) f.focus({ preventScroll: true }); return; }
+        const vb = e.target.closest('button[data-vis],button[data-agr]');
+        if (vb && SEL) { if (vb.dataset.vis) VIS = vb.dataset.vis; else AGR = vb.dataset.agr; SEL.mostra = POR_VEZ; painel(); const f = pn.querySelector(vb.dataset.vis ? `button[data-vis="${VIS}"]` : `button[data-agr="${AGR}"]`); if (f) f.focus({ preventScroll: true }); return; }
+        if (e.target.closest('[data-pesos]')) { e.preventDefault(); if (cb.pesos) cb.pesos(); return; }
         if (e.target.closest('button[data-pmais]') && SEL) { SEL.mostra += POR_VEZ; painel(); return; }
         if (e.target.closest('button[data-csv]')) { baixaCsv(ordena()); return; }
         const li = e.target.closest('tbody tr');
@@ -329,20 +426,36 @@
         if (x) { cb.abreTrecho(x.al, x.t, x.ll); cb.fecha(); }
       };
     }
+    // pesos mudados (tela Pesos do priorizador: nesta página pelo 'argos-pesos', em outra aba ou no iframe pelo 'storage')
+    const repesa = () => { if (SEL && pn && pn.isConnected) painel(); };
+    if (!window.__argosPesosOuve) {
+      window.__argosPesosOuve = true;
+      document.addEventListener('argos-pesos', () => { if (window.__argosRepesa) window.__argosRepesa(); });
+      window.addEventListener('storage', e => { if (e.key === 'argos-pesos-prior' && window.__argosRepesa) window.__argosRepesa(); });
+      window.addEventListener('pageshow', e => { if (e.persisted && window.__argosRepesa) window.__argosRepesa(); });
+    }
+    window.__argosRepesa = repesa;
     const baixaCsv = v => {
       const num = (n, d) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
       const cel = t => { t = String(t == null ? '' : t); return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-      const cab = ['Posição', 'Ativo', 'Tipo', 'Elo', 'Latitude', 'Longitude', 'Localidade', 'Alimentador', 'Subestação', 'Polo', 'Regional', 'Classe', 'Trecho do ativo', 'Trechos na zona', 'Km',
-        'Nota', 'NAE', 'DEC (h)', 'FEC', 'Lente de imagem', 'T1 sem limpeza (F5)', 'Soma F5', 'Confiança (0 a 10)', 'Parcela NAE', 'Parcela DEC', 'Parcela FEC', 'Parcela Lente',
-        'Situação no trecho do ativo (OS de faixa)', 'Ocorrências sem DEC/FEC', 'Expurgadas', 'Ocorrências antes da última limpeza', 'NAE total do mapa', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'];
-      const lin = v.map(x => [x.pos, x.ativo, x.tipo, x.elo, x.ll ? num(x.ll[0], 6) : '', x.ll ? num(x.ll[1], 6) : '', x.loc, x.al, x.se, x.polo, x.reg, x.cls, x.t, x.n, num(x.m / 1000, 3),
-        num(x.nota, 4), x.nae, num(x.dec, 6), num(x.fec, 6), x.lente || '', x.f5 ? 'sim' : 'não', num(x.bonus, 2), num(10 * x.conf, 1), num(x.pNae, 4), num(x.pDec, 4), num(x.pFec, 4), num(x.pImg, 4),
-        x.sit || '', x.nSem, x.nExp, x.antes, x.nae0, num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)]);
+      const ORIG = { a: 'ativo', al: 'alimentador', s: 'sem dado' };
+      const cab = ['Posição', 'Visão', 'Agrupamento', AGR === 'trecho' ? 'Ativo do trecho' : 'Ativo', 'Tipo', 'Elo', 'Latitude', 'Longitude', 'Localidade', 'Alimentador', 'Subestação', 'Polo', 'Regional', 'Classe',
+        'Grupo de pesos', 'Trecho', AGR === 'trecho' ? 'Ativos no trecho' : 'Trechos na zona', 'Km',
+        'Nota', 'NAE', 'DEC (h)', 'FEC', 'Lente de imagem', 'Lente de Meio Ambiente', 'Lente de Segurança', 'Origem das lentes',
+        'Peso NAE', 'Peso DEC', 'Peso FEC', 'Peso Lente imagem', 'Peso Lente MA', 'Peso Lente Seg.', 'Parcela NAE', 'Parcela DEC', 'Parcela FEC', 'Parcela Lente imagem', 'Parcela Lente MA', 'Parcela Lente Seg.',
+        'T1 > 3 anos sem execução (acima dos demais)', 'Confiança (0 a 10)', 'Solicitações do app 2025-26', 'Nº das solicitações (dados/solicitacoes-app.json)',
+        'Situação no trecho do ativo (OS de faixa)', 'Ocorrências sem DEC/FEC', 'Expurgadas', 'Ocorrências antes da última limpeza', 'NAE total do mapa', 'Km em dia', 'Km a vencer', 'Km vencida', 'Km sem registro', 'Km vencida + sem registro'].concat(AGR === 'trecho' ? ['Ativos'] : []);
+      const lin = v.map(x => [x.pos, VIS === 'app' ? 'App' : 'Geral', AGR === 'trecho' ? 'Por trecho' : 'Por ativo', x.ativo, x.tipo, x.elo, x.ll ? num(x.ll[0], 6) : '', x.ll ? num(x.ll[1], 6) : '', x.loc, x.al, x.se, x.polo, x.reg, x.cls,
+        x.g, x.t, x.grupo ? x.nAt : x.n, num(x.m / 1000, 3),
+        num(x.nota, 4), x.nae, num(x.dec, 6), num(x.fec, 6), x.img || '', x.ma || '', x.seg || '', ORIG[x.lo] || '',
+        ...['nae', 'dec', 'fec', 'img', 'ma', 'seg'].map(k => num(x.w[k] || 0, 4)), num(x.pNae, 4), num(x.pDec, 4), num(x.pFec, 4), num(x.pImg, 4), num(x.pMa, 4), num(x.pSeg, 4),
+        x.topo ? 'sim' : 'não', num(10 * x.conf, 1), x.solS.size, [...x.solS].sort((a, b) => a - b).join(' '),
+        x.sit || '', x.nSem, x.nExp, x.antes, x.nae0, num(x.s.dia / 1000, 3), num(x.s.vence / 1000, 3), num(x.s.vencida / 1000, 3), num(x.s.sem / 1000, 3), num(x.kmvs, 3)].concat(AGR === 'trecho' ? [x.ativos.join(' ')] : []));
       const txt = '﻿' + [cab].concat(lin).map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
       const slug = SEM_ACENTO(SEL.nome).replace(/[^a-z0-9]+/g, '-');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
-      a.download = `ativos-${SEL.tipo === 'reg' ? 'regional-' : ''}${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `${AGR === 'trecho' ? 'trechos' : 'ativos'}-${VIS === 'app' ? 'app-' : ''}${SEL.tipo === 'reg' ? 'regional-' : ''}${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     };

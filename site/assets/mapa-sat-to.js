@@ -860,7 +860,7 @@
     engBt = document.createElement('button');
     engBt.type = 'button'; engBt.className = 'st-eng'; engBt.hidden = true;
     engBt.setAttribute('aria-expanded', 'false'); engBt.setAttribute('aria-controls', 'st-cfg'); engBt.setAttribute('aria-label', 'Configurações');
-    engBt.title = 'Configurações: prazo de vencimento da faixa por classe e reclassificações';
+    engBt.title = 'Configurações: prazo de vencimento da faixa por classe, reclassificações e pesos do priorizador';
     engBt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px!important;height:18px!important;min-height:0!important;max-height:18px!important"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
     frBt = frCard.firstChild;
     frBt.addEventListener('click', () => { if (estado === 'on') poeDivisas(!divisasOn); });
@@ -924,6 +924,9 @@
     '.st-pop[hidden]{display:none}.st-pop-h{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 8px;font:700 13px var(--f-body,sans-serif)}' +
     '.st-pop-h button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:6px;font:400 18px/28px var(--f-body,sans-serif)}.st-pop-h button:hover{background:rgba(255,255,255,.1)}' +
     '.st-pop-h button:focus-visible{outline:2px solid var(--foco-mapa,#fde047)}' +
+    '.st-pesos{position:fixed;inset:0;z-index:5000;background:#0b0e10}.st-pesos iframe{display:block;width:100%;height:100%;border:0}' +
+    '.st-cfg-pesos{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);cursor:pointer;font:600 var(--t-sm,13px) var(--f-body,sans-serif)}' +
+    '.st-cfg-pesos:hover{background:rgba(255,255,255,.16)}.st-cfg-pesos:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
     '.st-chipsdir{position:absolute;right:60px;top:12px;z-index:12;display:flex;justify-content:flex-end;max-width:calc(100% - 560px);pointer-events:none}.st-chipsdir>.alm-chips{pointer-events:auto;justify-content:flex-end}' +
     '@media (max-width:900px){.st-chipsdir{max-width:calc(100% - 190px)}}' +
@@ -945,6 +948,12 @@
     const raiz = document.createElement('div');
     raiz.className = 'st-cfg-corpo';
     raiz.append(window.ARGOS_PRAZO ? window.ARGOS_PRAZO.painel() : Object.assign(document.createElement('p'), { textContent: 'config-faixa.js não carregou.' }));
+    // (03/12, pedido do dono) Pesos do priorizador: outra tela (priorizacao/pesos.html), em tela cheia por cima do mapa
+    const pw = document.createElement('div');
+    pw.className = 'st-cfg-ab';
+    pw.innerHTML = '<button type="button" class="st-cfg-pesos" data-cfg-pesos="1">Pesos do priorizador <span aria-hidden="true">›</span></button>';
+    pw.firstChild.addEventListener('click', () => { configuracoes(false, false); abrePesos(); });
+    raiz.append(pw);
     // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js, o padrão desde 03/12) ou a página completa antiga
     const ab = document.createElement('div');
     ab.className = 'st-cfg-ab';
@@ -955,6 +964,26 @@
     raiz.append(ab);
     return raiz;
   }
+  // a tela dos pesos (03/12): um iframe em tela cheia; o "Voltar" dela (ou Esc) manda 'fecha-pesos'. Os pesos ficam no
+  // localStorage (o evento 'storage' chega a esta página e o ranking do Priorizador refaz a nota); ao fechar, avisa de novo
+  let pesosEl = null;
+  function abrePesos() {
+    if (pesosEl) return;
+    pesosEl = document.createElement('div');
+    pesosEl.className = 'st-pesos';
+    pesosEl.setAttribute('role', 'dialog'); pesosEl.setAttribute('aria-modal', 'true'); pesosEl.setAttribute('aria-label', 'Pesos do priorizador');
+    pesosEl.innerHTML = `<iframe title="Pesos do priorizador" src="${RAIZ}priorizacao/pesos.html"></iframe>`;
+    document.body.append(pesosEl);
+    const ifr = pesosEl.firstChild;
+    ifr.addEventListener('load', () => { try { ifr.contentWindow.focus(); } catch (e) { /* outra origem */ } });
+  }
+  function fechaPesos() {
+    if (!pesosEl) return;
+    pesosEl.remove(); pesosEl = null;
+    document.dispatchEvent(new CustomEvent('argos-pesos', { detail: window.VERA ? window.VERA.pesosNavegador() : null }));
+    if (engBt) engBt.focus({ preventScroll: true });
+  }
+  window.addEventListener('message', e => { if (e.data && e.data.argos === 'fecha-pesos' && pesosEl && e.source === pesosEl.firstChild.contentWindow) fechaPesos(); });
   // menus suspensos (05/12, pedido do dono): fecham sozinhos ~400 ms depois de o mouse sair do menu e do botão que o abre
   // (voltar a eles cancela); no celular (toque) fecham ao tocar fora. Quem está mexendo num campo do menu (seletor `guarda`)
   // não é interrompido pelo mouse: só o clique fora fecha
@@ -1026,8 +1055,8 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261203n2'),
-    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=202612030900'),   // (03/12) a nota do priorizacao/, por ativo
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261203p1'),
+    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261203p1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
   // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
@@ -1041,7 +1070,7 @@
     const lx = prMenu.offsetLeft + prMenu.offsetWidth + 8, larg = caixa.clientWidth - (lado.offsetLeft + lx) - 12, junto = !celular() && larg >= 340;
     if (junto) {
       prPan.style.left = lx + 'px'; prPan.style.top = prMenu.offsetTop + 'px';
-      prPan.style.width = Math.min(540, larg) + 'px'; prPan.style.maxHeight = livre + 'px';
+      prPan.style.width = Math.min(600, larg) + 'px'; prPan.style.maxHeight = livre + 'px';
     } else {
       const hm = Math.round(livre * 0.42);
       prMenu.style.maxHeight = hm + 'px';
@@ -1094,7 +1123,7 @@
       linhasAl: async cod => { const M = await carregaAlm(); return M.linhas ? M.linhas(cod) : null; },
       vaiPolo: n => vaiArea(achaArea(Dv.pol, n)), vaiReg: n => vaiArea(achaArea(Dv.reg, n)), abreAl: cod => abreAl(cod),
       corPolo: n => { const a = achaArea(Dv.pol, n); return a && a.cor ? `var(--polo-${a.cor})` : '#8a949b'; },
-      fecha: () => priorizador(false, false), pos: posPr,
+      fecha: () => priorizador(false, false), pos: posPr, pesos: () => abrePesos(),
     });
     const em = prCard.querySelector('.pr-t em');
     if (em && !prCtl.sel) em.textContent = prCtl.polos + ' polos';
@@ -3983,7 +4012,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261203nota'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261203p1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
