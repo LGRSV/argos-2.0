@@ -321,6 +321,7 @@
     const hoje = F.hoje || new Date().toISOString().slice(0, 10), lims = {};
     const sitDe = (venc, c) => { if (!venc) return 'sem'; if (venc < hoje) return 'vencida'; const l = lims[c] || (lims[c] = somaMeses(hoje, PZ() ? PZ().janela(c) : 12)); return venc <= l ? 'vence' : 'dia'; };
     F.sitTot = [0, 0, 0, 0];
+    F.sitTotC = { T1: [0, 0, 0, 0], T2: [0, 0, 0, 0] };   // (a mesma conta por classe: as colunas T1 e T2 da legenda)
     for (const a of F.als) {
       // as datas das OS do alimentador em cada ano e de cada trecho em cada ano: [a mais antiga, a mais recente] (a linha O
       // junta as OS do mesmo lugar: data é a mais recente, datas todas elas)
@@ -339,7 +340,7 @@
         t.prazo = pz;
         t.venc = t.ult ? somaMeses(t.ult.slice(0, 10), pz) : '';
         t.sitV = sitDe(t.venc, t.cls);
-        if (!t.pec.length) { F.sitTot[SIT.indexOf(t.sitV)] += t.m; continue; }
+        if (!t.pec.length) { F.sitTot[SIT.indexOf(t.sitV)] += t.m; if (F.sitTotC[t.cls]) F.sitTotC[t.cls][SIT.indexOf(t.sitV)] += t.m; continue; }
         for (const pc of t.pec) {
           const y = pc.anos[0];
           if (!y) { pc.data = pc.dataMax = pc.vence = pc.venceMax = ''; pc.sit = 'sem'; pc.est = false; }
@@ -354,6 +355,7 @@
             pc.sit = sitDe(pc.vence, t.cls); pc.sitMax = sitDe(pc.venceMax, t.cls);
           }
           F.sitTot[SIT.indexOf(pc.sit)] += pc.m;
+          if (F.sitTotC[t.cls]) F.sitTotC[t.cls][SIT.indexOf(pc.sit)] += pc.m;
         }
       }
     }
@@ -591,6 +593,9 @@
       '.lg-h b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
       '.lg-sub{min-width:0;font:500 11.5px/1.25 var(--f-body,sans-serif);color:var(--lg-mute)}' +
       '.lg-g{display:grid;grid-template-columns:repeat(2,179px);gap:0 4px}.lg-g.c2{grid-template-columns:repeat(2,179px)}.lg-g:not(.c2):not(.c1) .lg-l{grid-column:span 2}' +
+      '.lg-g.ctb{grid-template-columns:minmax(0,1fr) repeat(3,62px);gap:0 2px;width:362px;max-width:100%}.lg-g.ctb>*{min-height:19px;align-items:center}' +
+      '.lg-th{display:flex;padding:0 6px;font:700 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--lg-mute)}.lg-th small{margin-left:5px;font:500 10.5px/1.2 var(--f-mono,monospace);letter-spacing:0;text-transform:none}.lg-th.n{justify-content:flex-end}' +
+      '.lg-g.ctb em.n{display:flex;justify-content:flex-end;padding:0 6px;font:600 11.5px/1 var(--f-mono,monospace);font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.lg-g.ctb em.lg-off{color:var(--lg-mute);opacity:.55}' +
       '.lg-g.c1{grid-template-columns:minmax(0,362px)}.lg-dz{font:500 11px/1.2 var(--f-body,sans-serif);opacity:.72;margin-left:2px}' +
       '.lg-ctl{display:flex;padding:1px 4px 2px}.st-leg>.lg-semtopo:first-child>.lg-ctl{padding-right:30px}' +
       '.st-fa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:0;min-height:20px;padding:0 6px;border-radius:6px;' +
@@ -681,7 +686,7 @@
       // celular: a coluna de cima para antes do Tela cheia (a fileira das camadas vai até a beira); a legenda na largura
       // toda, acima do Satélite | Ruas (que no celular fica embaixo à esquerda)
       '@media (max-width:640px){.st-lado{left:8px;top:8px;gap:6px;max-width:calc(100% - 16px)}.st-lado>.st-topo,.st-lado>.st-olho{max-width:calc(100% - 48px)}' +
-      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c1{grid-template-columns:minmax(0,1fr)}' +
+      '.st-lgs{left:8px;right:8px;bottom:58px;max-width:none}.st-aviso{width:100%}.lg-g.ctb{width:100%}.lg-g{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-g.c1{grid-template-columns:minmax(0,1fr)}' +
       '.st-mun{width:auto;padding:9px 10px 10px;gap:4px}.st-mun-h b{font-size:var(--t-lg,17px)}.st-mun .st-mun-pr{display:none}' +
       '.st-sat.leaflet-container .leaflet-control-attribution{font-size:9px}}' +
       '@media (prefers-reduced-motion:reduce){.st-card,.st-sat .mt-mn,.st-sat .mt-fio,.st-sat .mt-pino{animation:none}.lg-min svg{transition:none}}';
@@ -1420,8 +1425,15 @@
       if (m) ult = m;
       return m;
     };
-    const poe = (cod, i, m) => { const v = S[cod] || (S[cod] = [0, 0, 0, 0]); v[i] += m; };
-    const reparte = (ls, i, total) => {
+    // (04/12, legenda em tabela) além da situação, a mesma repartição guarda o m por classe (SC: situação) e por classe e ano
+    // da última limpeza, sem registro, criadas e pendentes (AC: as chaves de chavesPc); vale para as colunas T1 e T2
+    const SC = {}, AC = {};
+    const poe = (cod, i, m, cls, ks) => {
+      const v = S[cod] || (S[cod] = [0, 0, 0, 0]); v[i] += m;
+      const c = SC[cod] || (SC[cod] = { T1: [0, 0, 0, 0], T2: [0, 0, 0, 0] }); if (c[cls]) c[cls][i] += m;
+      const a = AC[cod] || (AC[cod] = { T1: {}, T2: {} }); if (a[cls]) for (const k of ks) a[cls][k] = (a[cls][k] || 0) + m;
+    };
+    const reparte = (ls, i, total, cls, ks) => {
       const por = new Map();
       let soma = 0;
       for (const l of ls) for (let j = 1; j < l.length; j++) {
@@ -1431,16 +1443,17 @@
         if (!m) continue;
         por.set(m.cod, (por.get(m.cod) || 0) + d); soma += d;
       }
-      if (soma) por.forEach((d, cod) => poe(cod, i, total * d / soma));
+      if (soma) por.forEach((d, cod) => poe(cod, i, total * d / soma, cls, ks));
     };
     for (const a of F.als) for (const t of a.tr) {
       if (!t.pec.length) {
         const i = SIT.indexOf(t.sitV);
-        if (t.ls.length) reparte(t.ls, i, t.m); else if (t.pt) { const m = mun(t.pt[0], t.pt[1]); if (m) poe(m.cod, i, t.m); }
+        if (t.ls.length) reparte(t.ls, i, t.m, t.cls, ['sem']); else if (t.pt) { const m = mun(t.pt[0], t.pt[1]); if (m) poe(m.cod, i, t.m, t.cls, ['sem']); }
         continue;
       }
-      for (const pc of t.pec) reparte(pc.ls, SIT.indexOf(pc.sit), pc.m);
+      for (const pc of t.pec) reparte(pc.ls, SIT.indexOf(pc.sit), pc.m, t.cls, chavesPc(pc));
     }
+    F.sitMunCC = SC; F.anoMunC = AC;
     return (F.sitMunC = S);
   }
   // vista Por ano: m de cada ano (o mais recente de cada vão), sem registro, criadas (c) e pendentes (p) no nível aberto
@@ -1451,6 +1464,49 @@
     for (const c of cods) { const v = F.ano[c]; if (v) for (const k in v) t[k] = (t[k] || 0) + v[k]; }
     return t;
   }
+  // as chaves da vista Por ano em que um pedaço entra: o ano da limpeza mais recente (ou 'sem'), mais 'c' (criadas) e 'p' (pendentes)
+  const chavesPc = pc => [pc.anos.length ? String(pc.anos[0]) : 'sem'].concat(pc.mk.includes('c') ? ['c'] : [], pc.mk.includes('p') ? ['p'] : []);
+  // (04/12, legenda em tabela) os mesmos km por classe: {T1, T2} com a situação (na ordem de SIT) e {T1, T2} com cada chave
+  // (ano, sem, c, p), no nível aberto. No estado, a soma exata dos pedaços; num nível, a dos municípios dele (T1 + T2 de cada
+  // chave fecha com o km antigo, o combinado: o total do município é o do arquivo, só a divisão T1/T2 vem da geometria)
+  function kmFaixaCls() {
+    const t = { T1: [0, 0, 0, 0], T2: [0, 0, 0, 0] };
+    if (!F || !F.sitTotC) return t;
+    const a = areaDe(niv);
+    if (!a) return { T1: F.sitTotC.T1.slice(), T2: F.sitTotC.T2.slice() };
+    sitMun();
+    const SC = F.sitMunCC, cods = a.tipo === 'mun' ? [a.m.cod] : a.ms.map(m => m.cod);
+    for (const c of cods) { const v = SC[c]; if (v) for (const k of ['T1', 'T2']) for (let i = 0; i < 4; i++) t[k][i] += v[k][i]; }
+    return t;
+  }
+  function kmAnoCls() {
+    const t = { T1: {}, T2: {} };
+    if (!F) return t;
+    if (!F.anoClsE) {
+      const E = { T1: {}, T2: {} };
+      for (const a of F.als) for (const tr of a.tr) {
+        if (!E[tr.cls]) continue;
+        if (!tr.pec.length) { E[tr.cls].sem = (E[tr.cls].sem || 0) + tr.m; continue; }
+        for (const pc of tr.pec) for (const k of chavesPc(pc)) E[tr.cls][k] = (E[tr.cls][k] || 0) + pc.m;
+      }
+      F.anoClsE = E;
+    }
+    const E = F.anoClsE, a = areaDe(niv);
+    if (!a) return E;
+    sitMun();
+    const A = F.anoMunC, cods = a.tipo === 'mun' ? [a.m.cod] : a.ms.map(m => m.cod);
+    for (const c of cods) {
+      const v = F.ano[c], sh = A[c];
+      if (!v) continue;
+      for (const k in v) {
+        let s1 = sh ? sh.T1[k] || 0 : 0, s2 = sh ? sh.T2[k] || 0 : 0;
+        if (!(s1 + s2)) { s1 = E.T1[k] || 0; s2 = E.T2[k] || 0; }
+        const z = s1 + s2;
+        if (z) { t.T1[k] = (t.T1[k] || 0) + v[k] * s1 / z; t.T2[k] = (t.T2[k] || 0) + v[k] * s2 / z; }
+      }
+    }
+    return t;
+  }
   const seletorFx = () => `<span class="st-vfx" role="group" aria-label="Vista da limpeza de faixa">` +
     `<button type="button" data-vfx="ano" aria-pressed="${vistaFx === 'ano'}" title="Cada vão pelo ano da limpeza mais recente">Por ano</button>` +
     `<button type="button" data-vfx="sit" aria-pressed="${vistaFx === 'sit'}" title="Cada vão pela situação: última limpeza + prazo da classe (T1 ${esc(prazoTxt('T1'))}, T2 ${esc(prazoTxt('T2'))}; muda na engrenagem, Configurações)">Vencimento</button></span>`;
@@ -1458,7 +1514,6 @@
   function legenda() {
     const d = dono();
     let h = d === 'faixa' ? legFaixa() : d === 'insp' ? legInsp() : d === 'nae' ? legNae() : legRede(d === 'neutro');
-    if (d === 'faixa' && !legAl()) h += legT3();         // (com alimentador aberto, a Faixa dele já conta T1, T2 e T3)
     if (cams.has('faixa')) h += legOs();
     if (cams.has('faixa')) h += legSol();
     if (d === 'faixa' && cams.has('insp')) h += legInsp(true);
@@ -1474,31 +1529,48 @@
   // (03/12, pedido do dono: "uma legenda só") com um alimentador aberto, a legenda é a mesma, com os km dele (o ativo: a
   // classificação do mapa, T1/T2/T3 ligados); null sem alimentador aberto
   const legAl = () => { try { return alInt && ALM && !ALM.carregando() ? ALM.legenda() : null; } catch (e) { return null; } };
+  // (04/12, pedido do dono) a legenda da Faixa é UMA TABELA: linhas (anos, ou as situações) × colunas T1, T2 e T3, km, alinhada
+  // à direita. A primeira célula é a ficha que liga e desliga a linha no mapa (data-ano, data-sit, data-nx: o mesmo clique de
+  // antes, vale para T1, T2 e T3); sem k, só diz. Cada n[] é em m (null/0: traço); texto (…) vai como veio
+  const kmN = m => (typeof m === 'string' ? m : !(m > 0) ? '–' : Math.round(m / 1000) < 1 ? '<1' : NF0.format(Math.round(m / 1000)));
+  function tabela(rotulo, linhas) {
+    let h = `<span class="lg-th">${rotulo}</span>` + ['T1', 'T2', 'T3'].map(c => `<span class="lg-th n">${c}</span>`).join('');
+    for (const r of linhas) {
+      const o = r.f, i = `<i${o.cls ? ` class="${o.cls}"` : ''}${o.cor ? ` style="background:${o.cor}"` : ''} aria-hidden="true"></i>`, corpo = `${i}<span>${o.nome}</span>`;
+      h += (o.k ? `<button type="button" class="st-fa lg-fl" data-${o.k}="${esc(o.v)}" aria-pressed="${!!o.on}" title="${esc(o.dica || 'Mostrar ou esconder')}">${corpo}</button>`
+        : `<span class="st-fa st-semreg lg-fl"${o.dica ? ` title="${esc(o.dica)}"` : ''}>${corpo}</span>`) +
+        r.n.map(m => `<em class="n${o.k && !o.on ? ' lg-off' : ''}">${kmN(m)}</em>`).join('');
+    }
+    return h;
+  }
+  // o T3 (faixa_t3.json, no estado todo): false com o botão T3 desligado, null carregando, ou {ano: m}
+  const t3Dados = () => (!querFaixa() || !t3On ? false : t3Km);
+  const t3Cel = (d, a) => (d === false ? '–' : d === null ? '…' : d[a]);
+  const SIT_TAB = ['vencida', 'vence', 'dia', 'sem'];     // a ordem da tabela do Vencimento
   function legFaixa() {
-    const la = legAl();
+    const la = legAl(), C3 = ['T1', 'T2', 'T3'];
     if (la && vistaFx === 'ano') {
-      const anos = Object.keys(la.ano).map(Number).filter(a => la.ano[a] > 0).sort((x, y) => y - x);
-      return secao('Faixa', `${esc(la.cod)} · km pelo ano da última limpeza (T1/T2/T3 ligados)`,
-        anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(la.ano[a]), dica: `Mostrar ou esconder o que foi limpo em ${a}` })).join('') +
-        ficha({ cor: FUNDOCOR, nome: 'Sem registro', num: kmC(la.sem), dica: 'Vãos sem limpeza registrada (pendentes)' }), seletorFx());
+      const anos = [...new Set(C3.flatMap(c => Object.keys(la.anoC[c]).map(Number)))].filter(a => C3.some(c => la.anoC[c][a] > 0)).sort((x, y) => y - x);
+      return secao('Faixa', '', tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, dica: `Mostrar ou esconder o que foi limpo em ${a}` }, n: C3.map(c => la.anoC[c][a]) }))
+        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: C3.map(c => la.semC[c]) }])), seletorFx(), 'tb');
     }
-    if (la) return secao('Faixa', `${esc(la.cod)} · km · situação hoje (prazo da classe de cada vão)`,
-      SIT_LEG.map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(la.sit[x]), dica: `${SIT_NOME[x]}: mostrar ou esconder` })).join(''), seletorFx(), 2);
+    if (la) return secao('Faixa', '', tabela('km', SIT_TAB.map(x => ({ f: { k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], dica: `${SIT_NOME[x]}: mostrar ou esconder` }, n: C3.map(c => la.sitC[c][x]) }))), seletorFx(), 'tb');
+    const d3 = t3Dados();
     if (vistaFx === 'ano') {
-      const pronta = ativo === conjA && F, k = kmAno(), sub = 'km de T1/T2 pelo ano da última limpeza' + onde();
+      const pronta = ativo === conjA && F, sub = 'km de T1/T2 pelo ano da última limpeza' + onde();
       if (!pronta) return secao('Faixa', sub, conjA.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
-      const anos = F.anos.filter(a => k[a] > 0);
-      return secao('Faixa', sub,
-        anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o que foi limpo em ${a}` })).join('') +
-        ficha({ cor: FUNDOCOR, nome: 'Sem registro', num: kmC(k.sem || 0), dica: 'Vãos sem limpeza registrada (pendentes)' }) +
-        [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k[x] > 0).map(([x, nome, cls]) =>
-          ficha({ k: 'nx', v: x, on: nexeOn.has(x), cls, nome, num: kmC(k[x]), dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` })).join(''),
-        seletorFx());
+      const k = kmAnoCls(), anos = [...new Set(F.anos.concat(d3 ? Object.keys(d3).map(Number) : []))].filter(a => k.T1[a] > 0 || k.T2[a] > 0 || (d3 && d3[a] > 0)).sort((x, y) => y - x);
+      return secao('Faixa', sub, tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, dica: `Mostrar ou esconder o que foi limpo em ${a}` }, n: [k.T1[a], k.T2[a], t3Cel(d3, a)] }))
+        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: [k.T1.sem, k.T2.sem, '–'] }],
+          [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k.T1[x] > 0 || k.T2[x] > 0).map(([x, nome, cls]) =>
+            ({ f: { k: 'nx', v: x, on: nexeOn.has(x), cls, nome, dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` }, n: [k.T1[x], k.T2[x], '–'] })))), seletorFx(), 'tb');
     }
-    const pronta = ativo === conjF && F, k = kmFaixa();
-    const sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
+    const pronta = ativo === conjF && F, sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
     if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
-    return secao('Faixa', sub, SIT_LEG.map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[SIT.indexOf(x)]), dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` })).join(''), seletorFx(), 2);
+    const k = kmFaixaCls(), k3 = {};
+    if (d3) for (const a of Object.keys(d3)) { const x = sitT3(a); k3[x] = (k3[x] || 0) + d3[a]; }
+    return secao('Faixa', sub, tabela('km', SIT_TAB.map(x => ({ f: { k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` },
+      n: [k.T1[SIT.indexOf(x)], k.T2[SIT.indexOf(x)], d3 === false ? '–' : d3 === null ? '…' : k3[x]] }))), seletorFx(), 'tb');
   }
   // (04/12) as linhas TRACEJADAS coloridas de perto são do botão Solicitações (cor = prioridade), não da situação da faixa
   function legSol() {
@@ -3122,7 +3194,7 @@
   // (sitPedacos), o conjunto da vista Vencimento montado de novo (as linhas são agrupadas pela situação; o de antes sai
   // quando o novo entra, troca), a legenda, o cartão e o alimentador aberto (alimentador-no-mapa.js ouve o mesmo evento)
   function novoPrazo() {
-    if (F) { sitPedacos(F); F.sitMunC = null; }
+    if (F) { sitPedacos(F); F.sitMunC = null; F.anoMunC = null; }
     const velho = conjF;
     if (velho.montando) { setTimeout(novoPrazo, 200); return; }
     conjF = novoConj('faixa', carregaFaixa, criaFaixa);
@@ -3155,17 +3227,6 @@
     for (const l of ls) for (let i = 1; i < l.length; i++) { const la = (l[i][0] + l[i - 1][0]) / 2 * Math.PI / 180; m += Math.hypot((l[i][0] - l[i - 1][0]) * 111195, (l[i][1] - l[i - 1][1]) * 111195 * Math.cos(la)); }
     return m;
   };
-  function legT3() {
-    if (!querFaixa() || !t3On) return '';
-    if (!t3Km) return secao('T3', '', carregaFicha('', 'o T3'));
-    const anos = Object.keys(t3Km).map(Number).sort((x, y) => y - x);
-    if (vistaFx === 'ano') return secao('T3', '',
-      anos.map(a => ficha({ k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, num: kmC(t3Km[a]), dica: `Mostrar ou esconder o T3 limpo em ${a}` })).join(''));
-    const k = {};
-    for (const a of anos) { const x = sitT3(a); k[x] = (k[x] || 0) + t3Km[a]; }
-    return secao('T3', '',
-      SIT_LEG.filter(x => k[x] > 0).map(x => ficha({ k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], num: kmC(k[x]), dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` })).join(''), '', 2);
-  }
   function estiloT3() {
     if (!map || !fxT3L.length) return;
     const z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1, w = 5 * k;
@@ -3983,7 +4044,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261203nota'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261205n2'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

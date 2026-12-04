@@ -1317,16 +1317,19 @@
     function legDe(B) {
       if (!B) return null;
       const ano = {}, sit = { dia: 0, vence: 0, vencida: 0, sem: 0 }, km = { T1: 0, T2: 0, T3: 0 };
+      // (04/12, legenda em tabela) os mesmos números por classe (as colunas T1, T2 e T3): ano da última limpeza, sem registro, situação
+      const anoC = { T1: {}, T2: {}, T3: {} }, semC = { T1: 0, T2: 0, T3: 0 }, sitC = { T1: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T2: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T3: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
       let sem = 0;
       for (let j = 0; j < B.V.length; j++) {
         const v = B.V[j], c = B.VC[j], m = v[8];
         km[c] += m;
         if (!clsOn(c)) continue;
         const u = B.ultV.get(String(v[5]));
-        if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; } else sem += m;
-        sit[situ(u, c)] += m;
+        if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; anoC[c][a] = (anoC[c][a] || 0) + m; } else { sem += m; semC[c] += m; }
+        const x = situ(u, c);
+        sit[x] += m; sitC[c][x] += m;
       }
-      return { cod: B.cod, km, ano, sem, sit, nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
+      return { cod: B.cod, km, ano, sem, sit, anoC, semC, sitC, nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
     }
     // com mais de um: a soma de todos (os meses da Crítica: do mais antigo ao mais novo entre eles)
     // (03/12, pedido do dono: chips) o painel é do alimentador ativo (o chip escolhido), não a soma de todos
