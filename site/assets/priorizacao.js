@@ -207,8 +207,8 @@
     dec: () => 'Horas que essas ocorrências pesam no DEC do conjunto ANEEL, pela Crítica (momentânea, dia crítico e expurgada valem 0).' + semDF,
     fec: () => 'Interrupções que elas pesam no FEC do conjunto ANEEL, pela Crítica (mesmas exclusões).' + semDF,
     img: () => 'Nota do alimentador de 1 a 4 (aba Lente de imagem da planilha); sem lente vale 0.' + (ctx.img ? '' : ' Lente de imagem não carregada.'),
-    ma: () => 'Só no grupo T1. Por ativo de proteção (mapa); aqui, sem dado por trecho: vale 0.',
-    seg: () => 'Só no grupo dos demais trechos. Por ativo de proteção (mapa); aqui, sem dado por trecho: vale 0.',
+    ma: () => 'Nos dois grupos (T1 e demais). Por ativo de proteção (mapa); aqui, sem dado por trecho: vale 0.',
+    seg: () => 'Saiu da nota em 04/12/2026 (os dois grupos usam a Lente de Meio Ambiente).',
     cli: () => 'UCs ligadas nos trafos do trecho e a jusante (planilha UC por trafo), por mil. Entra só com Clientes marcado no topo.',
     f5: () => 'Soma na nota (padrão 0: a planilha de 03/12 põe o T1 acima dos demais pela ordem). T1 com a última limpeza efetiva há mais de ' + anos() + ', ou sem nenhuma, e com ' + fmtP(S.P.t1KmMin ?? 0.5) + ' km ou mais. Vai também a P1 e ao topo (regra F5).',
   };
@@ -489,7 +489,7 @@
     const lin = (nome, cor, dado, sub, valor, peso, p) => '<tr' + (p > 0 ? '' : ' class="zero"') + '><td><span class="amostra" style="background:' + cor + '"></span> ' + nome + '</td><td>' + dado + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') +
       '</td><td class="r num"><b>' + fmtV(p) + '</b><span class="sub">× ' + fmtP(peso) + '</span></td></tr>';
     const imp = V.BLOCOS.find((b) => b.k === 'imp').cor, his = V.BLOCOS.find((b) => b.k === 'his').cor;
-    const lenteG = z.cls === 'T1' ? ['Lente de Meio Ambiente', z.ma, w.ma, z.pMa] : ['Lente de Segurança', z.seg, w.seg, z.pSeg];
+    const lenteG = ['Lente de Meio Ambiente', z.ma, w.ma, z.pMa];   // (04/12: nos dois grupos; a de Segurança saiu)
     const extrato = lin('NAE', his, fmtN(z.nae), z.antes ? fmtN(z.antes) + ' até a última limpeza (não ' + (z.antes === 1 ? 'conta' : 'contam') + ')' : '', z.nae, w.nae, z.pNae) +
       lin('DEC', his, fmtH(z.dec) + ' h', z.nSem ? fmtN(z.nSem) + ' sem dado na Crítica' : '', z.dec, w.dec, z.pDec) +
       lin('FEC', his, fmtH(z.fec), z.nExp ? fmtN(z.nExp) + ' expurgada(s)' : '', z.fec, w.fec, z.pFec) +

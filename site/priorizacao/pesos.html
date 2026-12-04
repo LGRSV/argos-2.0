@@ -2,12 +2,16 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Pesos do priorizador</title>
+<title>Configurações de faixa</title>
 <!-- (03/12/2026, pedido do dono) A tela dos pesos do Priorizador: a regra da planilha do dono em dois grupos (T1 e demais
      trechos), cada um com 5 pesos editáveis (a MESMA fórmula: soma de peso × componente). Os pesos ficam só neste
      navegador (localStorage 'argos-pesos-prior', VERA.gravaPesos de assets/priorizacao-motor.js); o ranking do mapa
      (priorizador-mapa.js) e a página priorizacao/ passam a usá-los. Aberta pela engrenagem do mapa (Configurações >
-     Pesos do priorizador), em tela cheia por cima do mapa, ou direto por este endereço. -->
+     Pesos do priorizador), em tela cheia por cima do mapa, ou direto por este endereço.
+     (04/12/2026, pedido do dono) vira "Configurações de faixa": os pesos e, numa seção própria abaixo, o prazo de vencimento
+     da faixa por classe (T1/T2/T3 em meses, o mesmo localStorage 'argos-prazo-meses' de assets/config-faixa.js, que o mapa
+     lê: aberto em outra aba, recalcula pelo evento 'storage'). O prazo saiu do menu do mapa. Os demais trechos usam a
+     Lente de Meio Ambiente (MER), como o T1 (a de Segurança saiu; o peso guardado passa para ela). -->
 <script>(function(){var t;try{t=localStorage.getItem('tema')}catch(e){}document.documentElement.dataset.theme=t==='claro'?'light':'dark'})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -44,10 +48,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .pe code{font-family:var(--f-mono)}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .st{min-height:18px;color:var(--ok);font-size:12.5px}
+.pz{margin-top:18px}.pz p{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+.pz .lin{grid-template-columns:1fr 120px}.pz .lin i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px;background:var(--c)}
+.pz .num input{padding-right:52px}
 </style></head>
 <body><main class="pw">
-<div class="pw-h"><h1>Pesos do priorizador</h1><button type="button" class="bt" id="volta">Voltar</button></div>
-<p class="pw-sub">Nota = soma de peso × componente. Fica só neste navegador; o ranking do mapa e a Priorização usam estes pesos.</p>
+<div class="pw-h"><h1>Configurações de faixa</h1><button type="button" class="bt" id="volta">Voltar</button></div>
+<p class="pw-sub">Pesos do priorizador (nota = soma de peso × componente) e prazo de vencimento da faixa. Fica só neste navegador; o mapa, o ranking e a Priorização usam estes valores.</p>
 <form id="f" novalidate><div class="gr">
   <section class="g" aria-labelledby="g-t1">
     <h2 id="g-t1">Priorização de T1</h2>
@@ -69,13 +76,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 <div class="acoes"><button type="button" class="bt" id="padrao">Restaurar padrão</button><span class="st" id="st" role="status"></span></div>
 </form>
 <p class="pe">NAE, DEC e FEC: vegetação, 12 meses, depois da última limpeza. Lentes: nota de 1 a 4 por ativo (sem dado vale 0). O T1 que cumpre a premissa dos 3 anos fica no topo do ranking.</p>
+<form id="pz" class="g pz" novalidate aria-labelledby="pz-t">
+  <h2 id="pz-t">Prazo de vencimento da faixa</h2>
+  <p>Meses entre uma limpeza e a próxima, por classe. Vale para a vista Vencimento, as cores, a legenda e o painel do alimentador no mapa, e para os km vencidos do ranking.</p>
+  <div data-pz></div>
+  <p id="pz-av"></p>
+  <div class="acoes"><button type="submit" class="bt pri">Aplicar</button><button type="button" class="bt" id="pz-padrao">Padrão (3 · 48 · 60)</button><span class="st" id="pz-st" role="status"></span></div>
+</form>
 </main>
-<script src="../assets/priorizacao-motor.js?v=20261207n1"></script>
+<script src="../assets/priorizacao-motor.js?v=20261208v1"></script>
+<script src="../assets/config-faixa.js?v=20261208v1"></script>
 <script>
 (function () {
   'use strict';
   const V = window.VERA;
-  const ROT = { img: ['Lente de imagem (MER)', 'risco de imagem'], ma: ['Lente de Meio Ambiente (MER)', 'só T1'], seg: ['Lente de Segurança', 'só demais'],
+  const ROT = { img: ['Lente de imagem (MER)', 'risco de imagem'], ma: ['Lente de Meio Ambiente (MER)', 'risco ambiental'], seg: ['Lente de Segurança', 'fora da nota'],
     nae: ['NAE Veg', 'ocorrências'], dec: ['DEC Veg', 'horas do conjunto'], fec: ['FEC Veg', 'interrupções do conjunto'] };
   const pct = x => Math.round(x * 1000) / 10;
   const f = document.getElementById('f'), st = document.getElementById('st');
@@ -116,6 +131,28 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && window.parent !== window) window.parent.postMessage({ argos: 'fecha-pesos' }, location.origin === 'null' ? '*' : location.origin); });
   desenha();
   st.textContent = V.editados() ? 'Pesos editados neste navegador.' : '';
+  // (04/12) o prazo de vencimento por classe (config-faixa.js: ARGOS_PRAZO grava em 'argos-prazo-meses' e avisa)
+  const PZ = window.ARGOS_PRAZO, fz = document.getElementById('pz'), pst = document.getElementById('pz-st');
+  const COR = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
+  function prazos() {
+    if (!PZ) { fz.querySelector('[data-pz]').innerHTML = '<p>config-faixa.js não carregou.</p>'; return; }
+    const P = PZ.get();
+    fz.querySelector('[data-pz]').innerHTML = ['T1', 'T2', 'T3'].map(c => `<div class="lin"><label for="pz-${c}"><i style="--c:${COR[c]}"></i>${c}<small>padrão ${PZ.padrao[c]} meses · agora ${PZ.texto(c)}</small></label>` +
+      `<div class="num"><input id="pz-${c}" name="${c}" type="number" inputmode="numeric" min="1" max="240" step="1" value="${P[c]}"><span>meses</span></div></div>`).join('');
+    const j = PZ.janela('T1');
+    document.getElementById('pz-av').textContent = `"Vence em breve": falta até 12 meses, ou 1/3 do prazo se ele for curto (T1 agora: ${j} ${j === 1 ? 'mês' : 'meses'}).`;
+  }
+  fz.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!PZ) return;
+    const novo = {}, ruins = [];
+    for (const c of ['T1', 'T2', 'T3']) { const v = Number(fz.elements[c].value); if (Number.isFinite(v) && v >= 1 && v <= 240) novo[c] = Math.round(v); else ruins.push(c); }
+    PZ.poe(novo); prazos();
+    pst.textContent = ruins.length ? `${ruins.join(', ')}: use de 1 a 240 meses (ficou o de antes).` : 'Prazos aplicados.';
+  });
+  document.getElementById('pz-padrao').addEventListener('click', () => { if (!PZ) return; PZ.poe(PZ.padrao); prazos(); pst.textContent = 'Prazos do padrão.'; });
+  document.addEventListener('argos-prazo', () => { if (!fz.contains(document.activeElement)) prazos(); });
+  prazos();
 })();
 </script>
 </body></html>

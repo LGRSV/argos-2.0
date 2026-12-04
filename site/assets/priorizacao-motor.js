@@ -49,12 +49,14 @@ const VERA = (() => {
   const VERSAO = 'planilha-2026-12-03';   // gravada nas validações; as de antes usavam a nota de 0 a 100 por faixas
   // (03/12/2026, planilha do dono) dois grupos de pesos, a MESMA fórmula (soma de peso × componente):
   //   Priorização de T1: Lente de imagem 10%, Lente de Meio Ambiente 10%, NAE Veg 30%, DEC Veg 30%, FEC Veg 20%
-  //   Priorização dos demais trechos: Lente de imagem 10%, Lente de Segurança 10%, NAE Veg 30%, DEC Veg 30%, FEC Veg 20%
-  // O trecho (ou a zona do ativo) T1 usa o grupo t1; os outros, o dem. Os pesos editados na tela "Pesos do priorizador"
+  //   Priorização dos demais trechos: Lente de imagem 10%, Lente de Meio Ambiente 10%, NAE Veg 30%, DEC Veg 30%, FEC Veg 20%
+//   (04/12/2026, pedido do dono: a Lente de Segurança saiu; os dois grupos usam a de Meio Ambiente. O peso "seg" guardado
+//   no navegador antes disso passa para "ma" no grupo dos demais: pesosNavegador)
+  // O trecho (ou a zona do ativo) T1 usa o grupo t1; os outros, o dem. Os pesos editados na tela "Configurações de faixa"
   // (priorizacao/pesos.html) ficam no navegador (localStorage 'argos-pesos-prior'); mudar avisa pelo evento 'argos-pesos'.
   const GRUPOS = Object.freeze({
     t1: Object.freeze({ img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }),
-    dem: Object.freeze({ img: 0.1, seg: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }),
+    dem: Object.freeze({ img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }),
   });
   const CHAVE_PESOS = 'argos-pesos-prior';
   const copiaG = (g) => ({ t1: Object.assign({}, g.t1), dem: Object.assign({}, g.dem) });
@@ -63,7 +65,11 @@ const VERA = (() => {
     const o = copiaG(GRUPOS);
     try {
       const j = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem(CHAVE_PESOS) || 'null') : null;
-      if (j && typeof j === 'object') for (const g of ['t1', 'dem']) for (const k of Object.keys(o[g])) { const v = j[g] && +j[g][k]; if (Number.isFinite(v) && v >= 0 && v <= 10) o[g][k] = v; }
+      if (j && typeof j === 'object') for (const g of ['t1', 'dem']) for (const k of Object.keys(o[g])) {
+        // (04/12) a migração: o grupo dos demais guardado com a Lente de Segurança (seg) e sem a de Meio Ambiente (ma)
+        const kk = g === 'dem' && k === 'ma' && j.dem && j.dem.ma === undefined && j.dem.seg !== undefined ? 'seg' : k;
+        const v = j[g] && +j[g][kk]; if (Number.isFinite(v) && v >= 0 && v <= 10) o[g][k] = v;
+      }
     } catch (e) { /* sem storage: o padrão */ }
     return o;
   }

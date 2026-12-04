@@ -310,7 +310,7 @@
       const principal = t => { let r = c.rows[idx.get(t)], k = 0; while (r && !(r.cls === 'T1' || (r.cls === 'T2' && r.tipo === 'RL')) && r.pai && idx.has(r.pai) && k++ < 400) r = c.rows[idx.get(r.pai)]; return r && (r.cls === 'T1' || (r.cls === 'T2' && r.tipo === 'RL')) ? r.t : t; };
       for (const [z, is] of porZ) {
         const h = c.rows[idx.get(z)], li = Array.isArray(h.li) ? h.li : null;
-        const x = { al: cod, se: c.se, t: z, pr: principal(z), ativo: h.tipo === 'DJ' ? cod : h.ini, tipo: tipoDe(h), elo: h.elo, loc: h.loc, ll: h.ll, cls: h.cls, n: is.length,
+        const x = { al: cod, se: c.se, t: z, mt: h.m, pr: principal(z), ativo: h.tipo === 'DJ' ? cod : h.ini, tipo: tipoDe(h), elo: h.elo, loc: h.loc, ll: h.ll, cls: h.cls, n: is.length,
           m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, nota: 0, conf: 0, sol: new Set(),
           img: li ? li[0] || 0 : c.lente || 0, ma: li ? li[1] || 0 : 0, seg: li ? li[2] || 0 : 0, lo: li ? li[3] : c.lente ? 'al' : 's',
           s: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
@@ -338,7 +338,7 @@
       x.g = x.cls === 'T1' ? 'T1' : 'Demais'; x.w = w;
       x.pNae = p('nae') * x.nae; x.pDec = p('dec') * x.dec; x.pFec = p('fec') * x.fec; x.pImg = p('img') * x.img; x.pMa = p('ma') * x.ma; x.pSeg = p('seg') * x.seg;
       x.nota = Math.round((x.pNae + x.pDec + x.pFec + x.pImg + x.pMa + x.pSeg) * 1e6) / 1e6;
-      x.lms = x.cls === 'T1' ? x.ma : x.seg;            // a lente do grupo: Meio Ambiente no T1, Segurança nos demais
+      x.lms = x.ma;                                     // (04/12) a lente de Meio Ambiente nos dois grupos (a de Segurança saiu)
       x.topo = x.cls === 'T1' && x.f5;                  // premissa do T1: mais de 3 anos sem execução → acima dos demais
       const tot = ['nae', 'dec', 'fec', 'img', 'ma', 'seg'].reduce((s, k) => s + p(k), 0) || 1;
       x.conf = (p('nae') + (x.semDf ? 0 : p('dec') + p('fec')) + (x.img ? p('img') : 0) + (x.ma ? p('ma') : 0) + (x.seg ? p('seg') : 0)) / tot;
@@ -415,7 +415,7 @@
       { k: 'dec', rot: 'DEC', tip: 'Horas de DEC do conjunto (Crítica)', c: 'c1', val: x => x.dec, fmt: x => f2(x.dec) },
       { k: 'fec', rot: 'FEC', tip: 'Interrupções de FEC do conjunto (Crítica)', c: 'c1', val: x => x.fec, fmt: x => f2(x.fec) },
       { k: 'img', rot: 'IMG', tip: 'Lente de imagem (1 a 4) do ativo; sem dado do ativo, a do alimentador', c: 'c0', val: x => x.img, fmt: x => lz(x.img) },
-      { k: 'lms', rot: 'MA/ Seg.', tip: 'Lente de Meio Ambiente (T1) ou de Segurança (demais), 1 a 4', c: 'c0', val: x => x.lms, fmt: x => lz(x.lms) },
+      { k: 'lms', rot: 'MA', tip: 'Lente de Meio Ambiente (MER), 1 a 4 (T1 e demais)', c: 'c0', val: x => x.lms, fmt: x => lz(x.lms) },
       { k: 'vs', rot: 'Venc. km', tip: 'Km vencidos pelo prazo da classe (Configurações) mais os sem registro de limpeza', c: 'c1', val: x => x.kmvs, fmt: x => NF1.format(x.kmvs) },
     ];
     const ORD = [['nota', 'Nota'], ['nae', 'NAE'], ['vs', 'Venc. km']];
@@ -447,8 +447,11 @@
           const tag = x.topo ? ' <em class="pr-f5" title="T1 com mais de 3 anos desde a última execução de faixa (ou sem registro): acima dos demais">T1 &gt;3a</em>' : '';
           const nm = x.grupo ? `${esc(x.al)} · ${esc(x.t)}` : `${esc(x.tipo)} ${esc(x.ativo)}`;
           const jc = window.VERA && window.VERA.janelaCurta ? window.VERA.janelaCurta(x.jan) : '';
-          const sub = (x.grupo ? `${NF0.format(x.nAt)} ${x.nAt === 1 ? 'ativo' : 'ativos'} · ${NF1.format(x.m / 1000)} km` : `${esc(x.al)} · ${esc(x.cls)} · ${NF1.format(x.m / 1000)} km`) + (jc ? ' · ' + esc(jc) : '') + (x.loc ? ' · ' + esc(x.loc) : '');
-          const dica = (x.grupo ? x.al + ' · ' + x.t + ' · ' + x.nAt + ' ativos' : x.tipo + ' ' + x.ativo + ' · ' + x.al) + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + ' · pesos ' + x.g + (x.solS.size ? ' · ' + x.solS.size + ' solicitação(ões) do app 2025-26' : '') + ' · NAE, DEC e FEC: ' + janTxt(x) + (x.antes ? ' (' + x.antes + ' ocorrência(s) antes da limpeza não contam)' : '');
+          // (04/12, incongruência com o painel do alimentador: "T1 · 716,9 km" ali era a ZONA do ativo, o trecho mais as derivações
+          // sem chave, e o painel mostra o T1 com 270,7 km) o trecho com os km dele e a zona à parte, quando é maior
+          const kmZ = !x.grupo && x.mt != null && x.m - x.mt > 50 ? ` ${esc(x.t)} ${NF1.format(x.mt / 1000)} km · zona ${NF1.format(x.m / 1000)} km` : ` ${esc(x.t)} · ${NF1.format(x.m / 1000)} km`;
+          const sub = (x.grupo ? `${NF0.format(x.nAt)} ${x.nAt === 1 ? 'ativo' : 'ativos'} · ${NF1.format(x.m / 1000)} km` : `${esc(x.al)} ·${kmZ}`) + (jc ? ' · ' + esc(jc) : '') + (x.loc ? ' · ' + esc(x.loc) : '');
+          const dica = (x.grupo ? x.al + ' · ' + x.t + ' · ' + x.nAt + ' ativos' : x.tipo + ' ' + x.ativo + ' · ' + x.al + ' · trecho ' + x.t + (x.mt != null ? ' (' + NF1.format(x.mt / 1000) + ' km; zona do ativo com as derivações sem chave: ' + NF1.format(x.m / 1000) + ' km)' : '')) + ' · ' + x.se + ' · ' + x.polo + (x.loc ? ' · ' + x.loc : '') + ' · pesos ' + x.g + (x.solS.size ? ' · ' + x.solS.size + ' solicitação(ões) do app 2025-26' : '') + ' · NAE, DEC e FEC: ' + janTxt(x) + (x.antes ? ' (' + x.antes + ' ocorrência(s) antes da limpeza não contam)' : '');
           return `<tr data-p="${i}"><td class="n">${x.pos}º</td><td class="nm"><button type="button" class="pr-nm" title="${esc(dica)}"><span>${nm}${tag}</span><small>${sub}</small></button></td>` +
             PCOLS.map(c => `<td class="v${c.k === SEL.ord ? ' k' : ''}">${c.fmt(x)}</td>`).join('') + '</tr>';
         }).join('') + '</tbody></table>' +
