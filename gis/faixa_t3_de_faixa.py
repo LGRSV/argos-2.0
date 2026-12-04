@@ -1,6 +1,8 @@
 # Tira os trechos T3 de um faixa.txt gerado com --com-t3 (gera_faixa_gis.py) e grava site/dados/redes/faixa_t3.json:
-# {"v": 2, "anos": {"2024": [[[lat, lon], ...], ...]}}: as linhas de cada pedaço do T3 pelo ano da limpeza mais recente
-# (trecho T3 sem pedaços: o ano da última limpeza do trecho).
+# {"v": 3, "anos": {"2024": [[[lat, lon], ...], ...]}, "c": [linhas], "p": [linhas], "m": {"c": metros, "p": metros}}:
+# as linhas de cada pedaço do T3 pelo ano da limpeza mais recente (trecho T3 sem pedaços: o ano da última limpeza do trecho)
+# e, como no T1/T2, as linhas dos pedaços com OS criada ("c") e pendente ("p"), com os metros exatos de cada marca
+# (a marca "cp" entra nas duas). O mapa (mapa-sat-to.js: faixaT3) desenha "c" tracejado e "p" pontilhado.
 # Uso: py -3 gis/faixa_t3_de_faixa.py caminho/faixa_com_t3.txt
 import json
 import os
@@ -36,6 +38,7 @@ def main(arq):
         return [p for x in g.split(' ') if x for p in [pontos(x)] if len(p) > 1]
 
     anos, als, nt = {}, set(), 0
+    marcas, metros = {'c': [], 'p': []}, {'c': 0, 'p': 0}
     al, cls, pend = None, None, None   # pend: [linhas do trecho T3, ano da última limpeza, teve pedaço com ano]
 
     def fecha():
@@ -73,6 +76,10 @@ def main(arq):
         elif c[0] == 'P':
             ls = linhas(c[4] if len(c) > 4 else '')
             if cls == 'T3':
+                for x in ('c', 'p'):
+                    if x in (c[2] if len(c) > 2 else ''):
+                        marcas[x].extend(ls)
+                        metros[x] += int(c[3]) if len(c) > 3 and c[3].isdigit() else 0
                 a = c[1].split(',')[0] if c[1] else ''
                 if a.isdigit():
                     if pend:
@@ -83,9 +90,10 @@ def main(arq):
             pass
     fecha()
     with open(SAIDA, 'w', encoding='utf-8') as f:
-        json.dump({'v': 2, 'trechos_t3': nt, 'als': len(als), 'anos': anos}, f, separators=(',', ':'))
+        json.dump({'v': 3, 'trechos_t3': nt, 'als': len(als), 'anos': anos, 'c': marcas['c'], 'p': marcas['p'], 'm': metros}, f, separators=(',', ':'))
     print('trechos T3', nt, 'alimentadores', len(als), {a: len(l) for a, l in sorted(anos.items())},
-          os.path.getsize(SAIDA) // 1024, 'KB')
+          os.path.getsize(SAIDA) // 1024, 'KB', 'criadas', len(marcas['c']), 'linhas', metros['c'] / 1000, 'km; pendentes',
+          len(marcas['p']), 'linhas', metros['p'] / 1000, 'km')
 
 
 if __name__ == '__main__':

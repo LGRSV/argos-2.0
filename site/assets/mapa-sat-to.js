@@ -1617,13 +1617,17 @@
   // o T3 (faixa_t3.json, no estado todo): false com o botão T3 desligado, null carregando, ou {ano: m}
   const t3Dados = () => (!querFaixa() || !t3On ? false : t3Km);
   const t3Cel = (d, a) => (d === false ? '–' : d === null ? '…' : d[a]);
+  const t3CelMk = (d, x) => (d === false ? '–' : d === null ? '…' : t3Mk ? t3Mk[x] : '–');     // (criadas e pendentes do T3)
   const SIT_TAB = ['vencida', 'vence', 'dia', 'sem'];     // a ordem da tabela do Vencimento
   function legFaixa() {
     const la = legAl(), C3 = ['T1', 'T2', 'T3'];
     if (la && vistaFx === 'ano') {
       const anos = [...new Set(C3.flatMap(c => Object.keys(la.anoC[c]).map(Number)))].filter(a => C3.some(c => la.anoC[c][a] > 0)).sort((x, y) => y - x);
       return secao('Faixa', '', tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, dica: `Mostrar ou esconder o que foi limpo em ${a}` }, n: C3.map(c => la.anoC[c][a]) }))
-        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: C3.map(c => la.semC[c]) }])), seletorFx(), 'tb');
+        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: C3.map(c => la.semC[c]) }],
+          // (04/12) criadas e pendentes também com o alimentador aberto (T1, T2 e T3), como no estado
+          [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => la.cpC && C3.some(c => la.cpC[c][x] > 0)).map(([x, nome, cls]) =>
+            ({ f: { k: 'nx', v: x, on: nexeOn.has(x), cls, nome, dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` }, n: C3.map(c => la.cpC[c][x]) })))), seletorFx(), 'tb');
     }
     if (la) return secao('Faixa', '', tabela('km', SIT_TAB.map(x => ({ f: { k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], dica: `${SIT_NOME[x]}: mostrar ou esconder` }, n: C3.map(c => la.sitC[c][x]) }))), seletorFx(), 'tb');
     const d3 = t3Dados();
@@ -1633,8 +1637,8 @@
       const k = kmAnoCls(), anos = [...new Set(F.anos.concat(d3 ? Object.keys(d3).map(Number) : []))].filter(a => k.T1[a] > 0 || k.T2[a] > 0 || (d3 && d3[a] > 0)).sort((x, y) => y - x);
       return secao('Faixa', sub, tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, dica: `Mostrar ou esconder o que foi limpo em ${a}` }, n: [k.T1[a], k.T2[a], t3Cel(d3, a)] }))
         .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: [k.T1.sem, k.T2.sem, '–'] }],
-          [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k.T1[x] > 0 || k.T2[x] > 0).map(([x, nome, cls]) =>
-            ({ f: { k: 'nx', v: x, on: nexeOn.has(x), cls, nome, dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` }, n: [k.T1[x], k.T2[x], '–'] })))), seletorFx(), 'tb');
+          [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k.T1[x] > 0 || k.T2[x] > 0 || (d3 && t3Mk && t3Mk[x] > 0)).map(([x, nome, cls]) =>
+            ({ f: { k: 'nx', v: x, on: nexeOn.has(x), cls, nome, dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` }, n: [k.T1[x], k.T2[x], t3CelMk(d3, x)] })))), seletorFx(), 'tb');
     }
     const pronta = ativo === conjF && F, sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
     if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
@@ -3330,12 +3334,12 @@
   // o conjunto da visão aberta na tela (baixa e monta o que faltar; uma troca no meio de outra fica para o fim dela)
   // Faixa do T3 (pedido do João, 01/12/2026): os vãos T3 com limpeza executada, pela cor do ano da última OS
   // (dados/redes/faixa_t3.json, gis/gera_faixa_t3_site.js), num canvas só, por baixo das linhas T1/T2
-  let fxT3 = null, fxT3P = null, fxT3On = false, fxT3L = [];
+  let fxT3 = null, fxT3P = null, fxT3On = false, fxT3L = [], fxT3M = [];   // fxT3M: [chave 'c'|'p', linha, borda ou null] (OS criadas e pendentes do T3)
   // mesmo estilo da vista Por ano do T1/T2 (estiloAno): 5 px com contorno escuro, mais fino de longe; some o ano desligado
   // situação do T3 de um ano (prazo do T3 das Configurações, a partir de 1º de janeiro do ano da limpeza)
   const sitT3 = a => (PZ() ? PZ().situacao(`${a}-01-01`, 'T3', (F && F.hoje) || undefined) : 'dia');
   // km do T3 com limpeza por ano (do faixa_t3.json, no estado todo: o T3 não tem alimentador no arquivo) e a conta da legenda
-  let t3Km = null;
+  let t3Km = null, t3Mk = null;                        // t3Mk: km (m) exatos das criadas e pendentes do T3 ({c, p}), do faixa_t3.json
   const kmLinhas = ls => {
     let m = 0;
     for (const l of ls) for (let i = 1; i < l.length; i++) { const la = (l[i][0] + l[i - 1][0]) / 2 * Math.PI / 180; m += Math.hypot((l[i][0] - l[i - 1][0]) * 111195, (l[i][1] - l[i - 1][1]) * 111195 * Math.cos(la)); }
@@ -3354,6 +3358,13 @@
       borda.setStyle({ weight: w + 4 * k, opacity: vis ? 0.75 : 0 });
       linha.setStyle({ weight: w, opacity: vis ? 1 : 0, color: cor });
     }
+    // criadas (tracejado branco) e pendentes (pontilhado com contorno escuro): o mesmo traço do T1/T2 (estiloAno); só na vista Por
+    // ano e com o botão Criadas/Pendentes ligado na legenda (como no T1/T2)
+    for (const [x, linha, borda] of fxT3M) {
+      const lig = vistaFx === 'ano' && nexeOn.has(x), cri = x === 'c', d = cri ? [6 * k, 7 * k] : [1, 11 * k];
+      linha.setStyle({ color: '#fff', weight: (cri ? 4 : 6) * k, opacity: lig ? 1 : 0, dashArray: d.join(' ') });
+      if (borda) borda.setStyle({ color: '#0b0f14', weight: 9 * k, opacity: lig ? 0.8 : 0, dashArray: d.join(' ') });
+    }
   }
   function faixaT3(on) {
     fxT3On = on;
@@ -3367,13 +3378,23 @@
       const rd = L.canvas({ pane: 'st-fxt3', padding: 0.3 }), op = { pane: 'st-fxt3', renderer: rd, interactive: false, lineCap: 'round', lineJoin: 'round' };
       const anos = Object.keys(j.anos).sort(), camadas = [];
       for (const a of anos) {
-        const ls = j.v === 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]);
+        const ls = j.v >= 2 ? j.anos[a] : j.anos[a].map(s => [[s[0], s[1]], [s[2], s[3]]]);
         const borda = L.polyline(ls, Object.assign({ color: '#0b0f14' }, op)), linha = L.polyline(ls, Object.assign({ color: corAno(+a) }, op));
         fxT3L.push([+a, borda, linha]);
         (t3Km || (t3Km = {}))[+a] = kmLinhas(ls);
         camadas.push(borda);
       }
       for (const x of fxT3L) camadas.push(x[2]);   // (todas as bordas por baixo de todas as linhas)
+      // criadas e pendentes do T3 (v3): por cima dos anos, as pendentes (borda + traço) depois das criadas, como no T1/T2
+      if (j.m) t3Mk = { c: j.m.c || 0, p: j.m.p || 0 };
+      for (const x of ['c', 'p']) {
+        const ls = j[x];
+        if (!ls || !ls.length) continue;
+        const borda = x === 'p' ? L.polyline(ls, Object.assign({ color: '#0b0f14', opacity: 0 }, op)) : null, linha = L.polyline(ls, Object.assign({ color: '#fff', opacity: 0 }, op));
+        if (borda) camadas.push(borda);
+        camadas.push(linha);
+        fxT3M.push([x, linha, borda]);
+      }
       fxT3 = L.layerGroup(camadas);
       map.on('zoomend', estiloT3);
       estiloT3();
@@ -4180,13 +4201,13 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204c2'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204c3'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
         map, L, RAIZ, COR, corAno, calmo,
         cls: () => ({ T1: !clsOff.has('T1'), T2: !clsOff.has('T2'), T3: t3On }),
-        vistaFx: () => vistaFx, anoLigado: a => !anosOff.has(a), sitLigada: x => !sitOff.has(x),
+        vistaFx: () => vistaFx, anoLigado: a => !anosOff.has(a), sitLigada: x => !sitOff.has(x), nexeLigada: x => nexeOn.has(x),
         naeCor: v => { const i = classeNae(v, faixasNae()); return i ? corNae(i) : null; },
         // (04/12) a Inspeção no alimentador aberto: as cores e os anos ligados da legenda, a borda por baixo da Faixa e as OS
         // de inspeção do OS_STATUS (dados/inspos/<COD>.json)

@@ -378,6 +378,7 @@
     const bordaInsp = () => modo === 'faixa' && !!(ctx.inspBorda && ctx.inspBorda());
     const anoOn = a => !ctx.anoLigado || ctx.anoLigado(a);
     const sitOn = x => !ctx.sitLigada || ctx.sitLigada(x);        // (situação ligada na legenda da vista Vencimento)
+    const nexeOn = x => !!(ctx.nexeLigada && ctx.nexeLigada(x));  // (Criadas 'c' e Pendentes 'p' ligadas na legenda da vista Por ano)
     const kZ = () => { const z = map.getZoom(); return z < 9 ? 0.5 : z < 11 ? 0.65 : z < 13 ? 0.82 : 1; };
     const PESO = { T1: 5, T2: 4, T3: 2.6 };
     const corCls = c => (ctx.COR && ctx.COR[c]) || { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' }[c];
@@ -437,6 +438,26 @@
     }
     const osLinha = o => `${esc(o.n)} <span>${esc(o.tipo)}${o.data ? ' · ' + (o.sit === 'e' ? '' : 'criada ') + br(o.data) : ''}${o.sit !== 'e' ? ' · <b style="color:#fbbf24">' + (SIT_OS[o.sit] || 'aberta') + '</b>' : ''}${o.el ? ' · no ativo do trecho' : ''}</span>`;
 
+    // (04/12, pedido do dono: "as criadas de limpeza de faixa não estão aparecendo no T3") as marcas de OS de cada vão, como no
+    // faixa.txt do estado: OS sem data de execução, CRIADA = 'c' (criada), outra situação (reprogramada...) = 'p' (pendente); a
+    // OS parcial (mae) não conta. Vale para as três classes (T1, T2 e T3)
+    function marcasV(B) {
+      if (B.mkV) return B.mkV;
+      const m = new Map();
+      if (B.LP && Array.isArray(B.LP.os)) for (const [id, ks] of B.ksV) {
+        let s = '';
+        for (const k of ks) { const o = B.LP.os[k]; if (!o || o.mae || o.data) continue; const x = o.sit === 'CRIADA' ? 'c' : 'p'; if (!s.includes(x)) s += x; }
+        if (s) m.set(id, s);
+      }
+      return (B.mkV = m);
+    }
+    // o traço das criadas (tracejado branco) e das pendentes (pontilhado com contorno escuro): o mesmo do satélite (estiloAno);
+    // k = "c|T3" (criadas da classe), "p|T3" (pendentes) ou "pb|T3" (o contorno das pendentes); só na Faixa por ano, com o botão
+    // ligado na legenda e a classe ligada
+    function estiloX(k) {
+      const [t, c] = k.split('|'), z = kZ(), lig = modo === 'faixa' && !vistaSit() && nexeOn(t === 'c' ? 'c' : 'p') && clsOn(c), d = (t === 'c' ? [6 * z, 7 * z] : [1, 11 * z]).join(' ');
+      return t === 'pb' ? { color: '#0b0f14', weight: 9 * z, opacity: lig ? 0.8 : 0, dashArray: d } : { color: '#fff', weight: (t === 'c' ? 4 : 6) * z, opacity: lig ? 1 : 0, dashArray: d };
+    }
     // a cor (e se é "dado" ou fundo) de cada vão no modo de agora: a chave dos grupos
     // (a classe é a de cada vão, B.VC: o vão reclassificado sai na cor e no prazo da classe nova)
     function chaveModo(B) {
@@ -480,6 +501,20 @@
       }
       todas.sort((p, q) => CLS.indexOf(p[0].split('|')[0]) - CLS.indexOf(q[0].split('|')[0]) || p[2].ord - q[2].ord);
       camadas = todas.map(([x, ls]) => { const pl = L.polyline(ls, Object.assign({}, op)); pl._almK = x; return pl; });
+      if (modo === 'faixa' && !vistaSit()) {                  // (criadas e pendentes por cima dos anos, pendentes por último)
+        for (const x of ['c', 'p']) {
+          const por = new Map();
+          for (const B of AS) {
+            if (B.oculto) continue;
+            const g = B.grupos['x' + x] || (B.grupos['x' + x] = agrupa(B, (v, i, j) => ((marcasV(B).get(String(v[5])) || '').includes(x) ? B.VC[j] : '')));
+            g.forEach((ls, c) => { if (c) por.set(c, (por.get(c) || []).concat(ls)); });
+          }
+          for (const [c, ls] of por) {
+            if (x === 'p') { const bd = L.polyline(ls, Object.assign({}, op)); bd._almX = 'pb|' + c; camadas.push(bd); }
+            const pl = L.polyline(ls, Object.assign({}, op)); pl._almX = x + '|' + c; camadas.push(pl);
+          }
+        }
+      }
       estiliza(false);
       contornos.concat(camadas).forEach(pl => pl.addTo(map));
       projCh = chave();
@@ -499,7 +534,7 @@
         const st = { color: '#0b0f14', weight: (modo === 'rede' ? w : Math.max(w, 2.2 * k + 1.6)) + 3.5 * k + 1, opacity: clsOn(pl._almC) ? 0.7 : 0 };
         if (pede) pl.setStyle(st); else L.setOptions(pl, st);
       }
-      for (const pl of camadas) { const st = estiloDe(pl._almK); delete st.ord; if (pede) pl.setStyle(st); else L.setOptions(pl, st); }
+      for (const pl of camadas) { const st = pl._almX ? estiloX(pl._almX) : estiloDe(pl._almK); delete st.ord; if (pede) pl.setStyle(st); else L.setOptions(pl, st); }
       poeSel(false);
     }
     function tiraDesenho() {
@@ -1405,10 +1440,13 @@
       let sem = 0;
       // (04/12) a inspeção por classe (ano da mais recente de cada vão, sem inspeção) e a NAE de cada trecho (classe, NAE, m)
       const IV = inspV(B), inspC = { T1: {}, T2: {}, T3: {} }, semIC = { T1: 0, T2: 0, T3: 0 };
+      const mk = marcasV(B), cpC = { T1: { c: 0, p: 0 }, T2: { c: 0, p: 0 }, T3: { c: 0, p: 0 } };   // (km de OS criadas e pendentes por classe)
       for (let j = 0; j < B.V.length; j++) {
         const v = B.V[j], c = B.VC[j], m = v[8];
         km[c] += m;
         if (!clsOn(c)) continue;
+        const mx = mk.get(String(v[5]));
+        if (mx) for (const x of mx) cpC[c][x] += m;
         const u = B.ultV.get(String(v[5]));
         if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; anoC[c][a] = (anoC[c][a] || 0) + m; } else { sem += m; semC[c] += m; }
         const x = situ(u, c);
@@ -1418,7 +1456,7 @@
       }
       const naeTr = B.R.map(r => [r.cls, r.nae, r.ext]);
       const iosN = B.ios ? { n: B.ios.os.length, ab: B.ios.os.filter(o => o[4] !== 'e').length } : null;
-      return { cod: B.cod, km, ano, sem, sit, anoC, semC, sitC, inspC, semIC, naeTr, temInsp: !!(B.IN && B.IN.vaos), iosN,
+      return { cod: B.cod, km, ano, sem, sit, anoC, semC, sitC, cpC, inspC, semIC, naeTr, temInsp: !!(B.IN && B.IN.vaos), iosN,
         naeTot: (B.D.nae && B.D.nae.oc ? B.D.nae.oc.length : 0), meses: (B.D.nae && B.D.nae.meses) || [],
         nT: B.T.length, unificado: !!B.D.unificado, oculto: !!B.oculto };
     }
