@@ -89,9 +89,10 @@
   function porTrecho(zs, VERA) {
     const gs = new Map();
     for (const z of zs) {
-      const k = z.al + '|' + z.pr; let g = gs.get(k);
-      if (!g) { g = { grupo: true, al: z.al, se: z.se, t: z.pr, ativo: z.pr, tipo: '', elo: '', loc: '', ll: z.ll, cls: z.pr.startsWith('T1') ? 'T1' : 'T2', n: 0, nAt: 0, m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, kmvs: 0, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), ativos: [], jan: { z: null, h: null, hn: '', t: 0, ult: null } }; gs.set(k, g); }
-      if (z.t === z.pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.cls = z.cls; }
+      // (04/12) só soma no trecho principal o ativo da mesma classe (o T1 só com o que derruba o DJ); o de outra classe fica na linha dele
+      const pr = z.cls === (z.pr.startsWith('T1') ? 'T1' : 'T2') ? z.pr : z.t, k = z.al + '|' + pr; let g = gs.get(k);
+      if (!g) { g = { grupo: true, al: z.al, se: z.se, t: pr, ativo: pr, tipo: '', elo: '', loc: '', ll: z.ll, cls: pr === z.t ? z.cls : pr.startsWith('T1') ? 'T1' : 'T2', n: 0, nAt: 0, m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, kmvs: 0, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), ativos: [], jan: { z: null, h: null, hn: '', t: 0, ult: null } }; gs.set(k, g); }
+      if (z.t === pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.cls = z.cls; }
       g.nAt++; g.n += z.n; g.m += z.m; g.nae += z.nae; g.nae0 += z.nae0; g.dec += z.dec; g.fec += z.fec; g.nSem += z.nSem; g.nExp += z.nExp; g.antes += z.antes; g.kmvs += z.kmvs;
       if (z.f5 && z.cls === 'T1') g.f5 = true;
       g.img = Math.max(g.img, z.img); g.ma = Math.max(g.ma, z.ma); g.seg = Math.max(g.seg, z.seg);

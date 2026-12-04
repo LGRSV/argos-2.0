@@ -1088,7 +1088,7 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261208v1'),
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261204p1'),
     window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261208v1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));

@@ -380,18 +380,21 @@
       zs.forEach(z => { z.solS = solDe(z); });
       if (VIS === 'app') zs = zs.filter(z => z.solS.size);
       if (AGR === 'ativo') return zs.map(z => aplica(z, W));
-      // Por trecho: soma os ativos de cada trecho principal (o T1 do DJ ou o T2 de um religador; os T3 entram no de cima)
+      // Por trecho: soma os ativos de cada trecho principal (o T1 do DJ ou o T2 de um religador). (04/12, pedido do dono: "o
+      // ativo que deveria contabilizar no T1 seria somente um ativo que derrubaria o DJ, não um ativo que abre o T3 ou T2; a
+      // mesma coisa para as demais classes") só entra no trecho principal o ativo da MESMA classe; o de outra classe (o
+      // fusível que abre T3 pendurado no T1, por ex.) fica na linha dele
       const gs = new Map();
       for (const z of zs) {
-        const k = z.al + '|' + z.pr;
+        const pr = z.cls === (/^T1/.test(z.pr) ? 'T1' : 'T2') ? z.pr : z.t, k = z.al + '|' + pr;
         let g = gs.get(k);
         if (!g) {
-          g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: z.pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: z.pr === 'T1' ? 'T1' : 'T2', n: 0, nAt: 0,
+          g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: pr === z.t ? z.cls : /^T1/.test(pr) ? 'T1' : 'T2', n: 0, nAt: 0,
             m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), semDf: true,
             s: { dia: 0, vence: 0, vencida: 0, sem: 0 }, kmvs: 0, sit: '', ativos: [], jan: { z: null, h: null, hn: '', t: 0, ult: null } };
           gs.set(k, g);
         }
-        if (z.t === z.pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.sit = z.sit; g.cls = z.cls; }
+        if (z.t === pr) { g.ativo = z.ativo; g.tipo = z.tipo; g.elo = z.elo; g.loc = z.loc; g.ll = z.ll; g.sit = z.sit; g.cls = z.cls; }
         g.nAt++; g.n += z.n; g.m += z.m; g.nae += z.nae; g.nae0 += z.nae0; g.dec += z.dec; g.fec += z.fec; g.nSem += z.nSem; g.nExp += z.nExp; g.antes += z.antes; g.kmvs += z.kmvs;
         for (const k2 in g.s) g.s[k2] += z.s[k2];
         if (z.f5 && z.cls === 'T1') g.f5 = true;
