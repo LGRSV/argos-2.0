@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
+<html lang="pt-BR"><head><meta charset="utf-8"><script>/* (05/12, pedido do João: "força a atualização pra todos") se há publicação nova (publicado.json), recarrega sozinho */(function(){try{var b=location.pathname.replace(/\/(central|alimentadores|priorizacao)\/.*$/,'/').replace(/[^\/]*$/,'');var u=location.origin+b+'publicado.json?t='+Date.now();var K='argos-publicado';function v(){fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.v)return;var o=null;try{o=localStorage.getItem(K)}catch(e){}try{localStorage.setItem(K,j.v)}catch(e){}if(o&&o!==j.v&&window.top===window)location.reload()}).catch(function(){})}v();setInterval(v,300000)}catch(e){}})();</script>
 <script>/* tela inicial nova (central/): aberta direto, esta página vai para lá. Dentro do quadro da tela nova, fica como está. */
 (function () {
   var W = window, L = location;
