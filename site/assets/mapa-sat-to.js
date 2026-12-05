@@ -167,7 +167,8 @@
   const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
   const ATR = 'Imagem © Esri — Esri, Maxar, Earthstar Geographics';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const celular = () => caixa.clientWidth < 600;
+  let larguraCaixa = 0;                                       // (04/12, orquestra) guardada; o ResizeObserver atualiza
+  const celular = () => (larguraCaixa || (larguraCaixa = caixa.clientWidth)) < 600;
   const barra = alvo.querySelector('.mt-barra');            // a barra da lupa (a trilha fica nela)
 
   // ---------- números e textos (os do mapa dos municípios) ----------
@@ -1088,7 +1089,7 @@
   // os dados do ranking (ranking-polos-dados.js, os da página Alimentadores por polo) e o módulo do menu: baixados uma vez
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
-    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261204p1'),
+    window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261204r1'),
     window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261208v1'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
@@ -1193,7 +1194,7 @@
     if (SOL) { SOL.mostra(true); return; }
     if (!solP) {
       solEl.innerHTML = '<div class="sol-h"><button type="button" class="sol-t" disabled><i aria-hidden="true"></i>Solicitações…</button></div>';
-      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261208v1'))
+      solP = (window.ARGOS_SOL ? Promise.resolve() : script(RAIZ + 'assets/solicitacoes-app.js?v=20261204r2'))
         .then(() => {
           // (04/12, pedido do dono) o menu das Solicitações só com o que é delas (sem as Configurações da faixa: config saiu)
           SOL = window.ARGOS_SOL.cria({ map, L, RAIZ, el: solEl, esc, dataBr, ocupados: () => ocupados().concat(rectPainel()),
@@ -3346,7 +3347,7 @@
     return m;
   };
   function estiloT3() {
-    if (!map || !fxT3L.length) return;
+    if (!map || (!fxT3L.length && !fxT3M.length)) return;   // (revisão 04/12) criadas/pendentes mesmo sem ano executado
     const z = map.getZoom(), k = z < 8 ? 0.42 : z < 10 ? 0.55 : z < 12 ? 0.75 : 1, w = 5 * k;
     // (03/12/2026, pedido do João) na vista Vencimento o T3 segue a situação (prazo do T3 das Configurações, a partir de
     // 1º de janeiro do ano da limpeza, como o T1/T2 sem data exata), não a cor do ano: o amarelo de 2025 parecia "vence em
@@ -4201,7 +4202,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204c3'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204r1'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -5285,7 +5286,9 @@
     // o realce da linha: some no zoom e volta com as partes da vista nova (no fim de cada movimento)
     map.on('zoomanim zoom', () => { if (rlCv) rlCv.style.display = 'none'; });
     // a legenda das OS de faixa: os números da vista (e o "aproxime" de longe)
-    map.on('moveend', () => { if (estado === 'on' && !voandoN && cams.has('faixa') && (map.getZoom() >= Z_OS || osZq !== false)) { osZq = map.getZoom() >= Z_OS; poeAviso(legenda()); } });
+    // (04/12, orquestra) a legenda só é refeita (innerHTML + leitura de layout) se o texto mudou, e uma vez por quadro
+    let legRaf = 0, legUlt = '';
+    map.on('moveend', () => { if (estado === 'on' && !voandoN && cams.has('faixa') && (map.getZoom() >= Z_OS || osZq !== false)) { osZq = map.getZoom() >= Z_OS; cancelAnimationFrame(legRaf); legRaf = requestAnimationFrame(() => { const h = legenda(); if (h !== legUlt || aviso.hidden) { legUlt = h; poeAviso(h); } }); } });
     rend._aoAtualizar = () => { if (sobre || alFixo) poeRealceLinha(); };
     // depois de arrastar ou do zoom do usuário: os nomes do polo de novo (cabem outros); bandeirinhas seguem presas ao contorno
     map.on('moveend', () => { if (estado === 'on' && !voandoN && niv.pol && !niv.mun) poeMarcas(true); else pedeRotulos(); });
@@ -5296,6 +5299,7 @@
     map.on('resize', () => { tRes = performance.now(); });
     map.on('moveend', () => { if (estado === 'on' && !voandoN && performance.now() - tRes > 400) inteiro = map.getBounds().pad(0.03).contains(limTO); });
     if (window.ResizeObserver) new ResizeObserver(() => {
+      larguraCaixa = 0;                                       // (04/12) a largura guardada do celular() é relida
       if (!map || estado === 'off') return;
       const k = caixa.clientWidth + 'x' + caixa.clientHeight;
       if (k === tamAntes) return;

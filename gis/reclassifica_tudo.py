@@ -77,6 +77,8 @@ def main():
         roda(os.path.join(AQUI, 'faixa_t3_de_faixa.py'), saida)
     if de <= 7:
         roda(os.path.join(AQUI, 'gera_trechos_al.py'))
+    if de <= 8:                                               # (04/12, orquestra) o painel do cartão do alimentador
+        roda(os.path.join(AQUI, 'gera_os_faixa.py'), '--painel')
     print('\nPronto: confira o site e publique (git add site/dados && git commit && git push).')
 
 

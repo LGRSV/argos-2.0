@@ -280,6 +280,7 @@
   const bateNome = (kw, nome, n) => n.length >= 2 && (semAcento(nome).includes(n) || (n.length >= 3 && kw.startsWith(n)) || semAcento(kw + ' ' + nome).startsWith(n));
   async function sugere(forcar) {
     const txt = q.value.trim(), k = chave(txt), meu = ++pedido, n = semAcento(txt), K = txt.toUpperCase().replace(/[^0-9A-Z]/g, ''), kl = K.toLowerCase();
+    if (osCamada && !osDoTexto(txt).length) tiraMarcasOS();   // (revisão 04/12) outra busca: tira os pinos das OS
     if (!txt) { if (document.activeElement === q) atalhos(); else fecha(); return; }
     const nv = nivel();
     const rs = regs.filter(r => bateNome('regional', r.nome, n));
@@ -440,6 +441,7 @@
   }
   const gisOk = () => !!(window.ARGOS_GIS && window.ARGOS_GIS.disponivel());
   function fechaCampo() {
+    tiraMarcasOS();                                      // (revisão 04/12) os pinos das OS saem junto
     q.value = '';
     fecha();
     if (lupa) { q.hidden = true; lupa.setAttribute('aria-expanded', 'false'); }
@@ -537,10 +539,11 @@
     if (meu !== pedido) return;
     if (fats.some(([, d]) => d === null)) { res.innerHTML = '<p>Não foi possível carregar o índice de OS. Confira a internet e tente de novo.</p>'; return; }
     const D = Object.fromEntries(fats), equipe = s => String(s).replace(/\d{1,7}\s*\/\s*\d{4}.*$/, '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-    const lista = [], nao = [];
+    const lista = [], nao = [], avisoEq = [];
     for (const { k, eq } of pedidos) {
       const todas = (D[fatiaOS(k)] || {})[k] || [];
-      const hits = eq ? todas.filter(h => equipe(h[0]).includes(eq)) : todas;
+      let hits = eq ? todas.filter(h => equipe(h[0]).includes(eq)) : todas;
+      if (!hits.length && todas.length) { hits = todas; avisoEq.push(eq + ' ' + k); }   // equipe digitada errada: mostra todas do número
       if (!hits.length) { nao.push((eq ? eq + ' ' : '') + k); continue; }
       for (const [os, al, base, info, lat, lon] of hits) lista.push({ os, al, base, info, lat, lon });
     }
@@ -554,7 +557,8 @@
       `<ul class="os-lista">${osAchadas.map((o, i) => `<li><button type="button" class="os-li" data-o="${i}"><i style="--c:${COR_OS[o.base] || '#7fc1ff'}">${i + 1}</i>` +
         `<b>${esc(o.os)}</b><span>${esc(BASE_OS[o.base] ? BASE_OS[o.base].replace(/ \(.*\)$/, '') : o.base)} · ${esc(dataOS(o.info))} · ${esc(o.al)}</span></button></li>`).join('')}</ul>` +
       (lista.length > osAchadas.length ? `<p class="sug-mais">e mais ${lista.length - osAchadas.length}: digite a equipe junto (ex.: ETO-RD-PO ${esc(pedidos[0].k)})</p>` : '') +
-      (nao.length ? `<p class="sug-mais">Não achadas: ${nao.map(esc).join(', ')}</p>` : '');
+      (nao.length ? `<p class="sug-mais">Não achadas: ${nao.map(esc).join(', ')}</p>` : '') +
+      (avisoEq.length ? `<p class="sug-mais">Nenhuma da equipe digitada; mostrando todas do número: ${avisoEq.map(esc).join(', ')}</p>` : '');
     marcasOS(osAchadas, true);
     if (osAchadas.length === 1) vaiOS(osAchadas[0]);
   }

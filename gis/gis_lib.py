@@ -61,6 +61,62 @@ def classe_vao(vid, tt):
     return _CV.get(str(vid), tt)
 
 
+def os_status():
+    """Fonte ÚNICA da base OS_STATUS para todos os geradores (04/12/2026, revisão: faixa e inspeção liam bases diferentes).
+    1º o que o robo_bases.py gravou em gis/os_status.txt (a mais nova; pode ser um ARQUIVO .parquet ou uma PASTA de .parquet);
+    senão a pasta Critica/OS_STATUS_parquet acima do repositório (ou em ~/Critica)."""
+    cfg = os.path.join(AQUI, 'os_status.txt')
+    if os.path.isfile(cfg):
+        with open(cfg, encoding='utf-8-sig') as f:
+            p = f.read().strip().strip('"')
+        if p and os.path.exists(p):
+            return p
+    d = ARGOS
+    for _ in range(8):
+        d = os.path.dirname(d)
+        p = os.path.join(d, 'Critica', 'OS_STATUS_parquet')
+        if os.path.isdir(p):
+            return p
+    p = os.path.join(os.path.expanduser('~'), 'Critica', 'OS_STATUS_parquet')
+    return p if os.path.isdir(p) else None
+
+
+def os_status_glob(p=None):
+    """Caminho para o read_parquet do duckdb: o próprio arquivo, ou pasta/*.parquet."""
+    p = p or os_status()
+    if not p:
+        raise FileNotFoundError('base OS_STATUS não encontrada (rode gis/robo_bases.py)')
+    return (os.path.join(p, '*.parquet') if os.path.isdir(p) else p).replace(os.sep, '/')
+
+
+def os_status_sql():
+    """(orquestra 04/12) a OS_STATUS SEM linhas repetidas (a pasta em uso tinha 949 mil linhas para 566 mil OS: partes que se
+    sobrepõem). Use no lugar de read_parquet(?) passando os_status_glob(): uma linha por NUMERO_OS, a mais recente."""
+    return ("(select * from read_parquet(?, union_by_name=true) qualify row_number() over ("
+            "partition by regexp_replace(trim(NUMERO_OS), '\\s+', ' ', 'g') "
+            "order by FIM_EXEC desc nulls last, DATA_CRIACAO desc nulls last) = 1)")
+
+
+def dia(v):
+    """Data em 'AAAA-MM-DD' (aceita datetime, date, Timestamp, texto ISO ou dd/mm/aaaa); None se não der."""
+    import datetime as _dt
+    if v is None or v == '':
+        return None
+    if isinstance(v, (_dt.datetime, _dt.date)):
+        return v.isoformat()[:10]
+    if hasattr(v, 'isoformat'):
+        try:
+            return v.isoformat()[:10]
+        except Exception:
+            pass
+    s = str(v).strip()
+    if len(s) >= 10 and s[4] == '-' and s[7] == '-':
+        return s[:10]
+    if len(s) >= 10 and s[2] == '/' and s[5] == '/':
+        return f'{s[6:10]}-{s[3:5]}-{s[0:2]}'
+    return None
+
+
 def arquivo_indice():
     base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
     d = os.path.join(base, 'ARGOS')

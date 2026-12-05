@@ -378,6 +378,8 @@
       const W = window.VERA ? window.VERA.pesosNavegador() : { t1: { img: 0.1, ma: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 }, dem: { img: 0.1, seg: 0.1, nae: 0.3, dec: 0.3, fec: 0.2 } };
       let zs = trechos();
       zs.forEach(z => { z.solS = solDe(z); });
+      const clsT = new Map(zs.map(z => [z.al + '|' + z.t, z.cls]));   // (revisão 04/12) classe REAL do trecho, já reclassificada
+      const clsDe = (z, t) => clsT.get(z.al + '|' + t) || (/^T1/.test(t) ? 'T1' : 'T2');
       if (VIS === 'app') zs = zs.filter(z => z.solS.size);
       if (AGR === 'ativo') return zs.map(z => aplica(z, W));
       // Por trecho: soma os ativos de cada trecho principal (o T1 do DJ ou o T2 de um religador). (04/12, pedido do dono: "o
@@ -386,10 +388,10 @@
       // fusível que abre T3 pendurado no T1, por ex.) fica na linha dele
       const gs = new Map();
       for (const z of zs) {
-        const pr = z.cls === (/^T1/.test(z.pr) ? 'T1' : 'T2') ? z.pr : z.t, k = z.al + '|' + pr;
+        const pr = z.cls === clsDe(z, z.pr) ? z.pr : z.t, k = z.al + '|' + pr;
         let g = gs.get(k);
         if (!g) {
-          g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: pr === z.t ? z.cls : /^T1/.test(pr) ? 'T1' : 'T2', n: 0, nAt: 0,
+          g = { grupo: true, al: z.al, se: z.se, polo: z.polo, reg: z.reg, t: pr, ativo: '', tipo: '', elo: '', loc: '', ll: null, cls: pr === z.t ? z.cls : clsDe(z, pr), n: 0, nAt: 0,
             m: 0, nae: 0, nae0: 0, dec: 0, fec: 0, nSem: 0, nExp: 0, antes: 0, f5: false, img: 0, ma: 0, seg: 0, lo: 's', sol: new Set(), solS: new Set(), semDf: true,
             s: { dia: 0, vence: 0, vencida: 0, sem: 0 }, kmvs: 0, sit: '', ativos: [], jan: { z: null, h: null, hn: '', t: 0, ult: null } };
           gs.set(k, g);

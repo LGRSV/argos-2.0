@@ -1008,9 +1008,15 @@
   }
   // os anos de cada arquivo (Inspeção, Manutenção) vêm no cabeçalho; os da Faixa nas chaves dos pedaços
   // O arquivo é baixado e lido pelo pintor (no worker: o texto não passa pela linha principal)
+  // (04/12, orquestra) com o satélite aberto, a camada do mapa dos municípios espera: baixa quando o satélite fechar
+  const camEspera = new Set();
+  document.addEventListener('argos-sat-estado', e => {
+    if (e.detail && e.detail.estado === 'off' && camEspera.size) { const ns = [...camEspera]; camEspera.clear(); ns.forEach(carregaCam); }
+  });
   function carregaCam(n) {
     const C = CAMS[n];
     if (C.carga || !PINTOR) return;
+    if ((() => { try { return !!(window.ARGOS_SATMAP && window.ARGOS_SATMAP.estado && window.ARGOS_SATMAP.estado() === 'on'); } catch (e) { return false; } })()) { camEspera.add(n); return; }
     C.carga = true;
     PINTOR.postMessage({ t: 'camurl', tipo: n, url: new URL('../dados/redes/' + C.arq, eu.src).href, eu: EU });
   }

@@ -93,12 +93,7 @@ SAIDA = os.path.join(SITE, 'dados', 'redes', 'faixa.txt')
 BACKUP = os.path.join(G.ARGOS, '_backup_20261127', 'site', 'dados', 'redes', 'faixa.txt')
 NAE = os.path.join(SITE, 'dados', 'redes', 'nae.txt')
 NAE_BACKUP = os.path.join(G.ARGOS, '_backup_20261127', 'site', 'dados', 'redes', 'nae.txt')
-OS_DIR = os.path.join(os.path.dirname(os.path.dirname(G.ARGOS)), 'Critica', 'OS_STATUS_parquet')
-if not os.path.isdir(OS_DIR):                         # (fora da pasta do ARGOS, ex.: worktree: vale o caminho de gis/os_status.txt)
-    _cfg = os.path.join(AQUI, 'os_status.txt')
-    if os.path.isfile(_cfg):
-        with open(_cfg, encoding='utf-8-sig') as _f:
-            OS_DIR = _f.read().strip().strip('"') or OS_DIR
+OS_DIR = G.os_status()                                # (04/12) fonte única: arquivo .parquet ou pasta (gis_lib.os_status)
 ESQUEMAS = ('MC - LIMPEZA DE FAIXA RD', 'MC - LIMPEZA DE FAIXA LD')
 EQUIPES = ('ETO-RD-PA', 'ETO-RD-PS', 'ETO-RD-PO', 'ETO-RD-GR', 'ETO-RD-AR', 'ETO-RD-AG', 'ETO-RD-GU', 'ETO-RD-DP')
 REGRA = {'T1': 3, 'T2': 4, 'T3': 5}           # anos entre limpezas (a regra do mapa do alimentador)
@@ -709,11 +704,11 @@ ANO_MIN_FAIXA = 2022
 
 def le_os():
     import duckdb
-    arq = os.path.join(OS_DIR, '*.parquet').replace(os.sep, '/')
+    arq = G.os_status_glob(OS_DIR)
     con = duckdb.connect()
     df = con.execute(
         "select NUMERO_OS, DESCRICAO_OS, ALIMENTADOR, ESTRUTURA, ELEMENTO, ABRANGENCIA, MONT_ABRANGENCIA, DESCESQUEMA, "
-        "SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC, NUM_OBRA from read_parquet(?) where DESCESQUEMA in (?, ?) and SITUACAO <> 'CANCELADA'",
+        "SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC, NUM_OBRA from " + G.os_status_sql() + " where DESCESQUEMA in (?, ?) and SITUACAO <> 'CANCELADA'",
         [arq, ESQUEMAS[0], ESQUEMAS[1]]).df()
     import pandas as pd
     for c in ('DATA_CRIACAO', 'INICIO_EXEC', 'FIM_EXEC'):

@@ -427,7 +427,7 @@
         for (const [k, mm] of m) {
           const o = I.os[k]; if (!o) continue;
           const n = normOs(o.os_completa || o.os), x = X && X.por.get(n);
-          out.set(n, { n, tipo: x ? X.tipos[x[1]] || '' : 'VISUAL - MT', data: x ? x[3] || x[2] : o.data, sit: x ? x[4] : 'e', m: mm });
+          out.set(n, { n, tipo: x ? X.tipos[x[1]] || '' : (o.crit || 'INSPEÇÃO'), data: x ? x[3] || x[2] : o.data, sit: x ? x[4] : 'e', m: mm });
         }
       }
       if (X) {

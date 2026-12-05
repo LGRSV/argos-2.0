@@ -36,12 +36,7 @@ import gis_lib as G  # noqa: E402
 
 SITE = os.path.join(G.ARGOS, 'site')
 LOCAL = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'ARGOS')
-OS_DIR = os.path.join(os.path.dirname(os.path.dirname(G.ARGOS)), 'Critica', 'OS_STATUS_parquet')
-if not os.path.isdir(OS_DIR):                         # (fora da pasta do ARGOS, ex.: worktree: vale o caminho de gis/os_status.txt)
-    _cfg = os.path.join(AQUI, 'os_status.txt')
-    if os.path.isfile(_cfg):
-        with open(_cfg, encoding='utf-8-sig') as _f:
-            OS_DIR = _f.read().strip().strip('"') or OS_DIR
+OS_DIR = G.os_status()                                # (04/12) fonte única: arquivo .parquet ou pasta (gis_lib.os_status)
 ESQUEMAS = ('MC - LIMPEZA DE FAIXA RD', 'MC - LIMPEZA DE FAIXA LD')
 SIT = {'EXECUTADA': 'e', 'CRIADA': 'c', 'A REPROGRAMAR': 'p', 'REPROGRAMADA': 'p', 'DESPACHADA': 'd', 'PROGRAMADA': 'g'}
 ANO_MIN = 2022                 # executadas antes disso não entram (a faixa vence em 3 a 4 anos); as abertas entram todas
@@ -154,10 +149,10 @@ def junta(segs):
 def main():
     t0 = time.time()
     import duckdb
-    arq = os.path.join(OS_DIR, '*.parquet').replace(os.sep, '/')
+    arq = G.os_status_glob(OS_DIR)
     rows = duckdb.connect().execute(
         "select NUMERO_OS, DESCRICAO_OS, ALIMENTADOR, SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC, CODEQUIPE, "
-        "EQUIPE_EXECUTORA, DESCESQUEMA, ELEMENTO from read_parquet(?) where DESCESQUEMA in (?, ?) and SITUACAO <> 'CANCELADA'",
+        "EQUIPE_EXECUTORA, DESCESQUEMA, ELEMENTO from " + G.os_status_sql() + " where DESCESQUEMA in (?, ?) and SITUACAO <> 'CANCELADA'",
         [arq, *ESQUEMAS]).fetchall()
     log('OS de faixa na OS_STATUS:', len(rows))
     cob = {}
@@ -190,7 +185,7 @@ def main():
         s = SIT.get(sit, 'c')
         dex = None
         if s == 'e':
-            fx = fim_ex.date().isoformat() if fim_ex else None
+            fx = G.dia(fim_ex)
             ix = str(ini_ex or '')[:10] or None
             dex = c.get('data') or fx or ix
             if dex and int(dex[:4]) < ANO_MIN:
@@ -198,7 +193,7 @@ def main():
                 continue
         regra[crit] += 1
         abr = ('até o final do ramal' if crit == 'ramal' else f'até {fim}' if fim else '')
-        o = {'n': n, 's': s, 'cr': cr.date().isoformat() if cr else None, 'ex': dex, 'eq': eq or '', 'tp': tipo_eq or '',
+        o = {'n': n, 's': s, 'cr': G.dia(cr), 'ex': dex, 'eq': eq or '', 'tp': tipo_eq or '',
              'al': al or c.get('al_os') or '', 'esq': (esq or '')[-2:], 'km': km, 'm': round(c.get('m') or 0), 'ini': ini or '',
              'fim': '' if crit == 'ramal' else (fim or ''), 'abr': abr, 'c': crit, 'met': c.get('metodo') or ''}
         p = ll.get(n)
@@ -259,6 +254,13 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     os.replace(dest + '.tmp', dest)
     log('osfaixa.json:', len(saida), 'OS,', len(gs), 'geometrias,', os.path.getsize(dest) // 1024, 'KB')
+    painel(t0)
+
+
+def painel(t0=None):
+    """painel_al.json (cartão do alimentador fechado: km por classe). Separado em 04/12 (orquestra): o reclassifica_tudo
+    chama no passo 8 (gera_os_faixa.py --painel), porque antes só saía junto com as OS e ficava velho."""
+    t0 = t0 or time.time()
     # resumo dos alimentadores (km por classe do GIS; SE e polo do resumo do site)
     als = {}
     vc = sqlite3.connect('file:' + os.path.join(LOCAL, 'vaos.sqlite').replace('\\', '/') + '?mode=ro', uri=True)
@@ -284,4 +286,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    painel() if '--painel' in sys.argv else main()

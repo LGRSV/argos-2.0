@@ -469,11 +469,15 @@
       ptsG.innerHTML = h;
     }
     aoChama.push(() => { if (ptsG && ativo) desenhaPontos(); });
+    // (04/12, orquestra) com o satélite aberto o mapa dos municípios não desenha os focos (eram 238 paths SVG por baixo,
+    // ~1,3 s ao ligar Queimadas): o satélite já os desenha em canvas. Ao fechar o satélite, redesenha.
+    document.addEventListener('argos-sat-estado', e => { if (e.detail && e.detail.estado === 'off' && ptsG && ativo) desenhaPontos(); });
     function desenhaPontos() {
       vis = [];
       if (!ptsG) return;
       const M = mapa(), nv = M.nivel();
       ptsG.innerHTML = '';
+      if ((() => { try { return !!(window.ARGOS_SATMAP && window.ARGOS_SATMAP.estado && window.ARGOS_SATMAP.estado() === 'on'); } catch (e) { return false; } })()) return;
       if (!ativo || !F.agora || !nv.reg || M.voando()) return;
       const fx = DIST[st.dist];
       let h = '';

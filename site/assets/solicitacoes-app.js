@@ -93,9 +93,9 @@
         const R = this._renderer, x = R && R._ctx;
         if (!x || !R._drawing || this._empty()) return;      // (só dentro do redesenho do canvas, como o _updateCircle)
         const p = this._point, r = this._radius, o = this.options;
-        x.beginPath(); x.rect(p.x - r - 2, p.y - r - 2, 2 * r + 4, 2 * r + 4); x.fillStyle = '#0b0f14'; x.globalAlpha = o.opacity; x.fill();
-        x.beginPath(); x.rect(p.x - r, p.y - r, 2 * r, 2 * r); x.fillStyle = '#fff'; x.fill();
-        x.beginPath(); x.rect(p.x - r + 1.6, p.y - r + 1.6, 2 * r - 3.2, 2 * r - 3.2); x.fillStyle = o.fillColor; x.fill();
+        x.fillStyle = '#0b0f14'; x.globalAlpha = o.opacity; x.fillRect(p.x - r - 2, p.y - r - 2, 2 * r + 4, 2 * r + 4);   // (04/12) fillRect: sem caminho
+        x.fillStyle = '#fff'; x.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+        x.fillStyle = o.fillColor; x.fillRect(p.x - r + 1.6, p.y - r + 1.6, 2 * r - 3.2, 2 * r - 3.2);
         x.globalAlpha = 1;
       },
     });

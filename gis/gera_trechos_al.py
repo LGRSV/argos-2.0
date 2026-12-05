@@ -70,16 +70,8 @@ PREC = 100000                                  # 1e-5 grau (~1,1 m), a grade da 
 
 
 def acha_os_dir():
-    """A pasta do OS_STATUS: a do gera_faixa_gis; num worktree (.claude/worktrees/x) ela fica acima do repositório."""
-    if os.path.isdir(GF.OS_DIR):
-        return GF.OS_DIR
-    d = G.ARGOS
-    for _ in range(8):
-        d = os.path.dirname(d)
-        p = os.path.join(d, 'Critica', 'OS_STATUS_parquet')
-        if os.path.isdir(p):
-            return p
-    return GF.OS_DIR
+    """A OS_STATUS (arquivo ou pasta) da fonte única gis_lib.os_status: faixa e inspeção leem a MESMA base (04/12)."""
+    return G.os_status() or GF.OS_DIR
 
 
 def letras(i):
@@ -345,12 +337,6 @@ RX_EQ_IN = r'^[A-Z]{2,4}-IN'       # equipes de inspeção: o "IN" no meio do c�
 
 def os_status_dir():
     """A OS_STATUS mais nova que o robo_bases.py achou (gis/os_status.txt); senão a de sempre."""
-    try:
-        p = open(os.path.join(G.AQUI, 'os_status.txt'), encoding='utf-8').read().strip()
-        if p and os.path.exists(p):
-            return p
-    except OSError:
-        pass
     return acha_os_dir()
 
 
@@ -366,14 +352,19 @@ def insp_equipes(R, log=print):
     arq = (os.path.join(d, '*.parquet') if os.path.isdir(d) else d).replace(os.sep, '/')
     df = duckdb.connect().execute(
         "select NUMERO_OS, DESCRICAO_OS, ALIMENTADOR, ESTRUTURA, ELEMENTO, ABRANGENCIA, MONT_ABRANGENCIA, DESCESQUEMA, "
-        "SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC from read_parquet(?) where SITUACAO = 'EXECUTADA' "
+        "SITUACAO, DATA_CRIACAO, INICIO_EXEC, FIM_EXEC from " + G.os_status_sql() + " where SITUACAO = 'EXECUTADA' "
         "and regexp_matches(trim(NUMERO_OS), ?)", [arq, RX_EQ_IN]).df()
     for c in ('DATA_CRIACAO', 'INICIO_EXEC', 'FIM_EXEC'):
         df[c] = pd.to_datetime(df[c], errors='coerce')
     por_al_s = collections.defaultdict(lambda: collections.defaultdict(set))
     lst = collections.defaultdict(list)
     vistos, n_loc, n_tot, ate = {}, 0, 0, ''
+    vaos_do_al = collections.defaultdict(list)          # (revisão 04/12) uma vez só, não a cada OS (era lento)
+    for s, a_ in enumerate(R.al):
+        vaos_do_al[a_].append(s)
     for r in df.itertuples(index=False):
+        if str(r.DESCESQUEMA or '').rstrip().upper().endswith('- SE'):   # OS de subestação não é inspeção de rede
+            continue
         data = GF.data_exec(r.INICIO_EXEC, r.FIM_EXEC, r.DATA_CRIACAO)
         if not data or int(data[:4]) < GF.ANO_MIN_FAIXA:
             continue
@@ -385,8 +376,10 @@ def insp_equipes(R, log=print):
         ate = max(ate, data)
         esq = str(r.DESCESQUEMA or '')
         elem = str(r.ELEMENTO or '').strip()
-        if elem == al:
-            ss = [s for s in R.por_al.get(al, ())] if hasattr(R, 'por_al') else [s for s in range(len(R.al)) if R.al[s] == al]
+        if elem == al and esq.startswith('INSP'):          # só a INSPEÇÃO do alimentador cobre ele inteiro
+            ss = list(vaos_do_al.get(al, ()))
+        elif elem == al:                                   # corretiva da equipe IN com ELEMENTO = alimentador: sem ponto, fica fora
+            ss = []
         else:
             try:
                 ss, _, _ = GF.localiza(R, r, '' if esq.startswith('INSP') else 'PONTOS DA OS DE INSPECAO')
@@ -833,6 +826,8 @@ def main():
         M0 = le_js(os.path.join(pasta, 'manutencao.js'))
         ins = None
         Q = INSP.get(al)
+        if Q is None and INSP:                              # (revisão 04/12) sem OS das equipes IN: 0 km, não 'sem dados'
+            Q = {'os': [], 'por_s': {}, 'ate': max((q['ate'] for q in INSP.values()), default='')}
         if Q is not None:                                   # (04/12) as OS das equipes IN do OS_STATUS (insp_equipes)
             iv = {}
             for j, s in enumerate(js):

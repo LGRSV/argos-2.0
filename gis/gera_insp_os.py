@@ -31,12 +31,12 @@ SIT = {'EXECUTADA': 'e', 'CRIADA': 'c', 'PROGRAMADA': 'p', 'DESPACHADA': 'd', 'A
 
 
 def acha_os_dir():
-    try:                                               # (04/12) a OS_STATUS mais nova que o robo_bases.py achou
-        q = open(os.path.join(AQUI, 'os_status.txt'), encoding='utf-8').read().strip()
-        if q and os.path.isdir(q):
-            return q
-    except OSError:
-        pass
+    import sys                                         # (04/12) fonte única gis_lib.os_status (arquivo ou pasta)
+    sys.path.insert(0, AQUI)
+    import gis_lib as G
+    q = G.os_status()
+    if q:
+        return q
     d = AQUI
     for _ in range(10):
         p = os.path.join(d, 'Critica', 'OS_STATUS_parquet')
@@ -70,7 +70,7 @@ def main():
     pasta = acha_os_dir()
     if not pasta:
         raise SystemExit('Não achei Critica/OS_STATUS_parquet.')
-    arqs = sorted(glob.glob(os.path.join(pasta, '*.parquet')))
+    arqs = sorted(glob.glob(os.path.join(pasta, '*.parquet'))) if os.path.isdir(pasta) else [pasta]
     tipos, ti = [], {}
     por_al = collections.defaultdict(dict)                 # al → número → registro (o número repetido: fica o mais novo)
     n_lidas = 0
