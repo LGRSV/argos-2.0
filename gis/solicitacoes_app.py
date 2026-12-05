@@ -207,6 +207,71 @@ def caminho(g, a, b):
     return out[::-1], dists[b]
 
 
+# ---------- (05/12, pedido do dono: "por que traçou uma reta e não o trecho todo?") o caminho pela REDE DO GIS ----------
+# A rede antiga (dados.js das páginas velhas) não liga muitos ativos e caía na reta. Agora o caminho sai da mesma rede do
+# GIS que o mapa desenha (gera_faixa_gis.Rede, grafo verdadeiro): do ativo inicial ao final pela árvore do alimentador; se
+# o texto pede o ramal ("ramal da chave", "a partir de", "até o final") ou o final não liga, o ramal inteiro a jusante.
+RX_RAMAL = re.compile(r'at[eé] o final|fim do ramal|final do ramal|ramal da chave|todo o ramal|ramal todo|ramal inteiro', re.I)
+_GR = {}
+
+
+def rede_gis():
+    if 'R' not in _GR:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try:
+            import gis_lib as G
+            import gera_faixa_gis as GF
+            base = G.pasta_gpkg()
+            _GR['R'] = GF.Rede(base, log=lambda *a: None) if base else None
+            _GR['G'], _GR['GF'] = G, GF
+        except Exception as e:
+            print('rede do GIS indisponível:', e)
+            _GR['R'] = None
+    return _GR['R']
+
+
+def tracado_gis(al, a, bs, info, km_prev=None):
+    """[(polilinhas, metros)] pelo GIS, ou None. a e bs em [lat, lon]. O alimentador da planilha às vezes está velho
+    (ex.: #254 diz LD04062013 e os ativos estão no LD03414149): vale o alimentador onde os ativos estão no GIS."""
+    R = rede_gis()
+    if R is None or not a:
+        return None
+    G, GF = _GR['G'], _GR['GF']
+    na = R.no_de_ponto(*GF.ll_utm(a[0], a[1]), al=al, raio=150.0)[0]
+    if na is None:
+        return None
+    als = [al] + [x for x in R.als_no(na) if x != al]
+    vaos, al_ok = set(), al
+    for b in bs:
+        nb = R.no_de_ponto(*GF.ll_utm(b[0], b[1]), raio=150.0)[0]
+        for x in als:
+            cam = R.caminho(na, nb, x) if nb is not None else None
+            if cam:
+                vaos.update(cam)
+                al_ok = x
+                break
+    if RX_RAMAL.search(info or ''):                       # só quando o texto pede o ramal
+        for x in ([al_ok] if vaos else als):
+            try:
+                ram = R.jusante_no(na, al=x, max_salto=GF.SALTO_MAX)
+            except Exception:
+                ram = []
+            limite = max(3 * (km_prev or 0), 30.0) * 1000     # trava: nada de desenhar o alimentador inteiro
+            if ram and sum(R.m[s] for s in ram) <= limite:
+                vaos.update(ram)
+                al_ok = x
+                break
+    vaos = [s for s in vaos if R.al[s] == al_ok] or list(vaos)
+    if not vaos:
+        return None
+    trs = []
+    for c in GF.cadeias([R.geo[s] for s in vaos]):
+        ll = [G.para_ll(R.srs, x, y) for x, y in GF.dp(c, 8.0)]
+        if len(ll) > 1:
+            trs.append(polilinha(ll))
+    return trs, sum(R.m[s] for s in vaos)
+
+
 def polilinha(pts, esc=1e5):
     """A linha no formato das polilinhas do Google (1e-5 grau), como os .txt do site: um texto curto por trecho."""
     out, la0, lo0 = [], 0, 0
@@ -351,7 +416,10 @@ def main():
         if not a and bs:                                   # (o inicial sem lugar: o mais perto do final)
             a, ca = resolve(ci, al, bs[0])
         trs, tm = [], 0.0
-        g = rede(al) if a and bs else None
+        tg = tracado_gis(al, a, bs, info, km(r[C['km']])) if a else None
+        if tg:
+            trs, tm = tg
+        g = rede(al) if a and bs and not trs else None        # a rede antiga só se o GIS não ligou
         if g:
             na = no_perto(g, a)
             for b in bs:
