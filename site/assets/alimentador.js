@@ -1526,7 +1526,8 @@ function menuDoPonto() {
   const PINO = ICO('<path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8z"/><circle cx="8" cy="6.7" r="1.6"/>');
   const GLOBO = ICO('<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14C6.2 12.3 5.4 10.3 5.4 8S6.2 3.7 8 2z"/>');
   const COPIA = ICO('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/>');
-  let menu = null, alvo = null, aberto = false, engole = false, quando = 0, toque = null;
+  const BAIXA = ICO('<path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 12.5h10"/>');
+  let menu = null, alvo = null, aberto = false, engole = false, quando = 0, toque = null, extras = [];
   const fora = t => !!(t && t.closest && t.closest('.leaflet-control, .leaflet-popup, a, button, input, select, textarea, label, .fx-alca'));
   const copia = txt => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(txt) : new Promise((ok, erro) => {
     const t = document.createElement('textarea');           // (sem a área de transferência do navegador: o jeito antigo)
@@ -1547,6 +1548,10 @@ function menuDoPonto() {
         const s = b.querySelector('span'), voz = menu.querySelector('[aria-live]'), v = b.dataset.c;
         copia(v).then(() => { s.textContent = 'Copiado'; voz.textContent = 'Copiado: ' + v; }, () => { s.textContent = 'Não copiou'; })
           .then(() => setTimeout(() => { if (s.isConnected) s.textContent = 'Copiar'; }, 1600));
+      } else if (e.target.closest('[data-ex]')) {
+        const o = extras[+e.target.closest('[data-ex]').dataset.ex];
+        fecha();
+        if (o) try { o.acao(); } catch (err) { alert('Não foi possível: ' + err.message); }
       } else if (e.target.closest('a.geo-op')) setTimeout(() => fecha(false), 0);   // a aba nova abriu: o menu sai
     });
   }
@@ -1556,11 +1561,15 @@ function menuDoPonto() {
     if (!menu) cria();
     const ll = map.containerPointToLatLng([x, y]), la = ll.lat, lo = L.Util.wrapNum(ll.lng, [-180, 180], true);
     const dec = `${GEO.c6(la)}, ${GEO.c6(lo)}`, u = GEO.utm(la, lo).txt;
+    // opções de outras camadas no fim do menu (window.__menuPontoExtras: funções (latlng, ponto no #map) → [{rot, sub, titulo, acao}]);
+    // ex.: limpeza.js põe "Baixar KMZ da faixa" da OS selecionada ou das OS do vão tocado
+    extras = (window.__menuPontoExtras || []).flatMap(f => { try { return f(ll, L.point(x, y)) || []; } catch (err) { console.warn('menu do ponto', err); return []; } });
     menu.setAttribute('aria-label', 'Ponto do mapa ' + dec);
     menu.innerHTML = `<a class="geo-op" href="${GEO.maps(la, lo)}" target="_blank" rel="noopener">${PINO}Abrir no Google Maps</a>` +
       `<a class="geo-op" href="${GEO.earth(la, lo)}" target="_blank" rel="noopener">${GLOBO}Abrir no Google Earth</a>` +
       `<div class="geo-co"><span><small>Graus decimais</small>${dec}</span><button type="button" class="geo-cp" data-c="${dec}" aria-label="Copiar ${dec}">${COPIA}<span>Copiar</span></button></div>` +
       `<div class="geo-co"><span><small>UTM · SIRGAS 2000</small>${u}</span><button type="button" class="geo-cp" data-c="${u}" aria-label="Copiar UTM ${u}">${COPIA}<span>Copiar</span></button></div>` +
+      (extras.length ? '<div class="geo-ex">' + extras.map((o, i) => `<button type="button" class="geo-op" data-ex="${i}"${o.titulo ? ` title="${esc(o.titulo)}"` : ''}>${BAIXA}<span>${esc(o.rot)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`).join('') + '</div>' : '') +
       '<span class="vh" aria-live="polite"></span>';
     menu.hidden = false;
     // abaixo e à direita do ponto; sem espaço, do outro lado (sempre dentro da caixa do mapa)

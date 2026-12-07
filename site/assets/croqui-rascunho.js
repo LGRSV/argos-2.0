@@ -463,6 +463,8 @@
     k.push('</Folder></Document></kml>');
     return zip([['doc.kml', new TextEncoder().encode(k.join('\n'))]], 'application/vnd.google-earth.kmz');
   }
+  // o mesmo empacotador para outras camadas (limpeza.js: KMZ da faixa de uma OS, pelo menu do botão direito)
+  window.__kmzBlob = kml => zip([['doc.kml', new TextEncoder().encode(kml)]], 'application/vnd.google-earth.kmz');
   async function excel(c, figSat, figGis) {
     const enc = new TextEncoder(), arqs = [];
     const sheetModelo = window.CROQUI_MODELO.partes.find(p => p[0] === 'xl/worksheets/sheet1.xml')[2];

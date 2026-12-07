@@ -346,6 +346,10 @@ strong.nae.tem{background:var(--alerta-fundo);color:#fff}
 .geo-cp{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:40px;min-height:40px;padding:0 var(--s2);border:0;border-radius:var(--r1);
   background:none;color:var(--muted);font:600 var(--t-xs) var(--f-body);cursor:pointer}
 .geo-cp:hover{background:var(--hover);color:var(--fg)}
+.geo-ex{display:grid;margin-top:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}
+.geo-ex .geo-op{width:100%;border:0;background:none;cursor:pointer;text-align:left}
+.geo-ex .geo-op span{display:grid;gap:1px}
+.geo-ex .geo-op small{font:500 11px/1.3 var(--f-body);color:var(--muted)}
 .geo-menu :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (pointer:coarse){.geo-op{min-height:48px}.geo-cp{min-width:48px;min-height:48px}}
 .geo-alvo{position:absolute;z-index:1149;width:16px;height:16px;margin:-8px 0 0 -8px;box-sizing:border-box;border-radius:50%;border:2px solid #fde047;

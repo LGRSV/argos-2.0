@@ -1223,7 +1223,15 @@
     lgs.style.right = gv ? (Math.round(gv.getBoundingClientRect().width) + 16) + 'px' : '';
     lgs.classList.add('st-estreita');
   }
+  // (07/12, "tá travando demais") lgsMax é chamada de vários lugares, às vezes várias vezes no mesmo gesto, e cada vez mede
+  // a coluna, a legenda e os painéis (layout forçado): agora as chamadas do mesmo quadro viram uma medida só, antes da pintura
+  let lgsPedido = 0;
   function lgsMax() {
+    if (lgsPedido) return;
+    if (typeof requestAnimationFrame !== 'function') return lgsMaxJa();
+    lgsPedido = requestAnimationFrame(() => { lgsPedido = 0; lgsMaxJa(); });
+  }
+  function lgsMaxJa() {
     if (!lgs || !lado) return;
     posMovel();
     // (03/12) onde a coluna da esquerda termina (com os chips dos alimentadores abertos): a pílula do Ctrl+M e as ajudas dele
@@ -4202,7 +4210,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261204r1'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261207a'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({

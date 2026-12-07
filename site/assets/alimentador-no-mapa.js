@@ -1432,8 +1432,22 @@
     }
     // (03/12) a legenda da página inicial com o alimentador aberto: os km do ativo (só as classes ligadas) por ano da última
     // limpeza, sem registro e por situação (o prazo da classe de cada vão), para as fichas da Faixa
+    // (07/12, "tá travando demais") a legenda é pedida por ~26 lugares do mapa (legenda() do mapa-sat-to.js), às vezes várias
+    // vezes no mesmo gesto, e cada conta passa por todos os vãos: guardada enquanto nada que ela usa mudar (classes ligadas,
+    // prazo, dados de faixa, inspeção e OS do alimentador)
+    let legGuardada = null;
     function legDe(B) {
       if (!B) return null;
+      const chave = [clsOn('T1'), clsOn('T2'), clsOn('T3'), PZ() ? ['T1', 'T2', 'T3'].map(prazoTxt).join() : '', !!B.oculto].join('|');
+      const g = legGuardada;
+      if (g && g.B === B && g.chave === chave && g.ultV === B.ultV && g.inspV === B.inspV && g.mkV === B.mkV && g.ios === B.ios && g.IN === B.IN && g.nae === B.D.nae && g.VC === B.VC && g.V === B.V)
+        return g.r;
+      const r = legConta(B);
+      legGuardada = { B, chave, r, ultV: B.ultV, inspV: B.inspV, mkV: B.mkV, ios: B.ios, IN: B.IN, nae: B.D.nae, VC: B.VC, V: B.V };
+      return r;
+    }
+    function legConta(B) {
+      const ids = B.idS || (B.idS = B.V.map(v => ids[j]));   // (o id de cada vão em texto, uma vez: as chaves dos Maps)
       const ano = {}, sit = { dia: 0, vence: 0, vencida: 0, sem: 0 }, km = { T1: 0, T2: 0, T3: 0 };
       // (04/12, legenda em tabela) os mesmos números por classe (as colunas T1, T2 e T3): ano da última limpeza, sem registro, situação
       const anoC = { T1: {}, T2: {}, T3: {} }, semC = { T1: 0, T2: 0, T3: 0 }, sitC = { T1: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T2: { dia: 0, vence: 0, vencida: 0, sem: 0 }, T3: { dia: 0, vence: 0, vencida: 0, sem: 0 } };
@@ -1445,13 +1459,13 @@
         const v = B.V[j], c = B.VC[j], m = v[8];
         km[c] += m;
         if (!clsOn(c)) continue;
-        const mx = mk.get(String(v[5]));
+        const mx = mk.get(ids[j]);
         if (mx) for (const x of mx) cpC[c][x] += m;
-        const u = B.ultV.get(String(v[5]));
+        const u = B.ultV.get(ids[j]);
         if (u) { const a = +u.slice(0, 4); ano[a] = (ano[a] || 0) + m; anoC[c][a] = (anoC[c][a] || 0) + m; } else { sem += m; semC[c] += m; }
         const x = situ(u, c);
         sit[x] += m; sitC[c][x] += m;
-        const xi = IV.get(String(v[5]));
+        const xi = IV.get(ids[j]);
         if (xi) inspC[c][xi.ano] = (inspC[c][xi.ano] || 0) + m; else semIC[c] += m;
       }
       const naeTr = B.R.map(r => [r.cls, r.nae, r.ext]);

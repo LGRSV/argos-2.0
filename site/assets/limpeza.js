@@ -1006,6 +1006,87 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
     }, `Planilha (CSV para o Excel) com as ${LP.os.length} OS de limpeza de faixa`);
   }
 
+  // ---------- KMZ da faixa de uma OS (menu do botão direito / toque longo no mapa, alimentador.js menuDoPonto) ----------
+  // Com uma OS selecionada (painel ou balão), o menu do ponto ganha "Baixar KMZ da faixa" dela; com a Faixa ligada e o
+  // clique em cima de um vão com OS (até 24 px), também as OS daquele vão (executadas primeiro, da mais recente). O arquivo
+  // tem a faixa da OS (os vãos dela, na cor do ano), o trecho inteiro de cada trecho por onde ela passa (na cor da classe)
+  // e os postes da faixa. A posição da OS é a do ARGOS (chaves/ativos citados e km da descrição): aproximada.
+  if (map) {
+    const COR_CL = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
+    const kc = (h, a = 'ff') => a + h.slice(5, 7) + h.slice(3, 5) + h.slice(1, 3);     // KML: aabbggrr
+    const kp = ll => `${(+ll[1]).toFixed(7)},${(+ll[0]).toFixed(7)},0`;
+    const kLinhas = vs => '<MultiGeometry>' + linhaDe(vs).map(l => `<LineString><tessellate>1</tessellate><coordinates>${l.map(kp).join(' ')}</coordinates></LineString>`).join('') + '</MultiGeometry>';
+    const quandoOs = o => o.data ? `Limpo em ${br(o.data)}` : grupoDe(o) === 'cri' ? `Criada em ${br(o.criada)}` : `Pendente (${String(o.sit || '').toLowerCase()})`;
+    const trechosOs = k => [...new Set(vaosDaOs[k].map(v => D.trechos[v[4]].nome))];
+    const al = () => (D.meta || {}).al || '';
+    function kmlOs(k) {
+      const o = LP.os[k], vs = vaosDaOs[k], ts = trechosOs(k), dt = BASE.doTrecho();
+      const cor = o.data ? corAno(anoDe(o)) : '#ffffff', nomeOs = o.os_completa || o.os;
+      const todos = ts.flatMap(n => dt[n] || []);
+      let a0 = 90, a1 = -90, o0 = 180, o1 = -180;
+      (vs.length ? vs : todos).forEach(v => { a0 = Math.min(a0, v[0], v[2]); a1 = Math.max(a1, v[0], v[2]); o0 = Math.min(o0, v[1], v[3]); o1 = Math.max(o1, v[1], v[3]); });
+      const diag = map.distance([a0, o0], [a1, o1]);
+      const info = [`<b>OS:</b> ${esc(nomeOs)}`, `<b>Situação:</b> ${esc(o.sit)}`, o.data ? `<b>Execução:</b> ${br(o.data)}` : '',
+        o.criada ? `<b>Criada:</b> ${br(o.criada)}` : '', `<b>Alimentador:</b> ${esc(al())}`, `<b>Trechos:</b> ${esc(ts.join(', '))}`,
+        `<b>Extensão no mapa:</b> ${km(o.m || 0)}`, o.km_desc ? `<b>Km na descrição:</b> ${String(o.km_desc).replace('.', ',')} km` : '',
+        o.metodo ? `<b>Posição:</b> ${esc(o.metodo)} (aproximada)` : '', o.desc ? `<b>Descrição:</b> ${esc(o.desc)}` : ''].filter(Boolean).join('<br>');
+      const k1 = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+        `<name>${esc(al())} · Faixa OS ${esc(o.os)} · ${esc(quandoOs(o))}</name><open>1</open>`,
+        `<description><![CDATA[${info}]]></description>`,
+        `<LookAt><longitude>${((o0 + o1) / 2).toFixed(6)}</longitude><latitude>${((a0 + a1) / 2).toFixed(6)}</latitude><altitude>0</altitude><heading>0</heading><tilt>0</tilt><range>${Math.round(Math.max(diag * 1.6, 800))}</range></LookAt>`,
+        `<Style id="fx"><LineStyle><color>${kc(cor)}</color><width>8</width></LineStyle></Style>`,
+        ...Object.entries(COR_CL).map(([c, h]) => `<Style id="${c}"><LineStyle><color>${kc(h, 'cc')}</color><width>3</width></LineStyle></Style>`),
+        '<Style id="po"><IconStyle><scale>0.45</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle><LabelStyle><scale>0</scale></LabelStyle></Style>',
+        '<Folder><name>Faixa da OS</name><open>1</open>'];
+      ts.forEach(n => {
+        const vn = vs.filter(v => D.trechos[v[4]].nome === n);
+        if (vn.length) k1.push(`<Placemark><name>${esc(n)} · OS ${esc(o.os)} · ${km(somaM(vn))}</name><description><![CDATA[${info}]]></description><styleUrl>#fx</styleUrl>${kLinhas(vn)}</Placemark>`);
+      });
+      k1.push('</Folder><Folder><name>Trecho inteiro</name><open>1</open>');
+      ts.forEach(n => { const vn = dt[n] || []; if (vn.length) k1.push(`<Placemark><name>Trecho ${esc(n)} · ${km(somaM(vn))}</name><styleUrl>#${classeDe(n) in COR_CL ? classeDe(n) : 'T3'}</styleUrl>${kLinhas(vn)}</Placemark>`); });
+      k1.push('</Folder><Folder><name>Postes da faixa</name><open>0</open>');
+      const postes = new Map();
+      vs.forEach(v => { if (v[6]) postes.set(v[6], [v[0], v[1]]); if (v[7]) postes.set(v[7], [v[2], v[3]]); });
+      postes.forEach((ll, p) => k1.push(`<Placemark><name>${/^N\d+$/.test(p) ? 'poste sem número' : 'poste ' + esc(p)}</name><styleUrl>#po</styleUrl><Point><coordinates>${kp(ll)}</coordinates></Point></Placemark>`));
+      k1.push('</Folder></Document></kml>');
+      return k1.join('\n');
+    }
+    function baixaOs(k) {
+      const o = LP.os[k], kml = kmlOs(k), base = `FAIXA_${al()}_OS_${String(o.os).replace(/[^\w.-]+/g, '-')}`;
+      const zipado = window.__kmzBlob ? window.__kmzBlob(kml) : null;   // sem o croqui na página: o KML puro (o Earth abre igual)
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipado || new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }));
+      a.download = base + (zipado ? '.kmz' : '.kml');
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    const opcao = k => {
+      const o = LP.os[k], ts = trechosOs(k);
+      return { rot: `Baixar KMZ da faixa · OS ${o.os}`, sub: `${quandoOs(o)} · ${ts.length > 3 ? ts.length + ' trechos' : ts.join(', ')} · ${km(o.m || 0)}`,
+        titulo: 'Google Earth: a faixa desta OS, o trecho inteiro e os postes', acao: () => baixaOs(k) };
+    };
+    (window.__menuPontoExtras || (window.__menuPontoExtras = [])).push((ll, p) => {
+      if (st.foco === null && !st.ligado) return [];
+      dados();
+      const ks = [];
+      if (st.foco !== null && vaosDaOs[st.foco].length) ks.push(st.foco);
+      if (st.ligado) {
+        const pv = BASE.porId(), comOs = [];
+        POR_VAO.forEach((x, id) => { const v = pv.get(id); if (v && vis(v)) comOs.push(v); });
+        const v = comOs.length ? maisPerto(comOs, ll) : null;
+        if (v) {
+          const a = map.latLngToContainerPoint([v[0], v[1]]), b = map.latLngToContainerPoint([v[2], v[3]]);
+          const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, f = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+          if (Math.hypot(a.x + f * dx - p.x, a.y + f * dy - p.y) <= 24)
+            porVao(v).ks.filter(k => LP.os[k].data || st.nexe.has(grupoDe(LP.os[k])))
+              .sort((x, y) => (LP.os[y].data || '0').localeCompare(LP.os[x].data || '0'))
+              .forEach(k => { if (!ks.includes(k) && vaosDaOs[k].length) ks.push(k); });
+        }
+      }
+      return ks.slice(0, 4).map(opcao);
+    });
+  }
+
   // ---------- carga ----------
   // Com a montagem em fatias do alimentador.js: agora só o que é leve (o botão e a legenda no mapa, o bloco no lugar dele no
   // painel, a classe do body); os dados entram em fatias (um passo por vez) e, com eles, o bloco do painel, que a página
