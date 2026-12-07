@@ -2073,12 +2073,15 @@
     // por 1 a 3 s até o nítido do nível novo chegar. Na rua cobre a tela com 1 a 4 quadros
     const Meio = Base.extend({
       _getTiledPixelBounds(c) {
-        const b = L.GridLayer.prototype._getTiledPixelBounds.call(this, c), t = b.getSize(), f = L.point(Math.max(t.x * 0.5, 256), Math.max(t.y * 0.5, 256));
+        const b = L.GridLayer.prototype._getTiledPixelBounds.call(this, c), t = b.getSize(), f = L.point(Math.max(t.x * 0.25, 256), Math.max(t.y * 0.25, 256));
         return L.bounds(b.min.subtract(f), b.max.add(f));
       },
     });
     fundo = new Fundo(url, { minNativeZoom: zf, maxNativeZoom: zf, maxZoom: 22, updateWhenZooming: false, keepBuffer: 0, attribution: atr, zIndex: 1 }).addTo(map);
-    new Meio(url, { minNativeZoom: 12, maxNativeZoom: 12, minZoom: 11, maxZoom: 22, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 2, attribution: atr, zIndex: 2 }).addTo(map);
+    // (07/12, "mobilidade e zoom tudo travado") no zoom 11 o meio chegava a ~345 quadros (o nível 12 da vista inteira, mais
+    // meia tela de folga e 2 de reserva), todos refeitos a cada arrasto e zoom: agora só a partir do 11,5, folga de 1/4 de
+    // tela e 1 de reserva (no 11 a tela tem ~35 quadros do nítido; a mancha ao afastar da rua continua coberta)
+    new Meio(url, { minNativeZoom: 12, maxNativeZoom: 12, minZoom: 11.5, maxZoom: 22, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1, attribution: atr, zIndex: 2 }).addTo(map);
     nitido = new Nitido(url, { maxZoom: 22, maxNativeZoom: google ? 20 : 18, updateWhenZooming: false, attribution: atr, className: 'st-nitido', zIndex: 3 }).addTo(map);
     nitido._google = !!google;
   }
