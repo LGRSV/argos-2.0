@@ -3872,6 +3872,49 @@
     }
   }
 
+  // ---------- KMZ da faixa de uma OS (07/12, pedido do João: baixar no mapa geral, ao clicar na OS ou na faixa) ----------
+  // o traço da OS (o mesmo do realce, osfaixa.json), o ponto de início e os dados dela no balão; zip sem compressão
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function kmzBlob(kml) {
+    const dado = new TextEncoder().encode(kml), nome = new TextEncoder().encode('doc.kml');
+    let c = 0xFFFFFFFF; for (let i = 0; i < dado.length; i++) c = CRC_T[(c ^ dado[i]) & 255] ^ (c >>> 8); const crc = (c ^ 0xFFFFFFFF) >>> 0;
+    const d = new Date(), hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const cab = (tam, campos) => { const v = new DataView(new ArrayBuffer(tam)); campos.forEach(([o, x, t]) => (t === 4 ? v.setUint32(o, x, true) : v.setUint16(o, x, true))); return new Uint8Array(v.buffer); };
+    const loc = cab(30, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, hora, 2], [12, dia, 2], [14, crc, 4], [18, dado.length, 4], [22, dado.length, 4], [26, nome.length, 2], [28, 0, 2]]);
+    const cen = cab(46, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, hora, 2], [14, dia, 2], [16, crc, 4], [20, dado.length, 4], [24, dado.length, 4], [28, nome.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, 0, 4]]);
+    const pos = 30 + nome.length + dado.length, fim = cab(22, [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, 1, 2], [10, 1, 2], [12, 46 + nome.length, 4], [16, pos, 4], [20, 0, 2]]);
+    return new Blob([loc, nome, dado, cen, nome, fim], { type: 'application/vnd.google-earth.kmz' });
+  }
+  function baixaKmzOs(o) {
+    const ls = osLinhas(o);
+    if (!ls.length && !o.ll) throw new Error('a OS não tem traço no mapa');
+    const kc = h => 'ff' + h.slice(5, 7) + h.slice(3, 5) + h.slice(1, 3), kp = p => `${(+p[1]).toFixed(6)},${(+p[0]).toFixed(6)},0`;
+    const cor = o.aberta ? '#f08a5d' : corAno(o.ano), sit = OS_SIT[o.s] || o.s || '';
+    const ext = o.km ? `${NF1.format(o.km)} km` : o.m ? kmTxt(o.m) + ' (GIS)' : '';
+    const info = [`<b>OS:</b> ${esc(o.n)}`, `<b>Alimentador:</b> ${esc(o.al)}`, `<b>Situação:</b> ${esc(sit)}`, o.ex ? `<b>Execução:</b> ${dataBr(o.ex)}` : '',
+      o.cr ? `<b>Criada:</b> ${dataBr(o.cr)}` : '', o.eq ? `<b>Equipe:</b> ${esc(o.eq)}` : '', ext ? `<b>Extensão:</b> ${esc(ext)}` : '',
+      o.ini ? `<b>Início:</b> ${esc(o.ini)}` : '', o.fim ? `<b>Fim:</b> ${esc(o.fim)}` : '', o.abr ? `<b>Abrangência:</b> ${esc(o.abr)}` : '',
+      o.c ? `<b>Traço:</b> ${esc(OS_CRIT[o.c] || o.c)} (aproximado)` : ''].filter(Boolean).join('<br>');
+    const pts = [].concat(...ls); let a0 = 90, a1 = -90, o0 = 180, o1 = -180;
+    (pts.length ? pts : [o.ll]).forEach(p => { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); o0 = Math.min(o0, p[1]); o1 = Math.max(o1, p[1]); });
+    const diag = map ? map.distance([a0, o0], [a1, o1]) : 5000;
+    const quando = o.ex ? 'limpa em ' + dataBr(o.ex) : o.cr ? 'criada em ' + dataBr(o.cr) : sit.toLowerCase();
+    const k = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+      `<name>${esc(o.al)} · Faixa OS ${esc(o.n)} · ${esc(quando)}</name><open>1</open><description><![CDATA[${info}]]></description>`,
+      `<LookAt><longitude>${((o0 + o1) / 2).toFixed(6)}</longitude><latitude>${((a0 + a1) / 2).toFixed(6)}</latitude><altitude>0</altitude><heading>0</heading><tilt>0</tilt><range>${Math.round(Math.max(diag * 1.6, 800))}</range></LookAt>`,
+      `<Style id="fx"><LineStyle><color>${kc(cor)}</color><width>7</width></LineStyle></Style>`,
+      '<Style id="ini"><IconStyle><scale>1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_square.png</href></Icon></IconStyle></Style>'];
+    if (ls.length) k.push(`<Placemark><name>Faixa OS ${esc(o.n)}${ext ? ' · ' + esc(ext) : ''}</name><description><![CDATA[${info}]]></description><styleUrl>#fx</styleUrl><MultiGeometry>` +
+      ls.map(l => `<LineString><tessellate>1</tessellate><coordinates>${l.map(kp).join(' ')}</coordinates></LineString>`).join('') + '</MultiGeometry></Placemark>');
+    if (o.ll) k.push(`<Placemark><name>Início${o.ini ? ' · ' + esc(o.ini) : ''}</name><styleUrl>#ini</styleUrl><Point><coordinates>${kp(o.ll)}</coordinates></Point></Placemark>`);
+    k.push('</Document></kml>');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(kmzBlob(k.join('\n')));
+    a.download = `FAIXA_${String(o.al || '').replace(/[^\w.-]+/g, '_')}_OS_${String(o.n).replace(/[^\w.-]+/g, '-')}.kmz`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+
   let osHov = null;
   function osHover(n) {                                     // o mouse numa OS de faixa: o traço dela (depois, o da escolhida)
     n = n || null;
@@ -3905,7 +3948,9 @@
     '.alc-os header{display:flex;align-items:center;gap:8px;margin-bottom:5px}.alc-os header b{font:700 11px/1.2 var(--f-body,sans-serif);letter-spacing:.08em;text-transform:uppercase}' +
     '.alc-os header em{margin-left:auto;font:500 11.5px var(--f-body,sans-serif);font-style:normal;color:rgb(243 244 244 / .62)}' +
     '.alc-os h4{margin:6px 0 3px;font:600 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:var(--accent,#f08a5d)}' +
-    '.alc-ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}' +
+    '.alc-ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}.alc-li{display:flex;gap:3px;align-items:stretch}.alc-li>.alc-o{flex:1;min-width:0}' +
+    '.alc-kmz{all:unset;box-sizing:border-box;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:44px;padding:4px 6px;border-radius:8px;cursor:pointer;background:rgb(255 255 255 / .04);font:700 10px/1 var(--f-body,sans-serif);letter-spacing:.04em;color:rgb(243 244 244 / .8)}' +
+    '.alc-kmz svg{width:15px;height:15px;fill:none;stroke:var(--accent,#f08a5d);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.alc-kmz:hover{background:rgb(255 255 255 / .13);color:#fff}.alc-kmz:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.alc-o{all:unset;box-sizing:border-box;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;padding:6px 8px;border-radius:8px;cursor:pointer;background:rgb(255 255 255 / .04)}' +
     '.alc-o:hover,.alc-o[aria-current="true"]{background:rgb(255 255 255 / .11)}.alc-o:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.alc-o.ab{background:rgb(240 138 93 / .13);box-shadow:inset 3px 0 0 var(--accent,#f08a5d)}.alc-o.ab:hover,.alc-o.ab[aria-current="true"]{background:rgb(240 138 93 / .24)}' +
@@ -4001,6 +4046,11 @@
         if (b.dataset.acao === 'abre') { abreAl(cartaoCod); return; }
         if (b.dataset.acao === 'faixa') { abreAl(cartaoCod, 'faixa'); return; }
         if (b.dataset.acao === 'mais') { cartaoAl.dataset.todas = '1'; enchCartao(); return; }
+        if (b.dataset.kmz) {
+          const o = OSF && OSF.os.find(x => x.n === b.dataset.kmz);
+          if (o) try { baixaKmzOs(o); } catch (err) { alert('Não foi possível gerar o KMZ: ' + err.message); }
+          return;
+        }
         if (b.dataset.os) {
           const o = OSF && OSF.os.find(x => x.n === b.dataset.os);
           if (!o) return;
@@ -4055,9 +4105,11 @@
     const cor = o.aberta ? '#fff' : corAno(o.ano), dt = o.aberta ? (o.cr ? 'criada ' + dataBr(o.cr) : '') : (o.ex ? 'executada ' + dataBr(o.ex) : '');
     const ext = o.km ? `${NF1.format(o.km)} km` : o.m ? kmTxt(o.m) + ' (GIS)' : '';
     const abr = [o.ini ? 'de ' + o.ini : '', o.abr && o.abr !== 'até ' + o.ini ? o.abr : ''].filter(Boolean).join(' ');
-    return `<li><button type="button" class="alc-o${o.aberta ? ' ab' : ''}" data-os="${esc(o.n)}" aria-current="${o.n === osSel}" title="Zoom no trecho da OS">` +
+    // (07/12, pedido do João) ao lado de cada OS com traço no mapa: baixar o KMZ da faixa dela (Google Earth)
+    const kmz = o.g != null ? `<button type="button" class="alc-kmz" data-kmz="${esc(o.n)}" title="Baixar o KMZ da faixa da OS ${esc(o.n)} (Google Earth)" aria-label="Baixar KMZ da faixa da OS ${esc(o.n)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 12.5h10"/></svg>KMZ</button>` : '';
+    return `<li class="alc-li"><button type="button" class="alc-o${o.aberta ? ' ab' : ''}" data-os="${esc(o.n)}" aria-current="${o.n === osSel}" title="Zoom no trecho da OS">` +
       `<i style="background:${cor}${o.aberta ? ';box-shadow:0 0 0 2px #f08a5d' : ''}"></i><b>${esc(o.n)}</b><span class="st">${OS_SIT[o.s] || o.s}</span>` +
-      `<small>${[dt, ext, abr, o.eq ? 'equipe ' + o.eq : '', o.c === 'prem' ? '<span class="pr">premissa</span>' : ''].filter(Boolean).map(x => (x.startsWith('<') ? x : esc(x))).join(' · ')}</small></button></li>`;
+      `<small>${[dt, ext, abr, o.eq ? 'equipe ' + o.eq : '', o.c === 'prem' ? '<span class="pr">premissa</span>' : ''].filter(Boolean).map(x => (x.startsWith('<') ? x : esc(x))).join(' · ')}</small></button>${kmz}</li>`;
   }
   function blocoOs(cod) {
     if (!OSF) return `<section class="alc-os"><header><b>OS de faixa</b></header>${ERRO.osf === 'falhou' ? espera('as OS de faixa não carregaram') : espera('carregando as OS de faixa…')}</section>`;
@@ -5825,7 +5877,9 @@
       return { n: o.n, km: o.km, kmDes: Math.round(kmDes * 10) / 10, met: o.met, aberta: o.aberta, ll: o.ll || null,
         caixa: b ? [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]] : null };
     },
-    tiraOs: () => { osSel = null; realcaOs(null); } };
+    tiraOs: () => { osSel = null; realcaOs(null); },
+    // (07/12) o KMZ da faixa de uma OS de faixa (osfaixa.json), pelo número: true se baixou
+    kmzOs: async num => { const j = await carregaOsf().catch(() => null), o = j && j.os.find(q => q.n === num); if (!o) return false; try { baixaKmzOs(o); return true; } catch (e) { return false; } } };
   // a tela cheia do mapa dos municípios (mapa-municipios.js: a classe .mt-cheia, o mapa cobre a janela; o botão .mt-tc e
   // o Esc saem). Pedida por fora (sem o gesto do usuário aqui dentro), só a da página: a classe e o botão no estado certo
   function telaCheia(sim) {

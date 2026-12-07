@@ -818,6 +818,8 @@
       if (a) { e.preventDefault(); trocaAba(+a.dataset.aba); return; }
       const mais = e.target.closest('[data-hmais]');
       if (mais) { e.preventDefault(); histEstado.todos = true; poeHist(); return; }
+      const kz = e.target.closest('[data-kmzos]');
+      if (kz) { ARGOS_SATMAP.kmzOs(kz.dataset.kmzos).then(ok => { if (!ok) alert('Não foi possível gerar o KMZ desta OS.'); }); return; }
       const cp = e.target.closest('[data-copia]');
       if (cp) { const ok = t => { cp.textContent = t; setTimeout(() => { cp.textContent = 'Copiar'; }, 1400); }; if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.copia).then(() => ok('Copiado'), () => ok('Não copiou')); else ok('Não copiou'); }
     });
@@ -866,6 +868,8 @@
       it.faixa ? `<p class="gis-extra">Limpeza de faixa: o trecho ${it.faixa.aberta ? 'a limpar (tracejado)' : 'limpo'} está destacado no mapa` +
         (it.faixa.km ? ` · ${(+it.faixa.km).toLocaleString('pt-BR')} km na OS` : '') + (it.faixa.met ? ` · ${esc(it.faixa.met)}` : '') +
         (it.faixa.ll ? '; o pino é o ativo de início' : '') + '.' +
+        // (07/12, pedido do João) o KMZ da faixa desta OS, para o Google Earth (ARGOS_SATMAP.kmzOs)
+        (window.ARGOS_SATMAP && ARGOS_SATMAP.kmzOs ? ` <button type="button" class="gis-bt" data-kmzos="${esc(it.faixa.n)}">Baixar KMZ da faixa</button>` : '') +
         (it.faixa.km && it.faixa.kmDes < 0.5 * it.faixa.km ? `<br><b style="color:#ffb020">Atenção:</b> o desenho tem só ${(+it.faixa.kmDes).toLocaleString('pt-BR')} km ` +
           `dos ${(+it.faixa.km).toLocaleString('pt-BR')} km da OS: o ativo de início pode estar no fim da rede ou com a ligação errada no GIS. Revisar.` : '') + '</p>' :
       o.aprox ? `<p class="gis-extra">Sem ativo ligado: a OS não tem ID de instalação nem código que batam com a base GIS. A área tracejada é ${esc(o.local || 'a do alimentador/município')}` +
