@@ -34,7 +34,7 @@
   'use strict';
   if (window.ARGOS_FAIXAMAPA) return;
   const eu = document.currentScript;
-  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261204n';
+  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261208h';
   const script = src => new Promise((ok, erro) => {
     const s = document.createElement('script');
     s.src = src; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); erro(new Error(src)); };
@@ -184,6 +184,9 @@
         carregaCroqui: () => carregaCroqui(),
         abreOutro: (cod, id) => abreOutro(cod, id),
         rc,
+        // (08/12) a situação da faixa, a última limpeza, a classe e o NAE para a lista dos escolhidos (alimentador-no-mapa.js);
+        // null quando o alimentador do painel não é o desta instância
+        sit: () => { const x = doAtivo() ? ctx.atual() : null; return x && x.vaoSit ? { vao: x.vaoSit, trecho: x.trechoSit, vc: x.vc } : null; },
         // o vão de outro alimentador aberto perto do clique (e) e trocar para ele (chips)
         outro: (e, px) => (ctx.outroEm && minha() ? ctx.outroEm(map.mouseEventToLatLng(e), px) : null),
         trocaOutro: o => trocaPara(o.cod, o.j),

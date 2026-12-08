@@ -28,6 +28,11 @@
 // painel, o Leve/Pesada (que só marca dentro da escolha) e o croqui passam a valer só para ela. Num trecho inteiro já
 // escolhido, a parte o reduz a ela; num trecho já em parte, soma. Com a "Parte" ligada as alças brancas nas pontas da
 // parte encurtam ou esticam. Clicar (sem ferramenta) num trecho em parte tira ele todo. Ctrl+Z desfaz cada parte.
+// Do ponto ao ponto (08/12, pedido do usuário: "selecionar entre os vãos e não pegando o trecho todo"): Shift+clique no início
+// e Shift+clique no fim marcam só o pedaço entre os dois (o mesmo da "Parte", sem trocar de modo; vale uma vez e solta a
+// ferramenta); no celular, o botão "Do ponto ao ponto" da pílula (a mesma "Parte"). O 1º ponto fica marcado no mapa, a dica
+// diz o passo seguinte e a prévia tracejada aparece ao passar o mouse. As alças brancas da parte aparecem sempre (sem ligar
+// a "Parte"): arrastar encurta ou estica. Clique simples continua escolhendo o trecho inteiro.
 // Faixas salvas (pedido do usuário: "salvar aquela faixa… ver outras faixas que ele já fez no dia"): o escolhido e o
 // marcado (Leve/Pesada) ficam guardados no navegador (localStorage, sem servidor: só neste aparelho; Exportar/Importar leva
 // para outro). No modo, as salvas aparecem no mapa (as de qualquer alimentador, com nome e data) e numa lista (hoje e
@@ -56,14 +61,16 @@
   const naJanela = (t, ev, fn, op) => { t.addEventListener(ev, fn, op); _fim.push(() => t.removeEventListener(ev, fn, op)); };
   const noMapa = (ev, fn) => { map.on(ev, fn); _fim.push(() => map.off(ev, fn)); };
   const painel = (n, z) => { const p = map.getPane(n) || map.createPane(n); p.style.zIndex = z; return p; };
-  const km = m => (m / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // (08/12, pedido do dono: "trava") um formatador só: o toLocaleString monta um a cada chamada e era o 2º maior custo do painel
+  const fmtKm = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const km = m => fmtKm.format(m / 1000);
   // cores que não se confundem com as dos trechos (T1 azul, T2 verde, T3 amarelo)
   const COR = { 1: '#22d3ee', 2: '#f43f5e' }, ALVO = { leve: 1, pesada: 2, apagar: 0 };
 
   // ---------- dados ----------
   const vaosDe = T.map(() => []); V.forEach((v, i) => vaosDe[v[4]].push(i));
   const extDe = vaosDe.map(l => l.reduce((s, i) => s + V[i][8], 0));
-  let ativo = false, ferr = null, entrouTC = false, gavAberta = false, camadasDesligadas = [];
+  let ativo = false, ferr = null, rapido = false, entrouTC = false, gavAberta = false, camadasDesligadas = [];
   // pedaços: o vão i tem np[i] pedaços iguais (de até PASSO m), guardados a partir de off[i] em marca (0 sem, 1 leve, 2 pesada)
   const PASSO = 5;
   const np = new Int32Array(V.length), off = new Int32Array(V.length + 1);
@@ -261,11 +268,16 @@
     const b = map.getBounds().pad(0.1), tq = matchMedia('(pointer:coarse)').matches;
     let n = 0;
     const pa = ferr === 'parte';                                   // com a "Parte" ligada, as alças da parte (brancas)
-    for (const pt of pontas(pa)) {
+    // (08/12) sem ferramenta, as alças brancas das partes também aparecem (a Shift+clique solta a "Parte" ao terminar)
+    // (08/12, revisão) onde a ponta da parte é também a ponta do Leve/Pesada, fica só a colorida (as duas no mesmo lugar: a
+    // branca, por cima, escondia a do marcado e não dava mais para encurtar o Leve/Pesada)
+    const cor = pa ? [] : pontas(false), naCor = new Set(cor.map(chavePt));
+    const lista = [...(pa || !ferr ? pontas(true).filter(x => pa || !naCor.has(chavePt(x))).map(x => [x, true]) : []), ...cor.map(x => [x, false])];
+    for (const [pt, ehP] of lista) {
       const ll = llPt(pt); if (!b.contains(ll) || ++n > 400) continue;
       const mkr = L.marker(ll, { pane: 'faixa-a', keyboard: false, bubblingMouseEvents: false, zIndexOffset: pt.m * 10,
-        icon: L.divIcon({ className: 'fx-alca' + (pa ? ' fx-alca-p' : ''), iconSize: tq ? [36, 36] : [26, 26], html: `<i style="--c:${pa ? '#fff' : COR[pt.m]}"></i>` }) }).addTo(lAlcas);
-      const el = mkr.getElement(); el.title = pa ? 'Arraste pela linha para encurtar ou esticar a parte' : 'Arraste pela linha para encurtar ou esticar';
+        icon: L.divIcon({ className: 'fx-alca' + (ehP ? ' fx-alca-p' : ''), iconSize: tq ? [36, 36] : [26, 26], html: `<i style="--c:${ehP ? '#fff' : COR[pt.m]}"></i>` }) }).addTo(lAlcas);
+      const el = mkr.getElement(); el.title = ehP ? 'Arraste pela linha para encurtar ou esticar a parte' : 'Arraste pela linha para encurtar ou esticar';
       el.addEventListener('pointerdown', e => comecaArrasto(e, pt, el));
     }
   }
@@ -280,7 +292,7 @@
   const temDentro = i => { for (let q = off[i]; q < off[i + 1]; q++) if (!excl[q]) return true; return false; };
   const refazSelV = () => { selV = []; [...sel].sort((a, b) => a - b).forEach(t => vaosDe[t].forEach(i => { if (!nEx[t] || temDentro(i)) selV.push(i); })); selP = null; };
   function muda() {
-    refazSelV();
+    refazSelV(); revSel++;
     G = null; arv = null; if (ini !== null && ferr !== 'parte' && !sel.has(V[ini.i][4])) ini = null;   // o início saiu da escolha (desfazer)
     if (pend && !sel.has(pend.t)) { pend = null; desenhaPend(); }
     if (!sel.size && !doAt && ferr !== 'parte') ferr = null; 
@@ -652,16 +664,42 @@
 @media (max-width:700px){.fx-pill{left:68px;right:12px;transform:none;max-width:none}.fx-pill>span{flex:1;white-space:normal;line-height:1.25}}
 @media (max-width:480px){.fx-pill{flex-wrap:wrap;row-gap:6px;border-radius:18px;padding:6px 6px 6px 12px}.fx-pill>span{flex:1 1 100%}.fx-pill .fx-x{margin-left:auto}}
 .fx-modo:not(.fx-tem) .fx-pill{display:flex}
-.fx-ajuda{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:1002;width:min(440px,calc(100% - 32px));padding:14px 16px 12px;border-radius:14px;background:var(--paper);color:var(--fg);border:1px solid var(--line);box-shadow:var(--sh2);font:500 13px/1.45 var(--f-body)}
-.fx-ajuda b{font-weight:700}.fx-ajuda ol{margin:6px 0 10px;padding-left:20px}.fx-ajuda li{margin:3px 0}.fx-ajuda kbd{font:700 11px var(--f-mono);padding:1px 5px;border:1px solid var(--line);border-radius:4px}
+.fx-ajuda{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:1002;width:min(380px,calc(100% - 32px));padding:10px 14px 10px;border-radius:14px;background:var(--paper);color:var(--fg);border:1px solid var(--line);box-shadow:var(--sh2);font:500 13px/1.45 var(--f-body)}
+.fx-ajuda b{font-weight:700}.fx-ajuda ol{margin:4px 0 8px;padding-left:18px}.fx-ajuda li{margin:2px 0}.fx-ajuda kbd{font:700 11px var(--f-mono);padding:1px 5px;border:1px solid var(--line);border-radius:4px}
 .fx-ajuda .fx-aj-b{display:flex;gap:8px;justify-content:flex-end}.fx-ajuda button{font:inherit;font-weight:700;cursor:pointer;min-height:30px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:none;color:inherit}.fx-ajuda .fx-aj-ok{background:var(--accent);border-color:var(--accent);color:#fff}
 .fx-ajuda[hidden],.fx-modo.fx-tem .fx-ajuda,.fx-manut .fx-ajuda{display:none!important}
 .fx-modo:has(>.barra-busca:not(.lp-fechada)) .fx-pill{display:none}
-.fx-dash{position:absolute;left:12px;bottom:28px;z-index:1002;width:min(320px,calc(100% - 24px));display:none;gap:8px;padding:10px;border-radius:16px;background:var(--paper);color:var(--fg);border:1px solid var(--line);box-shadow:var(--sh2);font:500 13px/1.3 var(--f-body)}
+.fx-dash{position:absolute;left:12px;bottom:28px;z-index:1002;width:min(344px,calc(100% - 24px));max-height:calc(100% - 190px);overflow-y:auto;overscroll-behavior:contain;display:none;gap:8px;padding:8px 10px 10px;border-radius:16px;background:var(--paper);color:var(--fg);border:1px solid var(--line);box-shadow:var(--sh2);font:500 13px/1.3 var(--f-body)}
 .fx-modo.fx-tem .fx-dash{display:grid}
 .fx-modo .ctl-lgs,.fx-modo .tc-canto,.fx-modo .limp-chip{display:none!important}
-.fx-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px 4px;min-width:0}
-.fx-cab .fx-info{flex:1 1 100%;min-width:0;padding-left:2px;font-size:12px;line-height:1.35;color:var(--muted)}.fx-cab .fx-info b{color:var(--fg);font-weight:700}
+.fx-cab{display:flex;align-items:center;gap:2px;min-width:0}
+.fx-cab .fx-info{flex:1 1 auto;min-width:0;padding-left:2px;font-size:12px;line-height:1.35;color:var(--muted)}.fx-cab .fx-info b{color:var(--fg);font-weight:700}
+.fx-rec svg{transition:transform .15s}.fx-dash.fx-recol .fx-rec svg{transform:rotate(180deg)}
+.fx-dash.fx-recol .fx-sec{display:none!important}
+.fx-sec[hidden]{display:none!important}
+.fx-fe{display:flex;flex-wrap:wrap;gap:6px}.fx-dash .fx-fe .fx-atb,.fx-dash .fx-mb .fx-atb{min-height:34px;padding:0 10px;font-size:12.5px}
+.fx-at[hidden]{display:none}
+.fx-dash .fx-atb.fx-atb-i{padding:0;width:38px;justify-content:center}
+.fx-tot{display:grid;gap:3px;font-size:12px}
+.fx-tr{display:grid;grid-template-columns:40px 1fr;align-items:baseline;gap:6px}
+.fx-tr>small{font:600 10px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.fx-chs{display:flex;flex-wrap:wrap;gap:2px 10px}
+.fx-ch{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}.fx-ch i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}.fx-ch b{font:700 12px var(--f-mono)}
+.fx-lh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 3px;font:600 10px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.fx-ul{margin:0;padding:0;list-style:none;max-height:176px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px}
+.fx-li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:7px;padding:5px 3px 5px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.fx-li:last-child{border-bottom:0}.fx-li:hover,.fx-li:focus-visible{background:var(--hover);outline:0}
+.fx-li .fx-cl{font:700 10px var(--f-mono);padding:1px 5px;border-radius:5px;background:var(--c);color:#0b1220}
+.fx-li .fx-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:12.5px}
+.fx-li .fx-lk{font:600 12px var(--f-mono);font-variant-numeric:tabular-nums}
+.fx-li .fx-lx{width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;font-size:16px;line-height:1;color:var(--muted)}.fx-li .fx-lx:hover{background:var(--hover);color:var(--fg)}
+.fx-li .fx-ls{grid-column:2/-1;margin-top:-1px;font-size:11px;line-height:1.35;color:var(--muted)}.fx-ls i{display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%;background:var(--c)}.fx-ls em{font-style:normal;color:var(--fg)}
+.fx-mais>summary{cursor:pointer;min-height:30px;display:flex;align-items:center;font-weight:700;font-size:12.5px;list-style:none}.fx-mais>summary::-webkit-details-marker{display:none}
+.fx-mais>summary::after{content:'▾';margin-left:6px;color:var(--muted);transition:transform .15s}.fx-mais[open]>summary::after{transform:rotate(180deg)}
+.fx-mais[open]{display:grid;gap:8px}
+.fx-mb{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:700px){.fx-dash{left:12px;right:12px;width:auto;max-height:52%}.fx-ul{max-height:128px}}
+@media (pointer:coarse){.fx-li .fx-lx{width:36px;height:36px}.fx-dash .fx-fe .fx-atb,.fx-dash .fx-mb .fx-atb{min-height:38px}}
 .fx-ic{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none}
 .fx-ic:hover{background:var(--hover)}.fx-ic:disabled{opacity:.35;cursor:default}.fx-ic[aria-pressed=true]{background:var(--hover);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .fx-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -739,7 +777,7 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
 .leaflet-tooltip.fs-rot{padding:1px 6px;border:0;border-radius:6px;background:rgba(11,18,32,.82);color:#fff;font:600 11px var(--f-body);box-shadow:none}
 .leaflet-tooltip.fs-rot:before{display:none}
 .fx-mn{display:none}.fx-manut .fx-mn{display:grid}
-.fx-manut .fx-tools,.fx-manut #fx-apagar,.fx-manut #fx-salva,.fx-manut #fx-lista,.fx-manut .fx-barra,.fx-manut #fx-croqui,.fx-manut #fx-rel,.fx-manut #fx-lista2,.fx-manut .fx-salvas{display:none!important}
+.fx-manut .fx-mais,.fx-manut .fx-tools,.fx-manut #fx-apagar,.fx-manut #fx-salva,.fx-manut #fx-lista,.fx-manut .fx-barra,.fx-manut #fx-croqui,.fx-manut #fx-rel,.fx-manut #fx-lista2,.fx-manut .fx-salvas{display:none!important}
 .fx-entrada2{position:absolute;top:170px;left:12px;z-index:900;display:none;place-items:center;width:48px;height:44px;border:1px solid var(--vidro-borda);border-radius:999px;background:var(--vidro);color:var(--vidro-fg);box-shadow:var(--sh-vidro)}
 .fx-entrada2 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (pointer:coarse){.fx-entrada2{display:grid}}.fx-modo .fx-entrada2{display:none!important}
@@ -761,27 +799,27 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
     parte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3M18 12h3" stroke-dasharray="2 2.5"/><path d="M8 12h8"/><path d="M8 8v8M16 8v8"/></svg>',
     rel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
     salva: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>',
+    cima: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
     lista: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>'
   };
   const pill = document.createElement('div');
   pill.className = 'fx-pill'; pill.setAttribute('role', 'status');
   // "Do ativo" também aqui: sem trecho escolhido o painel (com o botão dele) não aparece, e no celular não há a tecla A
   const grosso = matchMedia('(pointer:coarse)').matches;
-  pill.innerHTML = `<span>${grosso ? 'Toque nos trechos' : 'Clique nos trechos da limpeza de faixa'}</span>` +
+  pill.innerHTML = `<span>${grosso ? 'Toque nos trechos' : 'Clique nos trechos'}</span>` +
     `<button type="button" class="fx-pat" id="fx-ativo2" aria-pressed="false" title="Do ativo (A): ${grosso ? 'toque' : 'clique'} num ativo ou num ponto da linha; a faixa vai dali até o fim do trecho">` +
     `${SVG.ativo}Do ativo${grosso ? '' : ' <small>A</small>'}</button>` +
-    `<button type="button" class="fx-pat" id="fx-parte2" aria-pressed="false" title="Parte (S): ${grosso ? 'toque' : 'clique'} no início e no fim de qualquer parte da rede; só ela fica escolhida">` +
-    `${SVG.parte}Parte${grosso ? '' : ' <small>S</small>'}</button>` +
+    `<button type="button" class="fx-pat" id="fx-parte2" aria-pressed="false" title="Do ponto ao ponto (S): ${grosso ? 'toque' : 'clique'} no início e no fim de um pedaço da rede; só ele fica escolhido">` +
+    `${SVG.parte}Do ponto ao ponto${grosso ? '' : ' <small>S</small>'}</button>` +
     `<button type="button" class="fx-pat" id="fx-lista2" aria-expanded="false" title="Faixas salvas: as de hoje e as anteriores">${SVG.lista}Salvas</button>` +
     `<button type="button" class="fx-ic" id="fx-refaz2" title="Refazer (Ctrl+Y)" aria-label="Refazer" hidden>${SVG.refaz}</button>` +
     `<button type="button" class="fx-ic fx-x" title="Sair (Esc)" aria-label="Sair do modo limpeza de faixa">✕</button>`;
   const dash = document.createElement('div');
   dash.className = 'fx-dash'; dash.setAttribute('role', 'region'); dash.setAttribute('aria-label', 'Limpeza de faixa');
-  dash.innerHTML = `<div class="fx-cab"><span class="fx-info" id="fx-info"></span>
-  <button type="button" class="fx-ic" id="fx-salva" title="Salvar a faixa (fica no navegador e aparece no mapa)" aria-label="Salvar a faixa">${SVG.salva}</button>
-  <button type="button" class="fx-ic" id="fx-lista" aria-expanded="false" title="Faixas salvas" aria-label="Faixas salvas">${SVG.lista}</button>
-  <button type="button" class="fx-ic" id="fx-parte" aria-pressed="false" title="Parte (S): escolher só uma parte do trecho (clique no início e no fim)" aria-label="Escolher parte do trecho">${SVG.parte}</button>
-  <button type="button" class="fx-ic" id="fx-apagar" aria-pressed="false" title="Apagar marca (B)" aria-label="Apagar marca">${SVG.apagar}</button>
+  // (08/12, pedido do dono: "deixa na visualização somente o necessário", com a lista dos escolhidos e os totais) o painel:
+  // no alto o resumo e o recolher; Leve/Pesada; as ferramentas de escolha; os totais (classe, fase, situação da faixa); a lista
+  // dos escolhidos (um × tira, tocar enquadra no mapa); "Mais opções" com salvar, salvas, reclassificar e relatório; e o croqui
+  dash.innerHTML = `<div class="fx-cab"><button type="button" class="fx-ic fx-rec" id="fx-rec" aria-expanded="true" title="Recolher o painel" aria-label="Recolher o painel">${SVG.cima}</button><span class="fx-info" id="fx-info"></span>
   <button type="button" class="fx-ic" id="fx-desfaz" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">${SVG.desfaz}</button>
   <button type="button" class="fx-ic" id="fx-refaz" title="Refazer (Ctrl+Y)" aria-label="Refazer">${SVG.refaz}</button>
   <button type="button" class="fx-ic fx-x" title="Sair (Esc)" aria-label="Sair do modo limpeza de faixa">✕</button></div>
@@ -789,20 +827,32 @@ dialog.fx-nome::backdrop{background:rgb(10 14 17 / .5)}
   <button type="button" class="fx-t" data-f="leve" aria-pressed="false" style="--c:${COR[1]}" title="Leve (L): ligue e clique no início e no fim (poste ou qualquer ponto da linha)"><i></i><span>Leve</span><b id="fx-L">0,00 <small>km</small></b></button>
   <button type="button" class="fx-t" data-f="pesada" aria-pressed="false" style="--c:${COR[2]}" title="Pesada (P): ligue e clique no início e no fim (poste ou qualquer ponto da linha)"><i></i><span>Pesada</span><b id="fx-P">0,00 <small>km</small></b></button>
 </div>
-<div class="fx-at">
-  <button type="button" class="fx-atb" id="fx-ativo" aria-pressed="false" title="Do ativo (A): clique num ativo ou num ponto da linha; a faixa vai dali até o fim do trecho">${SVG.ativo}<span>Do ativo</span></button>
-  <input id="fx-cod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Código ou poste" aria-label="Código do ativo ou número do poste (Enter: a faixa dali até o fim do trecho)">
-</div>
 <div class="fx-barra" id="fx-barra" aria-hidden="true"></div>
 <p class="fx-dica-p" id="fx-dica-p"></p>
+<div class="fx-fe fx-sec">
+  <button type="button" class="fx-atb" id="fx-ativo" aria-pressed="false" title="Do ativo (A): clique num ativo ou num ponto da linha; a faixa vai dali até o fim do trecho">${SVG.ativo}<span>Do ativo</span></button>
+  <button type="button" class="fx-atb" id="fx-parte" aria-pressed="false" title="Do ponto ao ponto (S): só um pedaço entre dois pontos (início e fim)">${SVG.parte}<span>Do ponto ao ponto</span></button>
+  <button type="button" class="fx-atb fx-atb-i" id="fx-apagar" aria-pressed="false" title="Apagar marca (B)" aria-label="Apagar marca">${SVG.apagar}</button>
+</div>
+<div class="fx-at fx-sec" id="fx-at" hidden>
+  <input id="fx-cod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Código ou poste do ativo" aria-label="Código do ativo ou número do poste (Enter: a faixa dali até o fim do trecho)">
+</div>
+<div class="fx-tot fx-sec" id="fx-tot" aria-label="Totais da seleção"></div>
+<div class="fx-sec" id="fx-lst"><div class="fx-lh"><span>Escolhidos</span><span id="fx-lcont"></span></div><ul class="fx-ul" id="fx-ul" aria-label="Trechos escolhidos"></ul></div>
 <div class="fx-mn" id="fx-mn" aria-label="Relatório de manutenção"></div>
+<details class="fx-mais fx-sec" id="fx-mais"><summary>Mais opções</summary>
+  <div class="fx-mb">
+    <button type="button" class="fx-atb" id="fx-salva" title="Salvar a faixa (fica no navegador e aparece no mapa)">${SVG.salva}<span>Salvar faixa</span></button>
+    <button type="button" class="fx-atb" id="fx-lista" aria-expanded="false" title="Faixas salvas: as de hoje e as anteriores">${SVG.lista}<span>Faixas salvas</span></button>
+  </div>
 ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclassificar a seleção">
   <div class="fx-rc-h"><b>Reclassificar seleção</b><small id="fx-rc-km"></small></div>
   <div class="fx-rc-b"><button type="button" data-rc="T1" style="--c:#3b82f6" title="Os trechos e pedaços escolhidos passam a T1">T1</button><button type="button" data-rc="T2" style="--c:#22c55e" title="Os trechos e pedaços escolhidos passam a T2">T2</button><button type="button" data-rc="T3" style="--c:#facc15" title="Os trechos e pedaços escolhidos passam a T3">T3</button></div>
   <p class="fx-rc-msg" id="fx-rc-msg" role="status"></p>
   <p class="fx-rc-loc" id="fx-rc-loc" hidden></p></div>` : ''}
-<button type="button" class="fx-croqui" id="fx-croqui">${SVG.baixa}Baixar croqui</button>
-<button type="button" class="fx-rel" id="fx-rel" title="Manutenções executadas e ocorrências no que foi escolhido, num período (Excel e PDF)">${SVG.rel}Relatório de manutenção</button>`;
+  <button type="button" class="fx-rel" id="fx-rel" title="Manutenções executadas e ocorrências no que foi escolhido, num período (Excel e PDF)">${SVG.rel}Relatório de manutenção</button>
+</details>
+<button type="button" class="fx-croqui fx-sec" id="fx-croqui">${SVG.baixa}Baixar croqui</button>`;
   // sem teclado (celular) não há Ctrl+M: um botão pequeno, embaixo do olho, só em tela de toque
   const entrada = document.createElement('button');
   entrada.type = 'button'; entrada.className = 'fx-entrada';
@@ -818,11 +868,11 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   const ajuda = document.createElement('div');
   ajuda.className = 'fx-ajuda'; ajuda.hidden = true; ajuda.setAttribute('role', 'dialog'); ajuda.setAttribute('aria-label', 'Como usar a limpeza de faixa');
   const tq = grosso ? 'Toque' : 'Clique';
-  ajuda.innerHTML = `<b>Limpeza de faixa: como marcar</b><ol>` +
-    `<li>${tq} nos <b>trechos</b> da rede para escolhê-los (cada ${grosso ? 'toque' : 'clique'} soma um trecho).</li>` +
-    `<li><b>Do ativo</b>${grosso ? '' : ' <kbd>A</kbd>'}: ${tq.toLowerCase()} num ativo ou ponto da linha; a faixa vai dali até o fim do trecho.</li>` +
-    `<li><b>Parte</b>${grosso ? '' : ' <kbd>S</kbd>'}: ${tq.toLowerCase()} no início e no fim de qualquer pedaço da rede.</li>` +
-    `<li>Depois, <b>Leve</b>${grosso ? '' : ' <kbd>L</kbd>'} ou <b>Pesada</b>${grosso ? '' : ' <kbd>P</kbd>'} e salve.${grosso ? '' : ' <kbd>Ctrl+Z</kbd> desfaz, <kbd>Esc</kbd> sai.'}</li></ol>` +
+  // (08/12, pedido do dono: só o necessário) três linhas; o que a pílula já mostra (Do ativo, Salvas) não se repete aqui
+  ajuda.innerHTML = `<b>Como escolher a faixa</b><ol>` +
+    `<li>${tq} nos <b>trechos</b> para escolher; de novo tira.</li>` +
+    `<li>Só um pedaço: ${grosso ? '<b>Do ponto ao ponto</b>' : '<kbd>Shift</kbd>+clique no início e no fim'}.</li>` +
+    `<li>Marque <b>Leve</b>${grosso ? '' : ' (L)'} ou <b>Pesada</b>${grosso ? '' : ' (P)'}.${grosso ? '' : ' <kbd>Ctrl+Z</kbd> desfaz.'}</li></ol>` +
     `<div class="fx-aj-b"><button type="button" class="fx-aj-nao">Não mostrar mais</button><button type="button" class="fx-aj-ok">Entendi</button></div>`;
   const tiraAjuda = () => { ajuda.hidden = true; };
   const poeAjuda = () => { let n = null; try { n = localStorage.getItem('fx-ajuda'); } catch (e) { /* sem storage */ } ajuda.hidden = n === '0'; };
@@ -837,8 +887,162 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   const $ = id => dash.querySelector('#' + id);
   const bDica = L.DomUtil.create('div', 'fx-dica', box);
 
+  // ---------- o resumo da escolha: totais e lista (08/12) ----------
+  // por trecho escolhido (ou só o pedaço, nos em parte): metros, fase, situação da faixa (do alimentador-no-mapa.js, por vão:
+  // ENV.sit() → {vao(j) → {s, ult, c}, trecho(i) → {cls, nae}}; na página antiga não há, e a situação não aparece) e a
+  // última limpeza. Refeito só quando a escolha muda (revSel) ou a classe/prazo mudam
+  const SITN = { vencida: ['Vencida', '#ef4444'], vence: ['Vence em breve', '#facc15'], dia: ['Em dia', '#22c55e'], sem: ['Sem registro', '#94a3b8'] };
+  const SITO = ['vencida', 'vence', 'dia', 'sem'];
+  const FASEN = { 3: ['trifásico', '#6366f1'], 2: ['bifásico', '#14b8a6'], 1: ['monofásico', '#f97316'], 0: ['sem fase', '#94a3b8'] };
+  const COR_CL = { T1: '#3b82f6', T2: '#22c55e', T3: '#facc15' };
+  const brD = d => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
+  const escH = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fm = m => m < 100 ? `${Math.round(m)} m` : `${km(m)} km`;
+  const faseDe = s => /trif/i.test(s) ? 3 : /bif/i.test(s) ? 2 : /monof/i.test(s) ? 1 : null;
+  const fasesT = new Map();
+  // a fase de cada vão: o código dele (V[i][9]: 3 tri, 2 bi, 1 mono, 0 sem); sem o código (dados.js antigo), a do trecho (as
+  // fases dele repartidas pelos metros)
+  const partesFase = t => {
+    let r = fasesT.get(t); if (r) return r;
+    const f = T[t].fases, ks = f ? Object.keys(f) : [];
+    let tot = 0; r = [];
+    for (const k of ks) { const c = faseDe(k) ?? Math.min(3, k.replace(/[^ABC]/gi, '').length), m = +f[k] || 0; r.push([c, m]); tot += m; }
+    r = tot > 0 ? r.map(([c, m]) => [c, m / tot]) : [[faseDe(T[t].fase) ?? 0, 1]];
+    fasesT.set(t, r); return r;
+  };
+  const faseVao = (i, m, o) => {
+    const c = V[i].length > 9 ? V[i][9] : null;
+    if (c === 0 || c === 1 || c === 2 || c === 3) o[c] = (o[c] || 0) + m;
+    else for (const [k, p] of partesFase(V[i][4])) o[k] = (o[k] || 0) + m * p;
+  };
+  // (08/12, pedido do dono: "trava") o resumo de cada trecho inteiro fica guardado (itemDe: t → item) até a classe mudar
+  // (revCl, reclassificar); só os trechos em parte são refeitos a cada mudança. O total junta os itens
+  let revSel = 0, revCl = 0, cacheR = null;
+  const itemDe = new Map(), soma = (o, k, m) => { o[k] = (o[k] || 0) + m; };
+  function itemTrecho(t, S) {
+    const k = revCl + '|' + (S ? 1 : 0);
+    if (!nEx[t]) { const x = itemDe.get(t); if (x && x.k === k) return x; }
+    const it = { k, t, nome: T[t].nome, m: 0, fase: {}, sit: {}, cl: {}, ult: '', mUlt: 0, parte: !!nEx[t], todo: extDe[t], h: '' };
+    const st = S ? S.trecho(t) : null;
+    it.cls = (st && st.cls) || ('T' + (T[t].zona || (/^T([123])/.exec(T[t].nome) || [0, 3])[1]));
+    it.nae = st ? st.nae : 0;
+    for (const i of vaosDe[t]) {
+      let c = np[i];
+      if (nEx[t]) { c = 0; for (let q = off[i]; q < off[i + 1]; q++) if (!excl[q]) c++; }
+      if (!c) continue;
+      const m = c * mpp(i), v = S ? S.vao(i) : null;
+      it.m += m; faseVao(i, m, it.fase);
+      if (v) { soma(it.sit, v.s, m); soma(it.cl, v.c, m); if (v.ult) { it.mUlt += m; if (v.ult > it.ult) it.ult = v.ult; } } else soma(it.cl, it.cls, m);
+    }
+    // a situação do trecho: a pior com extensão relevante (mais de 10% ou de 300 m), como no painel do alimentador
+    it.s = S ? SITO.find(k => it.sit[k] && (it.sit[k] > 300 || it.sit[k] > 0.1 * it.m)) || SITO.find(k => it.sit[k]) || 'sem' : '';
+    if (nEx[t]) itemDe.delete(t); else itemDe.set(t, it);
+    return it;
+  }
+  let vcVisto = null;
+  function resumoSel() {
+    const S = ENV && ENV.sit ? ENV.sit() : null;
+    if (S && S.vc && S.vc !== vcVisto) { if (vcVisto) revCl++; vcVisto = S.vc; }   // o prazo ou a classe mudaram no painel
+    const chave = revSel + '|' + revCl + '|' + (S ? 1 : 0);
+    if (cacheR && cacheR.chave === chave) return cacheR;
+    const R = { chave, itens: [], cl: {}, fase: {}, sit: {}, tem: !!S, m: 0 };
+    for (const t of [...sel].sort((a, b) => a - b)) {
+      const it = itemTrecho(t, S);
+      for (const k in it.fase) soma(R.fase, k, it.fase[k]);
+      for (const k in it.sit) soma(R.sit, k, it.sit[k]);
+      for (const k in it.cl) soma(R.cl, k, it.cl[k]);
+      R.m += it.m;
+      R.itens.push(it);
+    }
+    return (cacheR = R);
+  }
+  const chip = (cor, nome, m) => `<span class="fx-ch" style="--c:${cor}"><i></i>${nome} <b>${fm(m)}</b></span>`;
+  let feitoR = null;                                              // o resumo que está na tela (não redesenha à toa)
+  function desenhaTot(R) {
+    const lin = (nome, html) => html ? `<div class="fx-tr"><small>${nome}</small><div class="fx-chs">${html}</div></div>` : '';
+    const ordem = (o, ks) => ks.filter(k => o[k] > 0.5);
+    const h = lin('Classe', ordem(R.cl, ['T1', 'T2', 'T3']).map(k => chip(COR_CL[k], k, R.cl[k])).join('')) +
+      lin('Fase', ordem(R.fase, [3, 2, 1, 0]).map(k => chip(FASEN[k][1], FASEN[k][0], R.fase[k])).join('')) +
+      (R.tem ? lin('Faixa', ordem(R.sit, SITO).map(k => chip(SITN[k][1], SITN[k][0].toLowerCase(), R.sit[k])).join('')) : '');
+    const el = $('fx-tot'); el.innerHTML = h;
+    el.hidden = !h;
+  }
+  const lstSegs = t => vaosDe[t].filter(i => !nEx[t] || temDentro(i)).map(i => [[V[i][0], V[i][1]], [V[i][2], V[i][3]]]);
+  const htmlItem = it => {
+    if (it.h) return it.h;
+    const fs = Object.keys(it.fase).filter(k => it.fase[k] > 0.5).sort((a, b) => b - a), mista = fs.length > 1;
+    const fase = fs.map(k => FASEN[k][0] + (mista ? ` ${fm(it.fase[k])}` : '')).join(' · ');
+    // (08/12, revisão) "Sem registro" com data: a limpeza foi só num pedaço pequeno; diz quanto (senão parece contradição)
+    const sit = it.s ? `<i style="--c:${SITN[it.s][1]}"></i><em>${SITN[it.s][0]}</em>` + (it.ult ? ` · últ. ${brD(it.ult)}` + (it.s === 'sem' ? ` em ${fm(it.mUlt)}` : '') : '') : '';
+    const ls = [it.parte ? `parte de ${fm(it.todo)}` : '', fase, sit, it.nae ? `NAE ${it.nae}` : ''].filter(Boolean).join(' · ');
+    return (it.h = `<li class="fx-li" data-t="${it.t}" tabindex="0" title="Enquadrar ${escH(it.nome)} no mapa"><i class="fx-cl" style="--c:${COR_CL[it.cls] || '#94a3b8'}">${escH(it.cls)}</i>` +
+      `<span class="fx-ln">${escH(it.nome)}</span><span class="fx-lk">${fm(it.m)}</span>` +
+      `<button type="button" class="fx-lx" data-x="${it.t}" aria-label="Tirar ${escH(it.nome)} da escolha" title="Tirar da escolha">×</button>` +
+      `<span class="fx-ls">${ls}</span></li>`);
+  };
+  // as linhas: cada uma é refeita só quando o texto dela muda (com 150 trechos, refazer a lista toda a cada clique travava)
+  let linhas = new Map();                                         // t → {h, li}
+  const molde = document.createElement('template');
+  function desenhaLista(R) {
+    const ul = $('fx-ul'), n = R.itens.length;
+    $('fx-lst').hidden = !n;
+    $('fx-lcont').textContent = n ? `${n} linha${n > 1 ? 's' : ''} · ${fm(R.m)}` : '';
+    const novas = new Map(), nos = [];
+    for (const it of R.itens) {
+      const h = htmlItem(it); let x = linhas.get(it.t);
+      if (!x || x.h !== h) { molde.innerHTML = h; x = { h, li: molde.content.firstElementChild }; }
+      novas.set(it.t, x); nos.push(x.li);
+    }
+    linhas = novas;
+    // só mexe no que mudou (sem ler o scrollTop: a leitura forçava o navegador a refazer o layout da página a cada clique)
+    const foco = ul.contains(document.activeElement);
+    let ref = ul.firstChild;
+    for (const li of nos) { if (li === ref) ref = ref.nextSibling; else ul.insertBefore(li, ref); }
+    while (ref) { const p = ref.nextSibling; ref.remove(); ref = p; }
+    if (foco && !ul.contains(document.activeElement)) mc.focus({ preventScroll: true });
+  }
+  // o painel aberto: totais e lista só quando a escolha (ou a classe) mudou
+  function desenhaResumo() {
+    const R = resumoSel(); if (R === feitoR) return;
+    feitoR = R; desenhaTot(R); desenhaLista(R);
+  }
+  // tocar na linha enquadra o trecho; o × tira da escolha (um passo no desfazer, como o clique no trecho)
+  $('fx-ul').addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'), li = e.target.closest('[data-t]');
+    if (!li) return;
+    const t = +(x ? x.dataset.x : li.dataset.t);
+    if (x) {
+      if (!sel.has(t)) return;
+      const nome = T[t].nome;
+      if (nEx[t]) tiraParcial(t); else { sel.delete(t); guarda({ t }); muda(); }
+      aviso(`${nome} saiu da escolha.`, 'var(--fg)');
+    } else enquadra(lstSegs(t));
+  });
+  $('fx-ul').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fx-li')) { e.preventDefault(); e.stopPropagation(); enquadra(lstSegs(+e.target.dataset.t)); }
+  });
+  let liSob = -1;                                                  // a linha sob o mouse (o mouseover vem de cada filho dela)
+  $('fx-ul').addEventListener('mouseover', e => { const li = e.target.closest('.fx-li'), t = li ? +li.dataset.t : -1; if (t === liSob || !ativo) return; liSob = t; lHover.setLatLngs(t < 0 ? [] : lstSegs(t)); });
+  $('fx-ul').addEventListener('mouseleave', () => { liSob = -1; lHover.setLatLngs([]); });
+  // recolher o painel (fica o resumo, Leve/Pesada e a dica); no celular começa recolhido; a escolha fica guardada no navegador
+  let recol = false, recolAuto = false;
+  try { const g = localStorage.getItem('fx-rec'); recol = g === null ? matchMedia('(max-width:700px)').matches : g === '1'; } catch (e) { /* sem storage */ }
+  const poeRecol = () => {
+    dash.classList.toggle('fx-recol', recol);
+    const b = $('fx-rec'); b.setAttribute('aria-expanded', String(!recol)); const tx = recol ? 'Expandir o painel' : 'Recolher o painel'; b.title = tx; b.setAttribute('aria-label', tx);
+  };
+  poeRecol();
+  $('fx-rec').addEventListener('click', () => { recol = !recol; recolAuto = false; try { localStorage.setItem('fx-rec', recol ? '1' : '0'); } catch (e) { /* sem storage */ } poeRecol(); ui(); });
+
   let tAviso = 0;
-  function ui() {
+  // (08/12, pedido do dono: "trava") um clique chamava o ui() duas ou três vezes seguidas (muda, aplicaFerr, o aviso), cada
+  // uma somando todos os pedaços da escolha: agora as chamadas da mesma ação viram uma só, no fim dela (antes de pintar)
+  let uiPede = false;
+  function ui() { if (uiPede) return; uiPede = true; queueMicrotask(() => { uiPede = false; ui0(); }); }
+  function ui0() {
+    // (08/12, revisão) desligado não mexe na caixa: ela é a mesma do mapa para todas as instâncias (chips), e o ui() que
+    // sobrava da instância que saiu tirava o fx-tem da que entrou (o painel sumia com o trecho escolhido)
+    if (!ativo) return;
     const t = totais(), tot = t.leve + t.pesada + t.falta, n = sel.size;
     const pa = ferr === 'parte', nP = [...sel].filter(i => nEx[i]).length;
     box.classList.toggle('fx-tem', ativo && (n > 0 || doAt || pa));  // "Do ativo" ou "Parte" ligado: o painel fica, mesmo sem trecho
@@ -846,7 +1050,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     pill.querySelector('#fx-parte2').setAttribute('aria-pressed', String(pa));
     $('fx-parte').setAttribute('aria-pressed', String(pa));
     if (!n && !doAt && !pa) return;
-    rcUi();
+    if (maisAberto()) rcUi();                                       // a reclassificação fica em "Mais opções": só aberta
     $('fx-info').innerHTML = n ? `<b>${manut ? 'Manutenção · ' : ''}${n} trecho${n > 1 ? 's' : ''}</b>${nP ? ` (${nP === n ? (n > 1 ? 'em parte' : 'parte') : nP + ' em parte'})` : ''} · ${km(tot)} km` + (manut ? '' : `<br>falta marcar ${km(t.falta)} km`) :
       pa ? '<b>Nenhum trecho</b><br>a parte escolhida entra sozinha' : '<b>Nenhum trecho</b><br>o do ativo entra sozinho';
     $('fx-L').innerHTML = `${km(t.leve)} <small>km</small>`; $('fx-P').innerHTML = `${km(t.pesada)} <small>km</small>`;
@@ -855,19 +1059,21 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     dash.querySelectorAll('.fx-t').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === ferr)));
     $('fx-apagar').setAttribute('aria-pressed', String(ferr === 'apagar')); $('fx-apagar').disabled = !n;   // sem trecho (só o "Do ativo"): nada a apagar
     $('fx-ativo').setAttribute('aria-pressed', String(doAt));
+    $('fx-at').hidden = !doAt;                                      // o campo do código só com o "Do ativo" ligado
+    if (!recol) desenhaResumo();
     dash.querySelector('.fx-tools').classList.toggle('fx-pede', !!pend);   // faixa pendente: Leve e Pesada pedem a escolha
     if (tAviso) return;
     const cq = toque() ? 'Toque' : 'Clique';
     const temMarca = t.leve + t.pesada > 0;
     $('fx-dica-p').textContent = doAt ? (pend ? `${pend.nome} até o fim do ${T[pend.t].nome}: ${metros(pend.m)}. ${toque() ? 'Toque em Leve ou Pesada.' : 'Leve (L) ou Pesada (P)?'}` :
       `${cq} num ativo ou num ponto da linha: a faixa vai dali até o fim do trecho` + (ferr ? ` (${nomeF()}).` : ', depois Leve ou Pesada.')) :
-      pa ? (ini === null ? `Parte: ${cq.toLowerCase()} no início (poste ou pontinho, em qualquer trecho) e depois no fim.` + (nP ? ' Arraste as bolinhas brancas para ajustar.' : '') :
-      `Agora ${cq.toLowerCase()} no fim da parte${toque() ? ' (no início de novo cancela).' : '. Esc cancela o início.'}`) + (map.getZoom() < 15 ? ' Aproxime para acertar o ponto.' : '') :
+      pa ? (ini === null ? `Do ponto ao ponto: ${cq.toLowerCase()} no início (poste ou pontinho, em qualquer trecho) e depois no fim.` + (nP ? ' Arraste as bolinhas brancas para ajustar.' : '') :
+      `Início marcado. Agora ${cq.toLowerCase()} no fim do pedaço${toque() ? ' (no início de novo cancela).' : '. Esc cancela o início.'}`) + (map.getZoom() < 15 ? ' Aproxime para acertar o ponto.' : '') :
       ferr ? (ini === null ? `${cq} no início (num poste ou num pontinho da linha) e depois no fim.` :
       `Agora ${cq.toLowerCase()} no fim${toque() ? ' (no início de novo cancela).' : '. Esc cancela o início.'}`) +
       (map.getZoom() < 15 ? ' Aproxime para acertar o ponto.' : '') :
-      (manut ? `${cq} em outro trecho para somar, S para só uma parte ou A para do ativo até o fim do trecho.` :
-      `${cq} em outro trecho para somar, ou ligue Leve ou Pesada.` + (temMarca ? ' Arraste as bolinhas nas pontas para ajustar.' : ''));
+      (manut ? `${cq} em outro trecho para somar, ${toque() ? 'Do ponto ao ponto' : 'Shift+clique'} para só um pedaço ou A para do ativo até o fim do trecho.` :
+      `${cq} em outro trecho para somar${toque() ? ', "Do ponto ao ponto" para só um pedaço' : ', Shift+clique no início e no fim para só um pedaço'}, ou ligue Leve ou Pesada.` + (temMarca ? ' Arraste as bolinhas nas pontas para ajustar.' : ''));
   }
   // ---------- reclassificar a seleção (02/12): T1/T2/T3 nos trechos e pedaços escolhidos (os vãos que têm algum pedaço dentro da
   // escolha, inclusive "Parte" e "Do ativo"); alimentador-no-mapa.js guarda na mesma chave (ARGOS_RECLASS) do detalhe do trecho
@@ -887,6 +1093,8 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     }
     return { js: r, soMarcado };
   }
+  const maisAberto = () => { const d = $('fx-mais'); return !!d && d.open && !recol; };
+  $('fx-mais').addEventListener('toggle', () => { if (maisAberto() && ativo) rcUi(); });
   function rcUi() {
     const bx = $('fx-rc'); if (!bx || !ENV || !ENV.rc) return;
     const { js, soMarcado } = rcVaos(), cl = ENV.rc.classes(js), st = ENV.rc.status(), parte = [...sel].some(t => nEx[t]);
@@ -906,7 +1114,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     rcMsg(r.ok ? `${r.n} vão${r.n === 1 ? '' : 's'} (${km(r.km)} km) agora ${c}: só neste navegador até exportar.` : (r.msg || 'Nada mudou.'));
     rcUi();
   }
-  naJanela(document, 'argos-reclass', () => { if (ativo) rcUi(); });
+  naJanela(document, 'argos-reclass', () => { revCl++; if (ativo) { rcUi(); ui(); } });
   function aviso(t, cor) {
     const p = $('fx-dica-p'); p.textContent = t; p.style.color = cor || '#f59e0b';
     clearTimeout(tAviso); tAviso = setTimeout(() => { tAviso = 0; p.style.color = ''; ui(); }, 2800);
@@ -916,8 +1124,13 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   // ---------- ferramentas ----------
   function aplicaFerr() {
     if (!ferr || doAt) ini = null;                                 // soltar a ferramenta tira o poste inicial
+    if (ferr !== 'parte') rapido = false;
     calaAviso();
     box.classList.toggle('fx-ferr', ativo && (!!ferr || doAt));
+    // celular: com uma ferramenta de dois toques ligada o painel recolhe (senão cobre o mapa onde se toca); não grava a escolha
+    // (08/12, revisão) e, soltando a ferramenta, volta a abrir se foi ele que recolheu
+    if (ativo && (ferr || doAt) && !recol && matchMedia('(max-width:700px)').matches) { recol = true; recolAuto = true; poeRecol(); }
+    else if (recolAuto && !(ferr || doAt)) { recolAuto = false; recol = false; poeRecol(); }
     mc.style.cursor = ativo && !ferr && !doAt ? 'pointer' : '';
     sob = null; sobA = null; bDica.style.display = 'none'; lHover.setLatLngs([]);
     ponta(); ui(); agenda();
@@ -928,8 +1141,10 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (pend && ALVO[f]) { const p = pend; pend = null; ferr = f; aplicaFerr(); desenhaPend(); marcaFaixa(p, p, ALVO[f], p.novo); return; }
     if ((f === 'apagar' || f === 'parte') && doAt) { doAt = false; tiraPend(); }
     if (ferr === 'parte' || f === 'parte') ini = null;              // o início da parte não vale para o Leve/Pesada (e vice-versa)
-    ferr = ferr === f ? null : f; aplicaFerr(); alcas();
+    rapido = false; ferr = ferr === f ? null : f; aplicaFerr(); alcas();
   };
+  // Shift+clique (sem ferramenta): liga a "Parte" só até terminar o pedaço (ou cancelar o início) e solta
+  const fimRapido = () => { if (!rapido) return false; rapido = false; ferr = null; aplicaFerr(); alcas(); return true; };
 
   // com Leve/Pesada/Apagar ligado: o clique cai numa linha escolhida (até TOL px dela): no poste, se está perto dele (ÍMÃ
   // px), senão no ponto da linha, de 5 em 5 m; o 1º é o início, o 2º o fim (marca o caminho entre os dois); clicar de novo
@@ -977,7 +1192,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     lPrevF.setLatLngs(segs); lPrev.setStyle({ color: c }).setLatLngs(segs);
     return k;
   }
-  function tiraIni() { ini = null; calaAviso(); ponta(); ui(); }
+  function tiraIni() { ini = null; calaAviso(); if (!fimRapido()) { ponta(); ui(); } }
   function clicaPoste(e) {
     const [x, y] = abs(e), p = pontoEm(x, y, TOL(e), IMA(e), ferr === 'parte');
     if (p === null) {                                             // fora das linhas escolhidas: nada (num trecho não escolhido, avisa)
@@ -987,14 +1202,20 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     }
     clicaPonto(p, e);
   }
+  function comecaRapido(e) {
+    const [x, y] = abs(e), p = pontoEm(x, y, TOL(e), IMA(e), true);
+    if (p === null) { aviso('Shift+clique num poste ou na linha da rede.'); return; }
+    rapido = true; ferr = 'parte'; aplicaFerr(); alcas();
+    clicaPonto(p, e);
+  }
   function clicaPonto(p, e) {
     calaAviso();
     if (ini === null) ini = p;
-    else if (igual(p, ini)) ini = null;
+    else if (igual(p, ini)) { ini = null; if (fimRapido()) return; }
     else if (ferr === 'parte') {
       const k = entre(ini, p, true);
       if (!k) { aviso('Não há caminho entre esses pontos na rede.'); return; }
-      const r = mudaParte(k.qs, [], true); ini = null;
+      const r = mudaParte(k.qs, [], true); ini = null; fimRapido();
       aviso(r.mud ? `Parte escolhida: ${metros(k.m)}.` : 'Essa parte já estava escolhida.', 'var(--fg)');
     }
     else {
@@ -1013,7 +1234,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     const k = ponta(), f = nomeF(); mc.style.cursor = sob === null ? '' : 'pointer';
     if (sob === null) { bDica.style.display = 'none'; return; }
     const r = box.getBoundingClientRect();
-    bDica.textContent = ini === null ? `${posteDe(sob) !== null ? 'Poste' : 'Ponto'} de início · ${pa ? 'Parte' : f || 'Apagar'}` : igual(sob, ini) ? 'Clique de novo para tirar o início' :
+    bDica.textContent = ini === null ? `${posteDe(sob) !== null ? 'Poste' : 'Ponto'} de início · ${pa ? 'Do ponto ao ponto' : f || 'Apagar'}` : igual(sob, ini) ? 'Clique de novo para tirar o início' :
       k ? `${metros(k.m)} · clique para ${pa ? 'escolher a parte' : f ? 'marcar ' + f : 'apagar'}` : pa ? 'Sem caminho pela rede' : 'Sem caminho pelos trechos escolhidos';
     bDica.style.cssText = `display:block;left:${Math.min(e.clientX - r.left + 14, r.width - 230)}px;top:${e.clientY - r.top + 16}px`;
   }
@@ -1058,6 +1279,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (map.dragging.moved() || (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6)) return;
     if (doAt) return clicaAtivo(e);
     if (ferr) return clicaPoste(e);
+    if (e.shiftKey && !toque(e)) return comecaRapido(e);          // Shift+clique: do ponto ao ponto, sem trocar de modo
     const [x, y] = abs(e), k = vaoPerto(x, y, toque(e) ? 22 : 12), o = outroPerto(e, toque(e) ? 22 : 12);
     if (o) { lHover.setLatLngs([]); bDica.style.display = 'none'; fechaOutro(); ENV.trocaOutro(o); return; }
     if (k < 0) { outroAl(e); return; }
@@ -1090,7 +1312,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
       }
       const ti = V[k][4], r = box.getBoundingClientRect();
       lHover.setLatLngs(vaosDe[ti].map(i => [[V[i][0], V[i][1]], [V[i][2], V[i][3]]]));
-      bDica.textContent = `${T[ti].nome} · ${km(extDe[ti])} km${sel.has(ti) ? (nEx[ti] ? ' · em parte · clique para tirar' : ' · clique para tirar') : ''}`;
+      bDica.textContent = `${T[ti].nome} · ${km(extDe[ti])} km${sel.has(ti) ? (nEx[ti] ? ' · em parte · clique para tirar' : ' · clique para tirar') : ''}${grosso ? '' : ' · Shift+clique: só uma parte'}`;
       bDica.style.cssText = `display:block;left:${Math.min(e.clientX - r.left + 14, r.width - 200)}px;top:${e.clientY - r.top + 16}px`;
     });
   });
@@ -1540,7 +1762,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   entrada2.addEventListener('click', () => liga('manut'));
   // modo manutenção: o relatório embutido no painel (relatorio-manutencao.js, carregado agora) e as marcas no mapa
   let manut = false, pmn = null, pmPede = 0;
-  const textoPilula = () => { const sp = pill.querySelector('span'); if (sp) sp.textContent = manut ? (grosso ? 'Toque nos trechos' : 'Clique nos trechos do relatório de manutenção') : (grosso ? 'Toque nos trechos' : 'Clique nos trechos da limpeza de faixa'); };
+  const textoPilula = () => { const sp = pill.querySelector('span'); if (sp) sp.textContent = manut ? (grosso ? 'Toque nos trechos' : 'Clique nos trechos do relatório de manutenção') : (grosso ? 'Toque nos trechos' : 'Clique nos trechos'); };
   async function poeModo(m) {
     manut = m === 'manut';
     box.classList.toggle('fx-manut', manut); textoPilula();
@@ -1728,7 +1950,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   // faixa: a faixa do ativo até o fim do trecho (testes)
   const resumo = A => A && { trecho: T[A.t].nome, cod: A.cod, nome: A.nome, ponto: chavePt(A.P) };
   function destroy() {
-    desliga(); _fim.forEach(f => { try { f(); } catch (e) { /* já saiu */ } });
+    desliga(); clearTimeout(tAviso); tAviso = 0; cancelAnimationFrame(quadro); quadro = 0; _fim.forEach(f => { try { f(); } catch (e) { /* já saiu */ } });
     [pill, dash, entrada, entrada2, ajuda, bDica, fsPainel, fsOutro, css].forEach(n => n && n.remove());
     if (window.__rotuloFixo && String(window.__rotuloFixo).indexOf('sel.has') >= 0) delete window.__rotuloFixo;
     if (window.__faixa && window.__faixa.destroy === destroy) delete window.__faixa;

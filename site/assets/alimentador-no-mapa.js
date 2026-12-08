@@ -1604,7 +1604,16 @@
       marcando: () => !!marca, esc: () => cancelaMarca() || (addAberto ? ((addAberto = false), pintaTopo(), true) : false),
       resumo, repinta: () => { if (A) pintaTopo(); },
       // (02/12) o alimentador da aba escolhida (com os dados da página dele), para o modo Ctrl+M de faixa-no-mapa.js
-      atual: () => (A ? { cod: A.cod, D: A.D } : null),
+      // (08/12, pedido do dono: a lista dos escolhidos do Ctrl+M) vaoSit(j): situação da faixa do vão j (a mesma do painel: situ,
+      // com a classe reclassificada), a última limpeza e a classe; trechoSit(i): classe e quantidade de NAE do trecho i
+      atual: () => {
+        if (!A) return null;
+        const B = A, sm = new Map();                           // sm: a situação de cada (data, classe), uma conta só por pedido
+        // vc: a tabela das classes por vão (refeita quando o prazo ou a classe mudam): o Ctrl+M refaz o resumo quando ela troca
+        return { cod: B.cod, D: B.D, vc: B.VC,
+          vaoSit: j => { const u = B.ultV.get(String(B.V[j][5])) || '', c = B.VC ? B.VC[j] : B.CL[B.V[j][4]], k = u + '|' + c; let s = sm.get(k); if (s === undefined) sm.set(k, s = situ(u, c)); return { s, ult: u, c }; },
+          trechoSit: i => ({ cls: B.CL[i], nae: B.R[i] ? B.R[i].nae : 0 }) };
+      },
       // (04/12) o Ctrl+M com dois ou mais alimentadores abertos (chips): o vão de OUTRO aberto (à vista, classe ligada) perto
       // do ponto, {cod, j (índice em D.vaos dele), nome do trecho, m (extensão), d (px², a mesma conta do modo)}; e fazer de
       // um aberto o ativo (o do painel)
