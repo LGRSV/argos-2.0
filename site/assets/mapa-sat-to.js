@@ -4265,7 +4265,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261207a'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208a'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -5323,6 +5323,11 @@
       const naLinha = !!(e.originalEvent && e.originalEvent._stLinha);
       // com um alimentador aberto, o clique perto da rede dele (também no T3, que não é linha daqui) escolhe o trecho
       if (alInt && ALM && !naLinha && !voandoN && !pontos.em(e.containerPoint) && ALM.clique(e.latlng, rIma(ponteiro === 'touch')) >= 0) { cliqueDoAl(e.originalEvent); return; }
+      // (08/12, pedido do João) clique em área vazia (fora de trecho e de OS): tira a seleção (destaque do trecho e da OS)
+      if (alInt && ALM && !(ALM.marcando && ALM.marcando()) && !naLinha && !voandoN && !pontos.em(e.containerPoint) && !(e.originalEvent && (e.originalEvent.ctrlKey || e.originalEvent.metaKey))) {
+        ALM.solta();
+        if (osSel) { osSel = null; realcaOs(null); if (cartaoCod) enchCartao(); }
+      }
       // o T3 sob o mouse (t3Hover) com o alimentador escolhido: o clique abre o cartão dele, como na linha T1/T2 (do zoom 15
       // em diante o clique é do vão: rede-raster.js)
       if (!naLinha && !alInt && sobreT3 && sobre && ponteiro !== 'touch' && (map.getZoom() < 15 || semApiVao()) && !pontos.em(e.containerPoint)) { selT3(sobre, e); return; }
@@ -5335,6 +5340,7 @@
         if (o) { abreCartao(o.al, e.latlng); osSel = o.n; realcaOs(o, false); enchCartao(); }
         return;
       }
+      if (!pt && !naLinha && osSel && !voandoN) { osSel = null; realcaOs(null); if (cartaoCod) enchCartao(); }   // (clique no vazio: tira o traço da OS)
       if (pt && estado === 'on' && !voandoN && !(ponteiro === 'touch' && fronteira && !niv.mun)) { if (ponteiro === 'touch' && e.originalEvent) poeBalao(pt.html, e.originalEvent); return; }
       cliqueArea(e.latlng);
     });

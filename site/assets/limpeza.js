@@ -686,8 +686,11 @@ body.limp-on #map.longe .leaflet-marker-icon:has(>.at,>.lb:not(.sel)){display:no
     if (selL) { selL.remove(); selL = null; }
     const nomes = Array.isArray(nome) ? nome : nome ? [nome] : [];
     if (map && nomes.length && st.ligado) {
-      const doTrecho = BASE.doTrecho(), vs = nomes.flatMap(n => doTrecho[n] || []);
-      selL = L.layerGroup(linhaDupla(vs, '#fde047', 4, 1, { dashArray: '1 0' })).addTo(map);
+      // (08/12) só os vãos do trecho com limpeza executada (o trecho todo, se nenhum teve)
+      const doTrecho = BASE.doTrecho(), todos = nomes.flatMap(n => doTrecho[n] || []), feitos = todos.filter(v => porVao(v).ult), vs = feitos.length ? feitos : todos;
+      // (sem nenhum vão limpo: contorno fino neutro e tracejado, não a cor de feito)
+      const semFeito = !feitos.length;
+      selL = L.layerGroup(semFeito ? linhaDupla(vs, '#e5e7eb', 2, 1, { dashArray: '6 6' }) : linhaDupla(vs, '#fde047', 4, 1, { dashArray: '1 0' })).addTo(map);
       if (realce) realce.eachLayer(l => l.bringToFront());
     }
   };

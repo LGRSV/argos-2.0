@@ -561,6 +561,33 @@
       const ls = linhasDe(sel), c = A.CL[sel], w = Math.max(PESO[c] * kZ(), 3);
       const op = { pane: 'st-alsel', renderer: rendSel, interactive: false, lineCap: 'round', lineJoin: 'round' };
       const r = A.R[sel], it = modo === 'insp' ? inspTr(A, sel) : null;
+      // (08/12, bug do João: "aparece o trecho todo com faixa selecionada, mesmo que só uma parte tenha sido executada") na
+      // Faixa o destaque vai só nos vãos do trecho com limpeza executada, cada um na cor do ano (ou da situação) dele; o resto
+      // do trecho fica como está no mapa. Sem nenhum vão limpo, o trecho inteiro como antes (a cor "sem registro")
+      if (modo === 'faixa' && A.ultV) {
+        const ch = chaveModo(A), gr = new Map();
+        for (const j of A.vt[sel]) {
+          const v = A.V[j];
+          if (!A.ultV.get(String(v[5]))) continue;
+          const k = ch(v, sel, j);
+          if (!gr.has(k)) gr.set(k, []);
+          gr.get(k).push(j);
+        }
+        if (gr.size) {
+          const g = [...gr].map(([k, js]) => [estiloDe(k).color, linhasJ(A, js)]), L2 = [];
+          g.forEach(([, l]) => L2.push(L.polyline(l, Object.assign({ color: '#0b0f14', weight: w + 10, opacity: 0.75 }, op))));
+          g.forEach(([, l]) => L2.push(L.polyline(l, Object.assign({ color: '#ffffff', weight: w + 6, opacity: 1 }, op))));
+          g.forEach(([cr, l]) => L2.push(L.polyline(l, Object.assign({ color: cr, weight: w + 1, opacity: 1 }, op))));
+          selG = L.layerGroup(L2).addTo(map);
+          if (enquadra && r.caixa) vaiPara(L.latLngBounds(r.caixa), 17);
+          return;
+        }
+        // nenhum vão limpo: não pinta o trecho como feito; só um contorno fino, neutro e tracejado marca a seleção
+        selG = L.layerGroup([L.polyline(ls, Object.assign({ color: '#0b0f14', weight: 4, opacity: 0.6 }, op)),
+          L.polyline(ls, Object.assign({ color: '#e5e7eb', weight: 2, opacity: 1, dashArray: '6 6' }, op))]).addTo(map);
+        if (enquadra && r.caixa) vaiPara(L.latLngBounds(r.caixa), 17);
+        return;
+      }
       const cor = modo === 'faixa' ? (r.ult && !vistaSit() ? corAno(+r.ult.slice(0, 4)) : SIT[r.sit][1]) : modo === 'nae' ? (corNae(r.nae) || FUNDOCOR) : it ? (it.ult ? corInsp(+it.ult.slice(0, 4)) : FUNDOCOR) : corCls(c);
       selG = L.layerGroup([L.polyline(ls, Object.assign({ color: '#0b0f14', weight: w + 10, opacity: 0.75 }, op)),
         L.polyline(ls, Object.assign({ color: '#ffffff', weight: w + 6, opacity: 1 }, op)),

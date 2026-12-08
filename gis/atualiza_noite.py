@@ -146,7 +146,8 @@ def confere_site(inicio, refeitos, antes):
 
 def congruencia(inicio, refeitos, antes):
     out = roda(os.path.join(AQUI, 'coerencia_classes.py'), '--simula', timeout=1800)   # só confere; não regrava
-    m = re.search(r'(\d[\d.]*)\s+v[ãa]os?\s+a\s+corrigir', out)
+    # 08/12: o coerencia_classes passou a escrever "vãos corrigidos: N (...)" além de "N vãos a corrigir"; aceita os dois
+    m = re.search(r'(\d[\d.]*)\s+v[ãa]os?\s+a\s+corrigir', out) or re.search(r'v[ãa]os?\s+corrigidos:\s*(\d[\d.]*)', out)
     erros = []
     if not SIMULAR and (not m or int(m.group(1).replace('.', '')) != 0):
         erros.append('coerência das classes: ' + (m.group(0) if m else 'saída não reconhecida'))
