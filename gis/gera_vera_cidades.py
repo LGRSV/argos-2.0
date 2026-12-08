@@ -153,14 +153,18 @@ def main():
         if c <= 2 and ch in cidades_vera and pts and perto(la, lo):
             mapa[ch][c - 1] += mm / 1000.0
 
-    nomes = list(PEDIDAS) + sorted((m for m in cid if chave(m) not in {chave(p) for p in PEDIDAS}), key=chave)
+    # 08/12 (pedido do João): ordem por população (IBGE, Censo 2022), da maior para a menor
+    pop_doc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'populacao_to_2022.json'), encoding='utf-8'))
+    pop = {chave(k): v for k, v in pop_doc['populacao'].items()}
+    nomes = list(PEDIDAS) + [m for m in cid if chave(m) not in {chave(p) for p in PEDIDAS}]
+    nomes.sort(key=lambda n: (-pop.get(chave(n), 0), chave(n)))
     cidades = []
     for nome in nomes:
         ch = chave(nome)
         u = urb.get(ch)
         mp = mapa.get(ch, [0.0, 0.0])
         info = cid.get(nome, {'rotas': [], 'fila': [], 'km_tracado': 0.0, 'km_mapeado': 0.0})
-        c = {'cidade': nome, 'pedida': nome in PEDIDAS,
+        c = {'cidade': nome, 'pedida': nome in PEDIDAS, 'populacao': pop.get(ch),
              'urbano_km': {'T1': round(u[0], 2), 'T2': round(u[1], 2), 'T3': round(u[2], 2)} if u else None,
              'mapeado_km': {'T1': round(mp[0], 2), 'T2': round(mp[1], 2), 'T3': None},
              'pct': {t: (round(100.0 * mp[i] / u[i], 1) if u and u[i] > 0 else None) for i, t in enumerate(('T1', 'T2'))},

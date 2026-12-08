@@ -64,7 +64,8 @@ table.vera{border-collapse:collapse;width:100%;min-width:860px;font-size:var(--t
     const u=c.urbano_km, m=c.mapeado_km;
     const fila=(c.rotas_na_fila||[]).length?`<small>rota na fila: ainda não percorrida</small>`:'';
     const nova=!(c.rotas_concluidas||[]).length&&!(c.rotas_na_fila||[]).length?`<small>sem rota no VERA ainda</small>`:'';
-    return `<tr class="${c.pedida?'pedida':''}"><td>${esc(c.cidade)}${fila||nova}</td>`+
+    const popTxt=c.populacao?`<small>${c.populacao.toLocaleString('pt-BR')} hab. (IBGE 2022)</small>`:'';
+    return `<tr class="${c.pedida?'pedida':''}"><td>${esc(c.cidade)}${popTxt}${fila||nova}</td>`+
       (u?`<td class="sep">${km(u.T1)}</td><td>${km(u.T2)}</td><td>${km(u.T3)}</td>`:`<td class="sep" colspan="3"><span class="sd">sem dado (cidade sem perímetro urbano no GIS)</span></td>`)+
       `<td class="sep">${km(m.T1)}</td><td>${km(m.T2)}</td><td>${km(m.T3)}</td><td class="sep">${pct(c)}</td></tr>`;
   }
