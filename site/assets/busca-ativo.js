@@ -359,7 +359,7 @@
     e.preventDefault();
     marca(e.key === 'ArrowDown' ? Math.min(sug.length - 1, marcado + 1) : Math.max(0, marcado - 1));
   });
-  res.addEventListener('mousedown', e => { if (e.target.closest('.sug-op, .ir-mapa, .res-ponto, .sug-lote, .os-li, .os-todas')) e.preventDefault(); });
+  res.addEventListener('mousedown', e => { if (e.target.closest('.sug-op, .ir-mapa, .res-ponto, .sug-lote, .os-li, .os-kmz, .os-todas')) e.preventDefault(); });
   // lista infinita: chegando ao fim da lista, pede mais da base GIS (a lista é refeita no mesmo lugar da rolagem)
   res.addEventListener('scroll', () => {
     if (gisMais || !sug.length || !q.value.trim() || gisVeio < gisN || gisN >= GIS_NMAX) return;
@@ -387,6 +387,8 @@
     if (e.target.closest('.sug-lote')) { const t = q.value; fechaCampo(); window.ARGOS_LOTE.abre(t && window.ARGOS_LOTE.conta(t) > 1 ? t : ''); return; }
     const b = e.target.closest('.ir-mapa');
     if (b) { fechaCampo(); abreAl(b.dataset.al); return; }
+    const kz = e.target.closest('.os-kmz');
+    if (kz) { sat().kmzOs(kz.dataset.kmz).then(ok => { if (!ok) alert('Não foi possível gerar o KMZ desta OS (sem o trecho no mapa).'); }); return; }
     const ol = e.target.closest('.os-li');
     if (ol) { const o = osAchadas[+ol.dataset.o]; if (o) { res.querySelectorAll('.os-li').forEach(x => x.classList.toggle('sel', x === ol)); vaiOS(o); } return; }
     if (e.target.closest('.os-todas')) { marcasOS(osAchadas, true); return; }
@@ -555,7 +557,9 @@
       `${comLL < osAchadas.length ? ` · ${osAchadas.length - comLL} sem ponto` : ''}</span>` +
       (comLL ? '<button type="button" class="os-todas">Ver todas no mapa</button>' : '') + '</div>' +
       `<ul class="os-lista">${osAchadas.map((o, i) => `<li><button type="button" class="os-li" data-o="${i}"><i style="--c:${COR_OS[o.base] || '#7fc1ff'}">${i + 1}</i>` +
-        `<b>${esc(o.os)}</b><span>${esc(BASE_OS[o.base] ? BASE_OS[o.base].replace(/ \(.*\)$/, '') : o.base)} · ${esc(dataOS(o.info))} · ${esc(o.al)}</span></button></li>`).join('')}</ul>` +
+        `<b>${esc(o.os)}</b><span>${esc(BASE_OS[o.base] ? BASE_OS[o.base].replace(/ \(.*\)$/, '') : o.base)} · ${esc(dataOS(o.info))} · ${esc(o.al)}</span></button>` +
+        // (08/12, pedido do João) OS de limpeza de faixa: o KMZ do trecho dela (ARGOS_SATMAP.kmzOs, mapa-sat-to.js)
+        (o.base === 'f' && sat() && sat().kmzOs ? `<button type="button" class="os-kmz" data-kmz="${esc(o.os)}" title="Baixar o KMZ da faixa da OS ${esc(o.os)} (Google Earth)">KMZ</button>` : '') + '</li>').join('')}</ul>` +
       (lista.length > osAchadas.length ? `<p class="sug-mais">e mais ${lista.length - osAchadas.length}: digite a equipe junto (ex.: ETO-RD-PO ${esc(pedidos[0].k)})</p>` : '') +
       (nao.length ? `<p class="sug-mais">Não achadas: ${nao.map(esc).join(', ')}</p>` : '') +
       (avisoEq.length ? `<p class="sug-mais">Nenhuma da equipe digitada; mostrando todas do número: ${avisoEq.map(esc).join(', ')}</p>` : '');

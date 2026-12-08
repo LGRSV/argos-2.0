@@ -1256,7 +1256,7 @@
     // Crítica, juntas por ativo e trecho, o desenho .nae-at de alimentador.js), num canvas (pane st-alnae), de todos os
     // alimentadores na tela; o mouse ou o toque num selo mostra o ativo, a NAE e o trecho
     const NAE_CSS = '.alm-nae-d{font:600 12px/1.35 var(--f-body,sans-serif)}';
-    let naeL = null;
+    let naeL = null, naeR = null;   // (08/12) a tela da NAE é sempre a mesma: antes cada poeNae criava outra e a velha ficava no mapa (~11 MB cada)
     // o selo: o círculo do Leaflet e, de perto (zoom 12), o número por cima, no mesmo canvas
     const SeloNae = L.CircleMarker.extend({
       _updatePath() {
@@ -1285,7 +1285,7 @@
       if (modo !== 'nae' || !AS.length) return;
       if (!document.getElementById('alm-nae-css')) { const s = document.createElement('style'); s.id = 'alm-nae-css'; s.textContent = NAE_CSS; document.head.append(s); }
       if (!map.getPane('st-alnae')) { const p = map.createPane('st-alnae'); p.style.zIndex = 628; }
-      const rn = L.canvas({ pane: 'st-alnae', padding: 0.2 }), ms = [];
+      const rn = naeR || (naeR = L.canvas({ pane: 'st-alnae', padding: 0.2 })), ms = [];
       for (const B of AS) if (!B.oculto) for (const p of naePts(B)) {
         if (!clsOn(p.cls)) continue;
         const r = Math.min(11, 5 + 1.5 * Math.sqrt(p.n));

@@ -741,6 +741,9 @@ html.mt-cheia-trava,html.mt-cheia-trava body{overflow:hidden}
 #ativo-res .os-todas{border:1px solid var(--line,#2a2f33);background:none;color:var(--accent);font:600 var(--t-xs,12px) var(--f-body,system-ui);padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
 #ativo-res .os-todas:hover{border-color:var(--accent)}
 #ativo-res .os-lista li+li{border-top:1px solid var(--line)}
+#ativo-res .os-lista li:has(.os-kmz){display:flex;align-items:center;gap:4px}#ativo-res .os-lista li>.os-li{flex:1;min-width:0}
+#ativo-res .os-kmz{flex:none;margin-right:6px;padding:4px 8px;border:1px solid var(--line);border-radius:var(--r1);background:none;color:var(--fg);font:700 11px var(--f-body,system-ui);cursor:pointer}
+#ativo-res .os-kmz:hover{border-color:var(--accent,#f08a5d)}
 #ativo-res .os-li{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:center;width:100%;padding:5px 10px;border:0;border-radius:var(--r1);background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
 #ativo-res .os-li:hover,#ativo-res .os-li.sel{background:var(--hover)}
 #ativo-res .os-li i{grid-row:span 2;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#0b0f12;font:700 10px/1 var(--f-body,system-ui);font-style:normal}

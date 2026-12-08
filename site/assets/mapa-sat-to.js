@@ -3448,6 +3448,19 @@
       if (estado === 'on') poeAviso(legenda());
     });
   }
+  // (08/12, "a visualização do mapa está consumindo muita RAM") as linhas montadas de um conjunto que saiu da tela (a camada
+  // desligada) ficam guardadas para voltar rápido; passados 2 min fora, são soltas (~50 MB com Faixa, NAE e Inspeção) e, se
+  // a camada voltar, o conjunto é montado de novo dos dados já lidos (carregaConj). A rede de sempre (conjR) fica.
+  function soltaDepois(k) {
+    if (!k || k === conjR) return;
+    clearTimeout(k._solta);
+    k._solta = setTimeout(() => {
+      k._solta = 0;
+      if (k === ativo || k === ativoX || k.montando || trocando || k === querConj() || k === querX()) return;
+      k.camadas = []; k.grupos = new Map(); k.semRede = new Set(); k.n = 0; k.pronto = false;
+      if ('os' in k) k.os = null;
+    }, 120000);
+  }
   function troca(c, x) {
     trocando = true;
     realca(null);
@@ -3468,6 +3481,7 @@
       }
       if (i < novas.length) { setTimeout(lote, 0); return; }
       saem.forEach(k => k.camadas.forEach(pl => pl.remove()));
+      saem.forEach(soltaDepois); [c, x].forEach(k => { if (k && k._solta) { clearTimeout(k._solta); k._solta = 0; } });
       ativo = c; ativoX = x; semRede = c.semRede; nLinhas = c.n;
       grupos = c.grupos;
       if (x) { grupos = new Map(c.grupos); x.grupos.forEach((g, cod) => grupos.set(cod, g.concat(grupos.get(cod) || []))); }
@@ -4265,7 +4279,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208a'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208b'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -5306,6 +5320,19 @@
     paneL.style.opacity = '0';
     rend = telaLinhas({ padding: 0.5, tolerance: 5, pane: 'st-linhas' });
     rend._sempre = true;                                  // (todo fim de movimento em partes)
+    // (08/12, RAM) tela (canvas do Leaflet) que ficou sem nada sai do mapa: cada uma guarda um bitmap do tamanho da vista com
+    // folga (~10 a 25 MB; o dobro de lado em tela com escala > 100%) e ficavam no mapa vazias depois de desligar a camada ou
+    // fechar o alimentador (Solicitações, faixa do T3, rede do alimentador...). Quem precisa dela de novo a põe de volta
+    // sozinho (o Leaflet religa a tela ao pôr a primeira linha). Ficam a das linhas (rend) e a dos pontos (st-pts, desenhada à mão)
+    let podaT = 0;
+    const poda = () => {
+      podaT = 0;
+      if (!map) return;
+      const sai = [];
+      map.eachLayer(l => { if (l instanceof L.Canvas && l !== rend && l.options.pane !== 'st-pts' && !l._fica && l._layers && !Object.keys(l._layers).length) sai.push(l); });
+      sai.forEach(l => map.removeLayer(l));
+    };
+    map.on('layerremove', e => { if (e.layer instanceof L.Path && !podaT) podaT = setTimeout(poda, 1500); });
     balao = document.createElement('div');
     balao.className = 'st-balao';
     balao.hidden = true;
