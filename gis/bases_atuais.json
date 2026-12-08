@@ -1,6 +1,6 @@
 {
- "gerado": "2026-12-04 22:54:59",
- "duracao_s": 302.7,
+ "gerado": "2026-12-08 09:04:27",
+ "duracao_s": 182.4,
  "pastas": [
   "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads",
   "C:\\Users\\JOAO ANTONIO LAGARES\\Documents",
@@ -12,24 +12,63 @@
   "os_status": {
    "nome": "OS_STATUS (OS de manutenção, limpeza de faixa e executadas)",
    "escolhida": {
-    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
-    "formato": "pasta",
-    "tamanho": 47092439,
-    "tamanho_txt": "44.9 MB",
-    "modificado": "2026-11-16 10:44:04",
-    "nuvem": false,
-    "linhas": 949074,
+    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.xlsx",
+    "formato": "xlsx",
+    "tamanho": 99872280,
+    "tamanho_txt": "95.2 MB",
+    "modificado": "2026-12-08 08:24:51",
+    "nuvem": true,
+    "linhas": 570791,
     "de": "2014-01-02 00:00:00",
-    "ate": "2026-11-16 07:35:53",
+    "ate": "2026-12-07 19:44:59",
     "coluna": "DATA_CRIACAO",
-    "leitura_s": 0.1,
+    "aba": "Dados",
+    "leitura_s": 12.7,
     "periodo": {
      "de": "2014-01-02 00:00:00",
-     "ate": "2026-11-16 07:35:53"
+     "ate": "2026-12-07 19:44:59"
     },
     "lido": true
    },
    "arquivos": [
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 99872280,
+     "tamanho_txt": "95.2 MB",
+     "modificado": "2026-12-08 08:24:51",
+     "nuvem": true,
+     "linhas": 570791,
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-12-07 19:44:59",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 12.7,
+     "periodo": {
+      "de": "2014-01-02 00:00:00",
+      "ate": "2026-12-07 19:44:59"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Arquivos de Chat do Microsoft Teams\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 99872280,
+     "tamanho_txt": "95.2 MB",
+     "modificado": "2026-12-08 08:24:51",
+     "nuvem": true,
+     "linhas": 570791,
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-12-07 19:44:59",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 8.3,
+     "periodo": {
+      "de": "2014-01-02 00:00:00",
+      "ate": "2026-12-07 19:44:59"
+     },
+     "lido": true
+    },
     {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet",
      "formato": "pasta",
@@ -87,12 +126,50 @@
      "lido": true
     },
     {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 98857158,
+     "tamanho_txt": "94.3 MB",
+     "modificado": "2026-11-16 07:57:41",
+     "nuvem": false,
+     "linhas": 566697,
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-11-16 07:35:53",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 21.4,
+     "periodo": {
+      "de": "2014-01-02 00:00:00",
+      "ate": "2026-11-16 07:35:53"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 98857158,
+     "tamanho_txt": "94.3 MB",
+     "modificado": "2026-11-16 07:57:41",
+     "nuvem": true,
+     "linhas": 566697,
+     "de": "2014-01-02 00:00:00",
+     "ate": "2026-11-16 07:35:53",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 7.7,
+     "periodo": {
+      "de": "2014-01-02 00:00:00",
+      "ate": "2026-11-16 07:35:53"
+     },
+     "lido": true
+    },
+    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\1 - OS_STATUS.xlsx",
      "formato": "xlsx",
      "tamanho": 79420341,
      "tamanho_txt": "75.7 MB",
      "modificado": "2026-11-16 14:23:09",
-     "nuvem": true,
+     "nuvem": false,
      "linhas": 436717,
      "de": "2016-03-03 00:00:00",
      "ate": "2026-11-16 07:35:53",
@@ -284,6 +361,26 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\Nova pasta\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 98006282,
+     "tamanho_txt": "93.5 MB",
+     "modificado": "2026-11-03 06:11:07",
+     "nuvem": false,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\Nova pasta\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 98006282,
+     "tamanho_txt": "93.5 MB",
+     "modificado": "2026-11-03 06:11:07",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\1 - OS_STATUS.xlsx",
      "formato": "xlsx",
      "tamanho": 97898706,
@@ -309,6 +406,86 @@
      "tamanho": 97907997,
      "tamanho_txt": "93.4 MB",
      "modificado": "2026-10-29 16:12:16",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2021-2026.txt",
+     "formato": "txt",
+     "tamanho": 151807914,
+     "tamanho_txt": "144.8 MB",
+     "modificado": "2026-10-14 10:22:20",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2021-2026.txt",
+     "formato": "txt",
+     "tamanho": 151807914,
+     "tamanho_txt": "144.8 MB",
+     "modificado": "2026-10-14 10:22:20",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2025-2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 25861084,
+     "tamanho_txt": "24.7 MB",
+     "modificado": "2026-10-14 09:54:03",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2025-2026.xlsx",
+     "formato": "xlsx",
+     "tamanho": 25861084,
+     "tamanho_txt": "24.7 MB",
+     "modificado": "2026-10-14 09:54:03",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2024.xlsx",
+     "formato": "xlsx",
+     "tamanho": 13898201,
+     "tamanho_txt": "13.3 MB",
+     "modificado": "2026-10-14 09:52:00",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2024.xlsx",
+     "formato": "xlsx",
+     "tamanho": 13898201,
+     "tamanho_txt": "13.3 MB",
+     "modificado": "2026-10-14 09:52:00",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2021-2023.xlsx",
+     "formato": "xlsx",
+     "tamanho": 28903108,
+     "tamanho_txt": "27.6 MB",
+     "modificado": "2026-10-14 09:27:11",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS_STATUS_Executadas_2021-2023.xlsx",
+     "formato": "xlsx",
+     "tamanho": 28903108,
+     "tamanho_txt": "27.6 MB",
+     "modificado": "2026-10-14 09:27:11",
      "nuvem": true,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
@@ -790,7 +967,7 @@
      "base_argos": "executadas",
      "nome": "OS de manutenção executadas",
      "argos_ate": "2026-11-15",
-     "pc_ate": "2026-11-16",
+     "pc_ate": "2026-12-07",
      "mais_nova_no_pc": true,
      "talvez_mais_nova_sem_leitura": false
     },
@@ -798,32 +975,32 @@
      "base_argos": "limpeza",
      "nome": "OS de limpeza de faixa",
      "argos_ate": "2026-11-15",
-     "pc_ate": "2026-11-16",
+     "pc_ate": "2026-12-07",
      "mais_nova_no_pc": true,
      "talvez_mais_nova_sem_leitura": false
     }
    ],
-   "os_status_txt": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Critica\\OS_STATUS_parquet"
+   "os_status_txt": "C:\\Users\\JOAO ANTONIO LAGARES\\AppData\\Local\\ARGOS\\os_status\\OS_STATUS_202612071944.parquet"
   },
   "critica": {
    "nome": "Crítica (NAE)",
    "escolhida": {
-    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_11-2026.txt",
+    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2026.txt",
     "formato": "txt",
-    "tamanho": 5818360,
-    "tamanho_txt": "5.5 MB",
-    "modificado": "2026-11-13 10:05:43",
-    "nuvem": true,
-    "linhas": 6605,
-    "de": "2026-11-01 00:08:00",
-    "ate": "2026-11-13 00:14:00",
+    "tamanho": 2710839,
+    "tamanho_txt": "2.6 MB",
+    "modificado": "2026-12-07 08:05:26",
+    "nuvem": false,
+    "linhas": 3043,
+    "de": "2026-12-01 00:08:00",
+    "ate": "2026-12-06 23:00:00",
     "coluna": "DTA_ABERT",
     "separador": ";",
     "codificacao": "cp1252",
-    "leitura_s": 1.9,
+    "leitura_s": 0.7,
     "periodo": {
-     "de": "2026-11-01 00:08:00",
-     "ate": "2026-11-13 00:14:00"
+     "de": "2026-12-01 00:08:00",
+     "ate": "2026-12-06 23:00:00"
     },
     "lido": true
    },
@@ -835,7 +1012,7 @@
       "tamanho": 4712952,
       "tamanho_txt": "4.5 MB",
       "modificado": "2022-06-02 13:33:43",
-      "nuvem": true,
+      "nuvem": false,
       "linhas": 10345,
       "de": "2021-01-01 06:44:00",
       "ate": "2022-05-26 14:08:00",
@@ -855,7 +1032,7 @@
        "tamanho": 4712952,
        "tamanho_txt": "4.5 MB",
        "modificado": "2022-06-02 13:33:43",
-       "nuvem": true,
+       "nuvem": false,
        "linhas": 10345,
        "de": "2021-01-01 06:44:00",
        "ate": "2022-05-26 14:08:00",
@@ -874,7 +1051,7 @@
        "tamanho": 4712948,
        "tamanho_txt": "4.5 MB",
        "modificado": "2022-06-02 13:33:43",
-       "nuvem": true,
+       "nuvem": false,
        "linhas": 10345,
        "de": "2021-01-01 06:44:00",
        "ate": "2022-05-26 14:08:00",
@@ -904,6 +1081,28 @@
        "tamanho": 104153,
        "tamanho_txt": "0.1 MB",
        "modificado": "2026-10-08 13:56:40",
+       "nuvem": true,
+       "erro": "nenhuma aba com as colunas esperadas",
+       "leitura_s": 0.0,
+       "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\critica-x-gis.xlsx",
+       "formato": "xlsx",
+       "tamanho": 75726,
+       "tamanho_txt": "0.1 MB",
+       "modificado": "2026-10-07 16:05:11",
+       "nuvem": false,
+       "erro": "nenhuma aba com as colunas esperadas",
+       "leitura_s": 0.2,
+       "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\critica-x-gis.xlsx",
+       "formato": "xlsx",
+       "tamanho": 75726,
+       "tamanho_txt": "0.1 MB",
+       "modificado": "2026-10-07 16:05:11",
        "nuvem": true,
        "erro": "nenhuma aba com as colunas esperadas",
        "leitura_s": 0.0,
@@ -983,35 +1182,119 @@
       }
      ]
     },
-    "2026-11": {
+    "2026-12": {
      "escolhida": {
-      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_11-2026.txt",
+      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2026.txt",
       "formato": "txt",
-      "tamanho": 5818360,
-      "tamanho_txt": "5.5 MB",
-      "modificado": "2026-11-13 10:05:43",
-      "nuvem": true,
-      "linhas": 6605,
-      "de": "2026-11-01 00:08:00",
-      "ate": "2026-11-13 00:14:00",
+      "tamanho": 2710839,
+      "tamanho_txt": "2.6 MB",
+      "modificado": "2026-12-07 08:05:26",
+      "nuvem": false,
+      "linhas": 3043,
+      "de": "2026-12-01 00:08:00",
+      "ate": "2026-12-06 23:00:00",
       "coluna": "DTA_ABERT",
       "separador": ";",
       "codificacao": "cp1252",
-      "leitura_s": 1.9,
+      "leitura_s": 0.7,
       "periodo": {
-       "de": "2026-11-01 00:08:00",
-       "ate": "2026-11-13 00:14:00"
+       "de": "2026-12-01 00:08:00",
+       "ate": "2026-12-06 23:00:00"
       },
       "lido": true
      },
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2026.txt",
+       "formato": "txt",
+       "tamanho": 2710839,
+       "tamanho_txt": "2.6 MB",
+       "modificado": "2026-12-07 08:05:26",
+       "nuvem": false,
+       "linhas": 3043,
+       "de": "2026-12-01 00:08:00",
+       "ate": "2026-12-06 23:00:00",
+       "coluna": "DTA_ABERT",
+       "separador": ";",
+       "codificacao": "cp1252",
+       "leitura_s": 0.7,
+       "periodo": {
+        "de": "2026-12-01 00:08:00",
+        "ate": "2026-12-06 23:00:00"
+       },
+       "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2026.txt",
+       "formato": "txt",
+       "tamanho": 2710839,
+       "tamanho_txt": "2.6 MB",
+       "modificado": "2026-12-07 08:05:26",
+       "nuvem": true,
+       "linhas": 3043,
+       "de": "2026-12-01 00:08:00",
+       "ate": "2026-12-06 23:00:00",
+       "coluna": "DTA_ABERT",
+       "separador": ";",
+       "codificacao": "cp1252",
+       "leitura_s": 0.1,
+       "periodo": {
+        "de": "2026-12-01 00:08:00",
+        "ate": "2026-12-06 23:00:00"
+       },
+       "lido": true
+      }
+     ]
+    },
+    "2026-11": {
+     "escolhida": {
+      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2026.txt",
+      "formato": "txt",
+      "tamanho": 17899297,
+      "tamanho_txt": "17.1 MB",
+      "modificado": "2026-12-07 07:11:17",
+      "nuvem": false,
+      "linhas": 20583,
+      "de": "2026-11-01 00:01:00",
+      "ate": "2026-11-30 23:26:00",
+      "coluna": "DTA_ABERT",
+      "separador": ";",
+      "codificacao": "cp1252",
+      "leitura_s": 2.9,
+      "periodo": {
+       "de": "2026-11-01 00:01:00",
+       "ate": "2026-11-30 23:26:00"
+      },
+      "lido": true
+     },
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2026.txt",
+       "formato": "txt",
+       "tamanho": 17899297,
+       "tamanho_txt": "17.1 MB",
+       "modificado": "2026-12-07 07:11:17",
+       "nuvem": false,
+       "linhas": 20583,
+       "de": "2026-11-01 00:01:00",
+       "ate": "2026-11-30 23:26:00",
+       "coluna": "DTA_ABERT",
+       "separador": ";",
+       "codificacao": "cp1252",
+       "leitura_s": 2.9,
+       "periodo": {
+        "de": "2026-11-01 00:01:00",
+        "ate": "2026-11-30 23:26:00"
+       },
+       "lido": true
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_11-2026.txt",
        "formato": "txt",
        "tamanho": 5818360,
        "tamanho_txt": "5.5 MB",
        "modificado": "2026-11-13 10:05:43",
-       "nuvem": true,
+       "nuvem": false,
        "linhas": 6605,
        "de": "2026-11-01 00:08:00",
        "ate": "2026-11-13 00:14:00",
@@ -1044,6 +1327,16 @@
         "ate": "2026-11-09 01:24:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2026.txt",
+       "formato": "txt",
+       "tamanho": 17899297,
+       "tamanho_txt": "17.1 MB",
+       "modificado": "2026-12-07 07:11:17",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\Critica__112026.txt",
@@ -1108,6 +1401,26 @@
         "ate": "2026-10-31 23:24:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2026.txt",
+       "formato": "txt",
+       "tamanho": 14474009,
+       "tamanho_txt": "13.8 MB",
+       "modificado": "2026-11-30 23:11:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2026.txt",
+       "formato": "txt",
+       "tamanho": 14474009,
+       "tamanho_txt": "13.8 MB",
+       "modificado": "2026-11-30 23:11:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_10-2026.txt",
@@ -1184,6 +1497,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2026.txt",
+       "formato": "txt",
+       "tamanho": 10545746,
+       "tamanho_txt": "10.1 MB",
+       "modificado": "2026-10-31 23:11:02",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2026.txt",
+       "formato": "txt",
+       "tamanho": 10545746,
+       "tamanho_txt": "10.1 MB",
+       "modificado": "2026-10-31 23:11:02",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_09-2026.txt",
        "formato": "txt",
        "tamanho": 10545746,
@@ -1256,6 +1589,26 @@
         "ate": "2026-08-31 23:59:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2026.txt",
+       "formato": "txt",
+       "tamanho": 6907612,
+       "tamanho_txt": "6.6 MB",
+       "modificado": "2026-10-13 19:32:34",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2026.txt",
+       "formato": "txt",
+       "tamanho": 6907612,
+       "tamanho_txt": "6.6 MB",
+       "modificado": "2026-10-13 19:32:34",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_08-2026.txt",
@@ -1450,6 +1803,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2026.txt",
+       "formato": "txt",
+       "tamanho": 6344388,
+       "tamanho_txt": "6.1 MB",
+       "modificado": "2026-10-13 19:31:23",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2026.txt",
+       "formato": "txt",
+       "tamanho": 6344388,
+       "tamanho_txt": "6.1 MB",
+       "modificado": "2026-10-13 19:31:23",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_07-2026.txt",
        "formato": "txt",
        "tamanho": 6344388,
@@ -1562,6 +1935,26 @@
         "ate": "2026-06-30 23:34:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2026.txt",
+       "formato": "txt",
+       "tamanho": 5697923,
+       "tamanho_txt": "5.4 MB",
+       "modificado": "2026-10-13 19:30:26",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2026.txt",
+       "formato": "txt",
+       "tamanho": 5697923,
+       "tamanho_txt": "5.4 MB",
+       "modificado": "2026-10-13 19:30:26",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_06-2026.txt",
@@ -1708,6 +2101,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2026.txt",
+       "formato": "txt",
+       "tamanho": 7039951,
+       "tamanho_txt": "6.7 MB",
+       "modificado": "2026-10-13 19:29:38",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2026.txt",
+       "formato": "txt",
+       "tamanho": 7039951,
+       "tamanho_txt": "6.7 MB",
+       "modificado": "2026-10-13 19:29:38",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_05-2026.txt",
        "formato": "txt",
        "tamanho": 7039951,
@@ -1850,6 +2263,26 @@
         "ate": "2026-04-30 23:57:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2026.txt",
+       "formato": "txt",
+       "tamanho": 10384571,
+       "tamanho_txt": "9.9 MB",
+       "modificado": "2026-10-13 19:28:46",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2026.txt",
+       "formato": "txt",
+       "tamanho": 10384571,
+       "tamanho_txt": "9.9 MB",
+       "modificado": "2026-10-13 19:28:46",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_04-2026.txt",
@@ -1996,6 +2429,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2026.txt",
+       "formato": "txt",
+       "tamanho": 12376455,
+       "tamanho_txt": "11.8 MB",
+       "modificado": "2026-10-13 19:27:35",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2026.txt",
+       "formato": "txt",
+       "tamanho": 12376455,
+       "tamanho_txt": "11.8 MB",
+       "modificado": "2026-10-13 19:27:35",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_03-2026.txt",
        "formato": "txt",
        "tamanho": 12376455,
@@ -2140,6 +2593,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2026.txt",
+       "formato": "txt",
+       "tamanho": 13194880,
+       "tamanho_txt": "12.6 MB",
+       "modificado": "2026-10-13 19:26:28",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2026.txt",
+       "formato": "txt",
+       "tamanho": 13194880,
+       "tamanho_txt": "12.6 MB",
+       "modificado": "2026-10-13 19:26:28",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_02-2026.txt",
        "formato": "txt",
        "tamanho": 13194880,
@@ -2282,6 +2755,26 @@
         "ate": "2026-02-10 12:06:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2026.txt",
+       "formato": "txt",
+       "tamanho": 15705201,
+       "tamanho_txt": "15.0 MB",
+       "modificado": "2026-10-13 19:25:19",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2026.txt",
+       "formato": "txt",
+       "tamanho": 15705201,
+       "tamanho_txt": "15.0 MB",
+       "modificado": "2026-10-13 19:25:19",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_01-2026.txt",
@@ -2438,6 +2931,26 @@
        "lido": true
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2025.txt",
+       "formato": "txt",
+       "tamanho": 13989520,
+       "tamanho_txt": "13.3 MB",
+       "modificado": "2026-10-13 19:24:05",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2025.txt",
+       "formato": "txt",
+       "tamanho": 13989520,
+       "tamanho_txt": "13.3 MB",
+       "modificado": "2026-10-13 19:24:05",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_12-2025.txt",
        "formato": "txt",
        "tamanho": 13989520,
@@ -2506,7 +3019,7 @@
       "tamanho": 13425195,
       "tamanho_txt": "12.8 MB",
       "modificado": "2026-10-13 19:23:09",
-      "nuvem": true,
+      "nuvem": false,
       "linhas": 18429,
       "de": "2025-11-01 00:01:00",
       "ate": "2025-11-30 23:59:00",
@@ -2527,7 +3040,7 @@
        "tamanho": 13425195,
        "tamanho_txt": "12.8 MB",
        "modificado": "2026-10-13 19:23:09",
-       "nuvem": true,
+       "nuvem": false,
        "linhas": 18429,
        "de": "2025-11-01 00:01:00",
        "ate": "2025-11-30 23:59:00",
@@ -2540,6 +3053,26 @@
         "ate": "2025-11-30 23:59:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2025.txt",
+       "formato": "txt",
+       "tamanho": 13425195,
+       "tamanho_txt": "12.8 MB",
+       "modificado": "2026-10-13 19:23:09",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2025.txt",
+       "formato": "txt",
+       "tamanho": 13425195,
+       "tamanho_txt": "12.8 MB",
+       "modificado": "2026-10-13 19:23:09",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\Critica__112025.txt",
@@ -2570,7 +3103,7 @@
       "tamanho": 9496483,
       "tamanho_txt": "9.1 MB",
       "modificado": "2026-10-13 19:22:18",
-      "nuvem": true,
+      "nuvem": false,
       "linhas": 12793,
       "de": "2025-10-01 00:01:00",
       "ate": "2025-10-31 23:28:00",
@@ -2591,7 +3124,7 @@
        "tamanho": 9496483,
        "tamanho_txt": "9.1 MB",
        "modificado": "2026-10-13 19:22:18",
-       "nuvem": true,
+       "nuvem": false,
        "linhas": 12793,
        "de": "2025-10-01 00:01:00",
        "ate": "2025-10-31 23:28:00",
@@ -2604,6 +3137,26 @@
         "ate": "2025-10-31 23:28:00"
        },
        "lido": true
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2025.txt",
+       "formato": "txt",
+       "tamanho": 9496483,
+       "tamanho_txt": "9.1 MB",
+       "modificado": "2026-10-13 19:22:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2025.txt",
+       "formato": "txt",
+       "tamanho": 9496483,
+       "tamanho_txt": "9.1 MB",
+       "modificado": "2026-10-13 19:22:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: a escolhida já tem o mês completo"
       },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Critica\\Critica__102025.txt",
@@ -2630,6 +3183,26 @@
     "2025-09": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2025.txt",
+       "formato": "txt",
+       "tamanho": 8199847,
+       "tamanho_txt": "7.8 MB",
+       "modificado": "2026-10-13 19:21:36",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2025.txt",
+       "formato": "txt",
+       "tamanho": 8199847,
+       "tamanho_txt": "7.8 MB",
+       "modificado": "2026-10-13 19:21:36",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_09-2025.txt",
        "formato": "txt",
@@ -2686,6 +3259,26 @@
        "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
       },
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2025.txt",
+       "formato": "txt",
+       "tamanho": 5312351,
+       "tamanho_txt": "5.1 MB",
+       "modificado": "2026-10-13 19:20:56",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2025.txt",
+       "formato": "txt",
+       "tamanho": 5312351,
+       "tamanho_txt": "5.1 MB",
+       "modificado": "2026-10-13 19:20:56",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_08-2025.txt",
        "formato": "txt",
        "tamanho": 5312351,
@@ -2700,6 +3293,26 @@
     "2025-07": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2025.txt",
+       "formato": "txt",
+       "tamanho": 4384427,
+       "tamanho_txt": "4.2 MB",
+       "modificado": "2026-10-13 19:20:24",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2025.txt",
+       "formato": "txt",
+       "tamanho": 4384427,
+       "tamanho_txt": "4.2 MB",
+       "modificado": "2026-10-13 19:20:24",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_07-2025.txt",
        "formato": "txt",
@@ -2736,6 +3349,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2025.txt",
+       "formato": "txt",
+       "tamanho": 4762352,
+       "tamanho_txt": "4.5 MB",
+       "modificado": "2026-10-13 19:19:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2025.txt",
+       "formato": "txt",
+       "tamanho": 4762352,
+       "tamanho_txt": "4.5 MB",
+       "modificado": "2026-10-13 19:19:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_06-2025.txt",
        "formato": "txt",
        "tamanho": 4762352,
@@ -2770,6 +3403,26 @@
     "2025-05": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2025.txt",
+       "formato": "txt",
+       "tamanho": 6327890,
+       "tamanho_txt": "6.0 MB",
+       "modificado": "2026-10-13 19:19:21",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2025.txt",
+       "formato": "txt",
+       "tamanho": 6327890,
+       "tamanho_txt": "6.0 MB",
+       "modificado": "2026-10-13 19:19:21",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_05-2025.txt",
        "formato": "txt",
@@ -2806,6 +3459,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2025.txt",
+       "formato": "txt",
+       "tamanho": 9284249,
+       "tamanho_txt": "8.9 MB",
+       "modificado": "2026-10-13 19:18:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2025.txt",
+       "formato": "txt",
+       "tamanho": 9284249,
+       "tamanho_txt": "8.9 MB",
+       "modificado": "2026-10-13 19:18:50",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_04-2025.txt",
        "formato": "txt",
        "tamanho": 9284249,
@@ -2840,6 +3513,26 @@
     "2025-03": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2025.txt",
+       "formato": "txt",
+       "tamanho": 10733926,
+       "tamanho_txt": "10.2 MB",
+       "modificado": "2026-10-13 19:18:14",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2025.txt",
+       "formato": "txt",
+       "tamanho": 10733926,
+       "tamanho_txt": "10.2 MB",
+       "modificado": "2026-10-13 19:18:14",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_03-2025.txt",
        "formato": "txt",
@@ -2876,6 +3569,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2025.txt",
+       "formato": "txt",
+       "tamanho": 9278977,
+       "tamanho_txt": "8.8 MB",
+       "modificado": "2026-10-13 19:17:33",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2025.txt",
+       "formato": "txt",
+       "tamanho": 9278977,
+       "tamanho_txt": "8.8 MB",
+       "modificado": "2026-10-13 19:17:33",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_02-2025.txt",
        "formato": "txt",
        "tamanho": 9278977,
@@ -2910,6 +3623,26 @@
     "2025-01": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2025.txt",
+       "formato": "txt",
+       "tamanho": 12563245,
+       "tamanho_txt": "12.0 MB",
+       "modificado": "2026-10-13 19:16:54",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2025.txt",
+       "formato": "txt",
+       "tamanho": 12563245,
+       "tamanho_txt": "12.0 MB",
+       "modificado": "2026-10-13 19:16:54",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_01-2025.txt",
        "formato": "txt",
@@ -2946,6 +3679,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2024.txt",
+       "formato": "txt",
+       "tamanho": 13280596,
+       "tamanho_txt": "12.7 MB",
+       "modificado": "2026-10-13 19:16:07",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2024.txt",
+       "formato": "txt",
+       "tamanho": 13280596,
+       "tamanho_txt": "12.7 MB",
+       "modificado": "2026-10-13 19:16:07",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_12-2024.txt",
        "formato": "txt",
        "tamanho": 13280596,
@@ -2960,6 +3713,26 @@
     "2024-11": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2024.txt",
+       "formato": "txt",
+       "tamanho": 12295263,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:15:17",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2024.txt",
+       "formato": "txt",
+       "tamanho": 12295263,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:15:17",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_11-2024.txt",
        "formato": "txt",
@@ -2976,6 +3749,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2024.txt",
+       "formato": "txt",
+       "tamanho": 13581778,
+       "tamanho_txt": "13.0 MB",
+       "modificado": "2026-10-13 19:14:31",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2024.txt",
+       "formato": "txt",
+       "tamanho": 13581778,
+       "tamanho_txt": "13.0 MB",
+       "modificado": "2026-10-13 19:14:31",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_10-2024.txt",
        "formato": "txt",
        "tamanho": 13581778,
@@ -2990,6 +3783,26 @@
     "2024-09": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2024.txt",
+       "formato": "txt",
+       "tamanho": 6456034,
+       "tamanho_txt": "6.2 MB",
+       "modificado": "2026-10-13 19:13:38",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2024.txt",
+       "formato": "txt",
+       "tamanho": 6456034,
+       "tamanho_txt": "6.2 MB",
+       "modificado": "2026-10-13 19:13:38",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_09-2024.txt",
        "formato": "txt",
@@ -3006,6 +3819,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2024.txt",
+       "formato": "txt",
+       "tamanho": 5952747,
+       "tamanho_txt": "5.7 MB",
+       "modificado": "2026-10-13 19:13:03",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2024.txt",
+       "formato": "txt",
+       "tamanho": 5952747,
+       "tamanho_txt": "5.7 MB",
+       "modificado": "2026-10-13 19:13:03",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_08-2024.txt",
        "formato": "txt",
        "tamanho": 5952747,
@@ -3020,6 +3853,26 @@
     "2024-07": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2024.txt",
+       "formato": "txt",
+       "tamanho": 4736567,
+       "tamanho_txt": "4.5 MB",
+       "modificado": "2026-10-13 19:12:29",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2024.txt",
+       "formato": "txt",
+       "tamanho": 4736567,
+       "tamanho_txt": "4.5 MB",
+       "modificado": "2026-10-13 19:12:29",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_07-2024.txt",
        "formato": "txt",
@@ -3036,6 +3889,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2024.txt",
+       "formato": "txt",
+       "tamanho": 4550520,
+       "tamanho_txt": "4.3 MB",
+       "modificado": "2026-10-13 19:12:06",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2024.txt",
+       "formato": "txt",
+       "tamanho": 4550520,
+       "tamanho_txt": "4.3 MB",
+       "modificado": "2026-10-13 19:12:06",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_06-2024.txt",
        "formato": "txt",
        "tamanho": 4550520,
@@ -3050,6 +3923,26 @@
     "2024-05": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2024.txt",
+       "formato": "txt",
+       "tamanho": 5688172,
+       "tamanho_txt": "5.4 MB",
+       "modificado": "2026-10-13 19:11:42",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2024.txt",
+       "formato": "txt",
+       "tamanho": 5688172,
+       "tamanho_txt": "5.4 MB",
+       "modificado": "2026-10-13 19:11:42",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_05-2024.txt",
        "formato": "txt",
@@ -3066,6 +3959,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2024.txt",
+       "formato": "txt",
+       "tamanho": 9891591,
+       "tamanho_txt": "9.4 MB",
+       "modificado": "2026-10-13 19:11:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2024.txt",
+       "formato": "txt",
+       "tamanho": 9891591,
+       "tamanho_txt": "9.4 MB",
+       "modificado": "2026-10-13 19:11:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_04-2024.txt",
        "formato": "txt",
        "tamanho": 9891591,
@@ -3080,6 +3993,26 @@
     "2024-03": {
      "escolhida": null,
      "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2024.txt",
+       "formato": "txt",
+       "tamanho": 12254993,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:10:43",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2024.txt",
+       "formato": "txt",
+       "tamanho": 12254993,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:10:43",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
       {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_03-2024.txt",
        "formato": "txt",
@@ -3096,6 +4029,26 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2024.txt",
+       "formato": "txt",
+       "tamanho": 9689863,
+       "tamanho_txt": "9.2 MB",
+       "modificado": "2026-10-13 19:10:03",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2024.txt",
+       "formato": "txt",
+       "tamanho": 9689863,
+       "tamanho_txt": "9.2 MB",
+       "modificado": "2026-10-13 19:10:03",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_02-2024.txt",
        "formato": "txt",
        "tamanho": 9689863,
@@ -3111,11 +4064,331 @@
      "escolhida": null,
      "arquivos": [
       {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2024.txt",
+       "formato": "txt",
+       "tamanho": 12544269,
+       "tamanho_txt": "12.0 MB",
+       "modificado": "2026-10-13 19:09:31",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2024.txt",
+       "formato": "txt",
+       "tamanho": 12544269,
+       "tamanho_txt": "12.0 MB",
+       "modificado": "2026-10-13 19:09:31",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
        "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_01-2024.txt",
        "formato": "txt",
        "tamanho": 12544269,
        "tamanho_txt": "12.0 MB",
        "modificado": "2026-10-13 19:09:31",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-12": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2023.txt",
+       "formato": "txt",
+       "tamanho": 12917548,
+       "tamanho_txt": "12.3 MB",
+       "modificado": "2026-10-13 19:08:54",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2023.txt",
+       "formato": "txt",
+       "tamanho": 12917548,
+       "tamanho_txt": "12.3 MB",
+       "modificado": "2026-10-13 19:08:54",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-11": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2023.txt",
+       "formato": "txt",
+       "tamanho": 13426161,
+       "tamanho_txt": "12.8 MB",
+       "modificado": "2026-10-13 19:08:11",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2023.txt",
+       "formato": "txt",
+       "tamanho": 13426161,
+       "tamanho_txt": "12.8 MB",
+       "modificado": "2026-10-13 19:08:11",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-10": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2023.txt",
+       "formato": "txt",
+       "tamanho": 12264478,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:07:26",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_10-2023.txt",
+       "formato": "txt",
+       "tamanho": 12264478,
+       "tamanho_txt": "11.7 MB",
+       "modificado": "2026-10-13 19:07:26",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-09": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2023.txt",
+       "formato": "txt",
+       "tamanho": 8059842,
+       "tamanho_txt": "7.7 MB",
+       "modificado": "2026-10-13 19:06:48",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_09-2023.txt",
+       "formato": "txt",
+       "tamanho": 8059842,
+       "tamanho_txt": "7.7 MB",
+       "modificado": "2026-10-13 19:06:48",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-08": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2023.txt",
+       "formato": "txt",
+       "tamanho": 7302363,
+       "tamanho_txt": "7.0 MB",
+       "modificado": "2026-10-13 19:06:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_08-2023.txt",
+       "formato": "txt",
+       "tamanho": 7302363,
+       "tamanho_txt": "7.0 MB",
+       "modificado": "2026-10-13 19:06:18",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-07": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2023.txt",
+       "formato": "txt",
+       "tamanho": 4132755,
+       "tamanho_txt": "3.9 MB",
+       "modificado": "2026-10-13 19:05:51",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_07-2023.txt",
+       "formato": "txt",
+       "tamanho": 4132755,
+       "tamanho_txt": "3.9 MB",
+       "modificado": "2026-10-13 19:05:51",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-06": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2023.txt",
+       "formato": "txt",
+       "tamanho": 4432960,
+       "tamanho_txt": "4.2 MB",
+       "modificado": "2026-10-13 19:05:33",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_06-2023.txt",
+       "formato": "txt",
+       "tamanho": 4432960,
+       "tamanho_txt": "4.2 MB",
+       "modificado": "2026-10-13 19:05:33",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-05": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2023.txt",
+       "formato": "txt",
+       "tamanho": 6036995,
+       "tamanho_txt": "5.8 MB",
+       "modificado": "2026-10-13 19:05:15",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_05-2023.txt",
+       "formato": "txt",
+       "tamanho": 6036995,
+       "tamanho_txt": "5.8 MB",
+       "modificado": "2026-10-13 19:05:15",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-04": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2023.txt",
+       "formato": "txt",
+       "tamanho": 9116648,
+       "tamanho_txt": "8.7 MB",
+       "modificado": "2026-10-13 19:04:56",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_04-2023.txt",
+       "formato": "txt",
+       "tamanho": 9116648,
+       "tamanho_txt": "8.7 MB",
+       "modificado": "2026-10-13 19:04:56",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-03": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2023.txt",
+       "formato": "txt",
+       "tamanho": 11624452,
+       "tamanho_txt": "11.1 MB",
+       "modificado": "2026-10-13 19:04:30",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_03-2023.txt",
+       "formato": "txt",
+       "tamanho": 11624452,
+       "tamanho_txt": "11.1 MB",
+       "modificado": "2026-10-13 19:04:30",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-02": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2023.txt",
+       "formato": "txt",
+       "tamanho": 13129763,
+       "tamanho_txt": "12.5 MB",
+       "modificado": "2026-10-13 19:03:58",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_02-2023.txt",
+       "formato": "txt",
+       "tamanho": 13129763,
+       "tamanho_txt": "12.5 MB",
+       "modificado": "2026-10-13 19:03:58",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      }
+     ]
+    },
+    "2023-01": {
+     "escolhida": null,
+     "arquivos": [
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2023.txt",
+       "formato": "txt",
+       "tamanho": 13268060,
+       "tamanho_txt": "12.7 MB",
+       "modificado": "2026-10-13 19:03:23",
+       "nuvem": true,
+       "lido": false,
+       "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
+      },
+      {
+       "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_01-2023.txt",
+       "formato": "txt",
+       "tamanho": 13268060,
+       "tamanho_txt": "12.7 MB",
+       "modificado": "2026-10-13 19:03:23",
        "nuvem": true,
        "lido": false,
        "motivo": "não lido: só na nuvem e mês antigo (mais de 14 meses; o ARGOS usa os recentes)"
@@ -3138,14 +4411,15 @@
     "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\_critica\\Critica-CHEIO_08-2026.txt",
     "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\vera-vegeta-o-back\\bases\\critica\\Critica-CHEIO_09-2026.txt",
     "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\vera-vegeta-o-back\\bases\\critica\\Critica-CHEIO_10-2026.txt",
-    "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\PLANO MANUTENÇÃO 2026\\2 - Planejamento Plano da Manutenção\\Check Eficiência\\Base\\NAE\\Critica-CHEIO_11-2026.txt"
+    "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_11-2026.txt",
+    "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Bases Criticas\\Critica-CHEIO_12-2026.txt"
    ],
    "argos": [
     {
      "base_argos": "critica",
      "nome": "Crítica (NAE)",
      "argos_ate": "2026-11-09",
-     "pc_ate": "2026-11-13",
+     "pc_ate": "2026-12-06",
      "mais_nova_no_pc": true,
      "talvez_mais_nova_sem_leitura": false
     }
@@ -3212,6 +4486,44 @@
      "lido": true
     },
     {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO (2) - RELACAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 35785148,
+     "tamanho_txt": "34.1 MB",
+     "modificado": "2026-10-13 13:40:23",
+     "nuvem": false,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "INSPEÇÃO",
+     "leitura_s": 4.8,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO (2) - RELACAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 35785148,
+     "tamanho_txt": "34.1 MB",
+     "modificado": "2026-10-13 13:40:23",
+     "nuvem": true,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "INSPEÇÃO",
+     "leitura_s": 0.1,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\BASE INSPEÇÂO.xlsx",
      "formato": "xlsx",
      "tamanho": 32379301,
@@ -3243,6 +4555,82 @@
      "coluna": "DATA_CRIACAO",
      "aba": "INSPEÇÃO",
      "leitura_s": 1.2,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO (1).xlsx",
+     "formato": "xlsx",
+     "tamanho": 34659824,
+     "tamanho_txt": "33.1 MB",
+     "modificado": "2026-10-13 11:30:48",
+     "nuvem": false,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "INSPEÇÃO",
+     "leitura_s": 6.3,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO (1).xlsx",
+     "formato": "xlsx",
+     "tamanho": 34659824,
+     "tamanho_txt": "33.1 MB",
+     "modificado": "2026-10-13 11:30:48",
+     "nuvem": true,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "INSPEÇÃO",
+     "leitura_s": 1.1,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 435553,
+     "tamanho_txt": "0.4 MB",
+     "modificado": "2026-10-13 10:18:52",
+     "nuvem": false,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 0.3,
+     "periodo": {
+      "de": "2025-04-23 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\BASE INSPEÇÂO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 435553,
+     "tamanho_txt": "0.4 MB",
+     "modificado": "2026-10-13 10:18:52",
+     "nuvem": true,
+     "linhas": 3061,
+     "de": "2025-04-23 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 0.1,
      "periodo": {
       "de": "2025-04-23 00:00:00",
       "ate": "2026-10-10 00:00:00"
@@ -3332,6 +4720,82 @@
       "ate": "2026-10-13 00:00:00"
      },
      "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS GERADAS PELA INSPECAO (1).xlsx",
+     "formato": "xlsx",
+     "tamanho": 72153847,
+     "tamanho_txt": "68.8 MB",
+     "modificado": "2026-10-19 09:32:07",
+     "nuvem": false,
+     "linhas": 403189,
+     "de": "2021-01-04 00:00:00",
+     "ate": "2026-10-13 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 17.1,
+     "periodo": {
+      "de": "2021-01-04 00:00:00",
+      "ate": "2026-10-13 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS GERADAS PELA INSPECAO (1).xlsx",
+     "formato": "xlsx",
+     "tamanho": 72153847,
+     "tamanho_txt": "68.8 MB",
+     "modificado": "2026-10-19 09:32:07",
+     "nuvem": true,
+     "linhas": 403189,
+     "de": "2021-01-04 00:00:00",
+     "ate": "2026-10-13 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "Dados",
+     "leitura_s": 6.8,
+     "periodo": {
+      "de": "2021-01-04 00:00:00",
+      "ate": "2026-10-13 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\OS GERADAS PELA INSPECAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 818779,
+     "tamanho_txt": "0.8 MB",
+     "modificado": "2026-10-13 13:59:51",
+     "nuvem": false,
+     "linhas": 6287,
+     "de": "2025-10-16 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "OS GERADAS PELA INSP",
+     "leitura_s": 0.4,
+     "periodo": {
+      "de": "2025-10-16 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\OS GERADAS PELA INSPECAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 818779,
+     "tamanho_txt": "0.8 MB",
+     "modificado": "2026-10-13 13:59:51",
+     "nuvem": true,
+     "linhas": 6287,
+     "de": "2025-10-16 00:00:00",
+     "ate": "2026-10-10 00:00:00",
+     "coluna": "DATA_CRIACAO",
+     "aba": "OS GERADAS PELA INSP",
+     "leitura_s": 0.1,
+     "periodo": {
+      "de": "2025-10-16 00:00:00",
+      "ate": "2026-10-10 00:00:00"
+     },
+     "lido": true
     }
    ],
    "avisos": [],
@@ -3349,26 +4813,66 @@
   "ss": {
    "nome": "SS (solicitações de serviço: BASE SS_OS e afins)",
    "escolhida": {
-    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\BASE SS_OS 10-11-2026.txt",
+    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\BASE SS_OS.txt",
     "formato": "txt",
-    "tamanho": 40269289,
-    "tamanho_txt": "38.4 MB",
-    "modificado": "2026-11-10 16:51:39",
+    "tamanho": 41638806,
+    "tamanho_txt": "39.7 MB",
+    "modificado": "2026-12-08 08:24:46",
     "nuvem": true,
-    "linhas": 51434,
+    "linhas": 53080,
     "de": "2024-01-01 02:29:57",
-    "ate": "2026-11-10 16:22:09",
+    "ate": "2026-12-08 05:45:50",
     "coluna": "DATA_ABERTURA_SS",
     "separador": "@",
     "codificacao": "cp1252",
-    "leitura_s": 6.1,
+    "leitura_s": 3.4,
     "periodo": {
      "de": "2024-01-01 02:29:57",
-     "ate": "2026-11-10 16:22:09"
+     "ate": "2026-12-08 05:45:50"
     },
     "lido": true
    },
    "arquivos": [
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 41638806,
+     "tamanho_txt": "39.7 MB",
+     "modificado": "2026-12-08 08:24:46",
+     "nuvem": true,
+     "linhas": 53080,
+     "de": "2024-01-01 02:29:57",
+     "ate": "2026-12-08 05:45:50",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "leitura_s": 3.4,
+     "periodo": {
+      "de": "2024-01-01 02:29:57",
+      "ate": "2026-12-08 05:45:50"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Arquivos de Chat do Microsoft Teams\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 41638806,
+     "tamanho_txt": "39.7 MB",
+     "modificado": "2026-12-08 08:24:46",
+     "nuvem": true,
+     "linhas": 53080,
+     "de": "2024-01-01 02:29:57",
+     "ate": "2026-12-08 05:45:50",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "leitura_s": 1.3,
+     "periodo": {
+      "de": "2024-01-01 02:29:57",
+      "ate": "2026-12-08 05:45:50"
+     },
+     "lido": true
+    },
     {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\BASE SS_OS 10-11-2026.txt",
      "formato": "txt",
@@ -4038,7 +5542,7 @@
      "tamanho": 39138129,
      "tamanho_txt": "37.3 MB",
      "modificado": "2026-12-03 15:48:00",
-     "nuvem": true,
+     "nuvem": false,
      "linhas": 107,
      "de": "2025-01-01 13:45:47",
      "ate": "2025-01-31 08:55:44",
@@ -4270,11 +5774,71 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 2282285,
+     "tamanho_txt": "2.2 MB",
+     "modificado": "2026-10-28 16:36:57",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 2282285,
+     "tamanho_txt": "2.2 MB",
+     "modificado": "2026-10-28 16:36:57",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\3 - SS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 9547221,
+     "tamanho_txt": "9.1 MB",
+     "modificado": "2026-10-06 08:41:23",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\3 - SS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 9547221,
+     "tamanho_txt": "9.1 MB",
+     "modificado": "2026-10-06 08:41:23",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Aplicativos\\App Transforma\\SS OS v1 JOAO.xlsx",
      "formato": "xlsx",
      "tamanho": 1485468,
      "tamanho_txt": "1.4 MB",
      "modificado": "2026-09-12 13:11:09",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\SS OS v1 JOAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 1491144,
+     "tamanho_txt": "1.4 MB",
+     "modificado": "2026-09-07 18:06:24",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\SS OS v1 JOAO.xlsx",
+     "formato": "xlsx",
+     "tamanho": 1491144,
+     "tamanho_txt": "1.4 MB",
+     "modificado": "2026-09-07 18:06:24",
      "nuvem": true,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
@@ -4405,6 +5969,26 @@
      "tamanho": 1587851,
      "tamanho_txt": "1.5 MB",
      "modificado": "2026-07-01 23:33:49",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\T\\SS Pendentes COEP Repassadas.xlsx",
+     "formato": "xlsx",
+     "tamanho": 30021,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-07-01 00:17:59",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\T\\SS Pendentes COEP Repassadas.xlsx",
+     "formato": "xlsx",
+     "tamanho": 30021,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-07-01 00:17:59",
      "nuvem": true,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
@@ -4790,9 +6374,9 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2017\\Solicitação de Materiais\\Demanda de Materiais 2017\\SS- Demanda de materiais.xlsx",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2018\\MATERIAIS MANUTENÇÃO\\DEMANDA\\SS- Demanda de materiais.xlsx",
      "formato": "xlsx",
-     "tamanho": 572327,
+     "tamanho": 572326,
      "tamanho_txt": "0.5 MB",
      "modificado": "2017-06-29 18:18:09",
      "nuvem": true,
@@ -4800,9 +6384,9 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2018\\MATERIAIS MANUTENÇÃO\\DEMANDA\\SS- Demanda de materiais.xlsx",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2017\\Solicitação de Materiais\\Demanda de Materiais 2017\\SS- Demanda de materiais.xlsx",
      "formato": "xlsx",
-     "tamanho": 572326,
+     "tamanho": 572327,
      "tamanho_txt": "0.5 MB",
      "modificado": "2017-06-29 18:18:09",
      "nuvem": true,
