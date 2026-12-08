@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>VERA · mapeamento da vegetação por cidade · ARGOS VERSÃO</title>
+<script>(function(){var t;try{t=localStorage.getItem('tema')}catch(e){}document.documentElement.dataset.theme=t==='claro'?'light':'dark'})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.versao-tag{color:#f59e0b;font-weight:700;letter-spacing:.3em}
+.vera-intro{margin:var(--s3,12px) 0 var(--s4,16px);max-width:90ch}
+.vera-cards{display:flex;flex-wrap:wrap;gap:var(--s3,12px);margin:0 0 var(--s4,16px)}
+.vera-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r2,8px);padding:var(--s3,12px) var(--s4,16px);min-width:150px}
+.vera-card b{display:block;font:600 22px/1.2 var(--f-mono);color:var(--fg)}
+.vera-card span{font-size:var(--t-sm,13px);color:var(--muted)}
+.vera-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2,8px);background:var(--paper)}
+table.vera{border-collapse:collapse;width:100%;min-width:860px;font-size:var(--t-sm,13px)}
+.vera th,.vera td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.vera th:first-child,.vera td:first-child{text-align:left}
+.vera thead th{background:var(--paper);color:var(--muted);font-weight:600;position:sticky;top:0}
+.vera thead tr.grupo th{text-align:center;color:var(--fg);border-bottom:1px solid var(--line-forte)}
+.vera td{font-family:var(--f-mono);color:var(--fg)}
+.vera td:first-child{font-family:var(--f-body);font-weight:600}
+.vera tbody tr.pedida td{background:rgb(240 138 93 / .08)}
+.vera tfoot td{font-weight:700;border-top:2px solid var(--line-forte);border-bottom:0}
+.vera .sd{color:var(--muted);font-family:var(--f-body);font-style:italic}
+.vera .sep{border-left:1px solid var(--line)}
+.vera .zero{color:var(--muted)}
+.vera small{display:block;font-weight:400;color:var(--muted);font-family:var(--f-body)}
+.vera-notas{margin:var(--s4,16px) 0 0;padding-left:1.2em;color:var(--muted);font-size:var(--t-sm,13px);max-width:100ch}
+.vera-notas li{margin:4px 0}
+.vera-erro{color:var(--accent)}
+</style></head><body><div class="wrap">
+<header class="cab"><h1><b>ARGOS</b> <span class="versao-tag">VERSÃO</span> <span>VERA</span></h1><a class="cab-link" href="../">Mapa</a></header>
+<main class="conteudo">
+<h2 class="pz-h2">Mapeamento da vegetação por cidade</h2>
+<p class="vera-intro" id="intro">Rede de média tensão (km) por classe T1, T2 e T3 dentro do perímetro urbano de cada cidade e quanto disso o app VERA já mapeou.</p>
+<div class="vera-cards" id="cards" role="group" aria-label="Resumo"></div>
+<div class="vera-wrap"><table class="vera" id="tab" aria-describedby="intro">
+<thead>
+<tr class="grupo"><th rowspan="2" scope="col">Cidade</th><th colspan="3" scope="colgroup" class="sep">T1 T2 T3 no perímetro urbano (km)</th><th colspan="3" scope="colgroup" class="sep">T1 T2 T3 já mapeado pelo VERA (km)</th><th rowspan="2" scope="col" class="sep">Mapeado<small>T1+T2 sobre o urbano</small></th></tr>
+<tr><th scope="col" class="sep">T1</th><th scope="col">T2</th><th scope="col">T3</th><th scope="col" class="sep">T1</th><th scope="col">T2</th><th scope="col">T3</th></tr>
+</thead>
+<tbody id="corpo"><tr><td colspan="8">Carregando…</td></tr></tbody>
+<tfoot id="pe"></tfoot>
+</table></div>
+<ul class="vera-notas" id="notas"></ul>
+<p class="vera-intro" id="gerado" style="margin-top:var(--s3,12px)"></p>
+</main>
+</div>
+<script>
+(function(){
+  const F=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const km=v=>v==null?'<span class="sd">sem dado</span>':(v===0?'<span class="zero">0,0</span>':F.format(v));
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function pct(c){
+    if(!c.urbano_km)return '<span class="sd">sem dado</span>';
+    const u=c.urbano_km.T1+c.urbano_km.T2, m=c.mapeado_km.T1+c.mapeado_km.T2;
+    if(!u)return '<span class="sd">sem T1/T2</span>';
+    return F.format(100*m/u)+'%';
+  }
+  function linha(c){
+    const u=c.urbano_km, m=c.mapeado_km;
+    const fila=(c.rotas_na_fila||[]).length?`<small>rota na fila: ainda não percorrida</small>`:'';
+    const nova=!(c.rotas_concluidas||[]).length&&!(c.rotas_na_fila||[]).length?`<small>sem rota no VERA ainda</small>`:'';
+    return `<tr class="${c.pedida?'pedida':''}"><td>${esc(c.cidade)}${fila||nova}</td>`+
+      (u?`<td class="sep">${km(u.T1)}</td><td>${km(u.T2)}</td><td>${km(u.T3)}</td>`:`<td class="sep" colspan="3"><span class="sd">sem dado (cidade sem perímetro urbano no GIS)</span></td>`)+
+      `<td class="sep">${km(m.T1)}</td><td>${km(m.T2)}</td><td>${km(m.T3)}</td><td class="sep">${pct(c)}</td></tr>`;
+  }
+  fetch('../dados/vera/cidades.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+    const cs=d.cidades, t=d.total;
+    document.getElementById('corpo').innerHTML=cs.map(linha).join('');
+    const um=t.urbano_km.T1+t.urbano_km.T2, mm=t.mapeado_km.T1+t.mapeado_km.T2;
+    document.getElementById('pe').innerHTML=`<tr><td>Total (${cs.length} cidades)</td><td class="sep">${km(t.urbano_km.T1)}</td><td>${km(t.urbano_km.T2)}</td><td>${km(t.urbano_km.T3)}</td><td class="sep">${km(t.mapeado_km.T1)}</td><td>${km(t.mapeado_km.T2)}</td><td>${km(t.mapeado_km.T3)}</td><td class="sep">${um?F.format(100*mm/um)+'%':''}</td></tr>`;
+    const feitas=cs.filter(c=>(c.rotas_concluidas||[]).length).length;
+    document.getElementById('cards').innerHTML=
+      `<div class="vera-card"><b>${F.format(um)} km</b><span>T1+T2 no perímetro urbano</span></div>`+
+      `<div class="vera-card"><b>${F.format(mm)} km</b><span>T1+T2 já mapeados</span></div>`+
+      `<div class="vera-card"><b>${um?F.format(100*mm/um)+'%':'-'}</b><span>mapeado (T1+T2)</span></div>`+
+      `<div class="vera-card"><b>${feitas}</b><span>cidades com rota concluída</span></div>`;
+    const f=d.fontes||{};
+    document.getElementById('notas').innerHTML=
+      `<li><b>Perímetro urbano:</b> ${esc(f.urbano)}</li><li><b>Mapeado:</b> ${esc(f.mapeado)}</li>`+(f.observacoes||[]).map(o=>`<li>${esc(o)}</li>`).join('');
+    document.getElementById('gerado').textContent='Dados gerados em '+d.gerado+' (gis/gera_vera_cidades.py).';
+  }).catch(e=>{document.getElementById('corpo').innerHTML='<tr><td colspan="8" class="vera-erro">Não foi possível carregar dados/vera/cidades.json ('+esc(e.message)+').</td></tr>'});
+})();
+</script>
+<script src="../assets/menu.js"></script>
+</body></html>

@@ -156,6 +156,8 @@
     // mapa de podas por quadra (setor censitário) em Palmas, Araguaína e Gurupi; página em podas/
     `<li><a class="mnu-rel" href="${doSite('podas/')}"${outraAba}>${svg(ICONE.podas, '')}<span>Mapa de podas<small>Palmas, Araguaína e Gurupi: poda por quadra executada, pendente ou crítica</small></span></a></li>` +
     `<li><a class="mnu-rel" href="${raiz}priorizacao/">${svg(ICONE.ranking, '')}<span>Priorização de faixa<small>Trechos P1 a P4 pela nota de 0 a 100</small></span></a></li>` +
+    // VERA: mapeamento da vegetação por cidade (T1, T2 e T3 no perímetro urbano x já mapeado pelo app); página em vera/
+    `<li><a class="mnu-rel" href="${raiz}vera/">${svg(ICONE.podas, '')}<span>VERA<small>Mapeamento da vegetação por cidade: T1, T2 e T3 no perímetro urbano x já mapeado</small></span></a></li>` +
     // programação bimestral de obras (página fechada com login; dados cifrados); página em programacao/
     `<li><a class="mnu-rel" href="${doSite('programacao/')}"${outraAba}>${svg(ICONE.agenda, '')}<span>Programação de obras<small>Programação bimestral; entra com login e senha</small></span></a></li>` +
     // modo Limpeza de faixa (modo-faixa-rascunho.js): escolhe o alimentador e abre o mapa dele já no modo
