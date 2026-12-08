@@ -228,16 +228,18 @@
       const P = decPl(X.nos, X.prec || 1e5), ps = X.postes || [], n = X.va.length, V = new Array(n);
       const po = i => ps[i] || 'n' + i;
       // (v2, gis/gera_trechos_al.py) vb em delta, va = vb anterior − va, vt em corridas [trecho, quantos], vid em delta
-      const vt = [];
+      const vt = [], vf = [];
       for (let k = 0; k < X.vt.length; k += 2) for (let q = 0; q < X.vt[k + 1]; q++) vt.push(X.vt[k]);
+      // (08/12) a fase de cada vão (gera_trechos_al.py: vf em corridas; 3 tri, 2 bi, 1 mono, 0 sem dado)
+      if (Array.isArray(X.vf)) for (let k = 0; k < X.vf.length; k += 2) for (let q = 0; q < X.vf[k + 1]; q++) vf.push(X.vf[k]);
       let b = 0, id = 0;
       for (let j = 0; j < n; j++) {
         const bj = j ? b + X.vb[j] : X.vb[0], aj = j ? b - X.va[j] : X.va[0];
         b = bj; id = j ? id + X.vid[j] : X.vid[0];
         const pa = P[aj], pb = P[bj];
-        V[j] = [pa[0], pa[1], pb[0], pb[1], vt[j], id, po(aj), po(bj), X.vm[j] / 10];
+        V[j] = [pa[0], pa[1], pb[0], pb[1], vt[j], id, po(aj), po(bj), X.vm[j] / 10, vf[j] || 0];
       }
-      const fus = (X.fusiveis || []).map(f => (Array.isArray(f) ? { lat: f[0], lon: f[1], nome: f[2], trecho: f[3], t: 'FU' } : f));
+      const fus = (X.fusiveis || []).map(f => (Array.isArray(f) ? { lat: f[0], lon: f[1], nome: f[2], trecho: f[3], t: 'FU', fase: f[4] || '' } : f));
       const D = { trechos: X.trechos, vaos: V, principais: X.principais || [], fusiveis: fus, nae: X.nae || null,
         meta: X.meta || {}, unificado: { gerado: X.gerado, classes: X.classes, fonte: X.fonte } };
       return { D, LP: X.limpeza || null, IN: X.inspecao || false, MN: X.manutencao || false };
@@ -1097,14 +1099,19 @@
       // a classe (com o prazo dela) e, misturado, os km de cada classe dos vãos; reclassificar o trecho inteiro ou de um
       // ponto a outro (só neste navegador até exportar)
       const mist = ['T1', 'T2', 'T3'].filter(k => r.porC[k] > 0);
-      const clsTxt = `${c} · a cada ${esc(prazoTxt(c))}${r.rc ? ` · <b>reclassificado</b> (era ${r.clsBase})` : ''}${mist.length > 1 ? `<br><small>${mist.map(k => `${k} ${kmm(r.porC[k])}`).join(' · ')}</small>` : ''}${t.fase ? ' · ' + esc(t.fase) : ''}`;
+      const clsTxt = `${c} · a cada ${esc(prazoTxt(c))}${r.rc ? ` · <b>reclassificado</b> (era ${r.clsBase})` : ''}${mist.length > 1 ? `<br><small>${mist.map(k => `${k} ${kmm(r.porC[k])}`).join(' · ')}</small>` : ''}`;
+      // (08/12, pedido do dono) as fases do trecho (metros de cada uma, do GIS) e a da chave que abre o trecho
+      const fs = t.fases && Object.keys(t.fases).length ? Object.entries(t.fases) : null;
+      const fasesTxt = fs ? (fs.length === 1 ? `<b>${esc(fs[0][0])}</b> (todo o trecho)` : fs.map(([f, m], k) => `${k ? '' : '<b>'}${esc(f)} ${kmm(m)}${k ? '' : '</b>'}`).join(' · ')) : (t.fase ? esc(t.fase) : '—');
+      const ch = t.inicio ? [...(A.D.principais || []), ...(A.D.fusiveis || [])].find(o => o.nome === t.inicio) : null;
+      const faseCh = ch && ch.fase ? ` · <b>${esc(ch.fase.replace(/o$/, 'a'))}</b>` : '';
       const rcH = RC() ? `<span class="alm-rcb" role="group" aria-label="Reclassificar o trecho inteiro">${['T1', 'T2', 'T3'].map(k =>
         `<button type="button" data-alm-rc="${k}" aria-pressed="${mist.length === 1 && c === k}" style="--c:${corCls(k)}" title="O trecho ${esc(r.nome)} inteiro como ${k}">${k}</button>`).join('')}</span>` +
         '<button type="button" class="alm-lk" data-alm="marca" title="Reclassificar de um ponto a outro na rede (só neste navegador até exportar)">de um ponto a outro…</button>' : '<em>indisponível (config-faixa.js)</em>';
       const L = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
       return `<div class="alm-det" role="region" aria-label="Trecho ${esc(r.nome)}"><table class="alm-dt">` +
-        L('Classe', clsTxt) +
-        (t.inicio ? L('Início', `${esc(t.inicio)}${t.inicio_poste ? ' · poste ' + esc(t.inicio_poste) : ''}${t.pai ? ' · sai do ' + esc(t.pai) : ''}`) : '') +
+        L('Classe', clsTxt) + L('Fases', fasesTxt) +
+        (t.inicio ? L('Início', `${esc(t.inicio)}${faseCh}${t.inicio_poste ? ' · poste ' + esc(t.inicio_poste) : ''}${t.pai ? ' · sai do ' + esc(t.pai) : ''}`) : '') +
         L('Última', r.ult ? `${br(r.ult)} · ${deKm(r.limpo, r.ext)}` : '—') +
         L('Situação', sitTxt) + L('Próxima até', prox) +
         L('NAE', r.nae ? NF0.format(r.nae) : '—') +

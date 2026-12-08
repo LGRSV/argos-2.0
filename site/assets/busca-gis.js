@@ -57,6 +57,64 @@
       papelTxt: na ? 'Aberta (NA) — não muda a classe' : PAPEL_PROT[papel] };
   }
   const protEhChave = (cam, tipo) => cam === 'is' || /^(Religador|Chave)/.test(tipo || '');
+  // (08/12, pedido do dono: "quero ver essas informações no ativo") a fase pela rede do GIS, quando o atributo do ativo não
+  // traz: dados/trechos/<AL>.js (gis/gera_trechos_al.py: vf = fase de cada vão; a chave com a fase do vão que ela
+  // alimenta). Chave: pelo código; os outros: o nó da rede mais perto (até 25 m), a maior fase dos vãos que chegam nele
+  const FASE_N = ['', 'monofásico', 'bifásico', 'trifásico'];
+  const REDE_FASE = new Map();
+  function redeFase(al) {
+    if (REDE_FASE.has(al)) return REDE_FASE.get(al);
+    const o = { pronto: false };
+    REDE_FASE.set(al, o);
+    if (REDE_FASE.size > 12) REDE_FASE.delete(REDE_FASE.keys().next().value);
+    fetch(new URL('../dados/trechos/' + encodeURIComponent(al) + '.js', AQUI).href).then(r => (r.ok ? r.text() : null)).then(txt => {
+      const X = txt ? JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)) : null;
+      if (!X || !Array.isArray(X.vf) || typeof X.nos !== 'string') { o.pronto = true; o.nada = true; return; }
+      const prec = X.prec || 1e5, P = [];
+      let la = 0, lo = 0, i = 0;
+      while (i < X.nos.length) {
+        let v = 0, sh = 0, b;
+        do { b = X.nos.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+        la += v & 1 ? ~(v >> 1) : v >> 1; v = 0; sh = 0;
+        do { b = X.nos.charCodeAt(i++) - 63; v |= (b & 31) << sh; sh += 5; } while (b >= 32);
+        lo += v & 1 ? ~(v >> 1) : v >> 1;
+        P.push([la / prec, lo / prec]);
+      }
+      const vf = [], vt = [];
+      for (let k = 0; k < X.vf.length; k += 2) for (let q = 0; q < X.vf[k + 1]; q++) vf.push(X.vf[k]);
+      for (let k = 0; k < X.vt.length; k += 2) for (let q = 0; q < X.vt[k + 1]; q++) vt.push(X.vt[k]);
+      const fNo = new Uint8Array(P.length), tNo = new Int32Array(P.length).fill(-1);
+      let bb = 0;
+      for (let j = 0; j < X.va.length; j++) {
+        const bj = j ? bb + X.vb[j] : X.vb[0], aj = j ? bb - X.va[j] : X.va[0];
+        bb = bj;
+        for (const n of [aj, bj]) if (vf[j] >= fNo[n]) { fNo[n] = vf[j]; tNo[n] = vt[j]; }
+      }
+      const ch = new Map();
+      for (const p of X.principais || []) if (p.fase) ch.set(chaveN(String(p.nome).replace(/^DJ /, '')), { fase: p.fase, tr: p.trecho });
+      for (const f of X.fusiveis || []) if (Array.isArray(f) && f[4]) ch.set(chaveN(f[2]), { fase: f[4], tr: f[3] });
+      Object.assign(o, { pronto: true, P, fNo, tNo, ch, nomes: (X.trechos || []).map(t => t.nome) });
+    }).catch(() => { o.pronto = true; o.nada = true; }).then(() => { if (typeof cartao !== 'undefined' && cartao && grupoAtual) poeAtributos(); });
+    return o;
+  }
+  // o texto da linha "Fases" (ou '' sem dado; null enquanto a rede chega)
+  function faseRede(it) {
+    if (!it || !it.al) return '';
+    const o = redeFase(it.al);
+    if (!o.pronto) return null;
+    if (o.nada) return '';
+    const c = o.ch.get(chaveN(it.rot));
+    if (c) return `${c.fase} (o que ela alimenta: trecho ${c.tr})`;
+    if (it.lat == null || it.lon == null) return '';
+    const k = Math.cos(it.lat * Math.PI / 180);
+    let best = -1, dm = Infinity;
+    for (let n = 0; n < o.P.length; n++) {
+      const dy = (o.P[n][0] - it.lat) * 110574, dx = (o.P[n][1] - it.lon) * 111320 * k, d = dx * dx + dy * dy;
+      if (d < dm) { dm = d; best = n; }
+    }
+    if (best < 0 || dm > 25 * 25 || !o.fNo[best]) return '';
+    return `${FASE_N[o.fNo[best]]} (pela rede do GIS no ponto do ativo)`;
+  }
 
   // cor de cada tipo (lista da busca, marca do ponto, cartão): a da simbologia oficial (QGIS SIMBOLOS/*.qml); ponto de
   // entrega (preto no QGIS) e UC ficam verdes, para ler no tema escuro
@@ -990,6 +1048,10 @@
         add('Especificação', pega(ATR.esp)); add('Tipo', pega(ATR.tipo)); add('Potência', pega(ATR.pot) || pega(ATR.lamp)); add('Fases', pega(ATR.fases)); add('Tensão', pega(ATR.tens));
         if (semAttr && it.sub && !['tr', 'is', 'pr', 'bc'].includes(it.cam)) add('Dados', it.sub);
         else if (semAttr && partes[0]) add('Especificação', partes[0]);
+      }
+      if (!L.some(x => x[0] === 'Fases')) {
+        const f = faseRede(it);
+        if (f === null) add('Fases', 'lendo a rede…'); else if (f) add('Fases', f);
       }
       add('Alimentador', it.al);
     }

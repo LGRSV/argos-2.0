@@ -565,6 +565,12 @@ def fase_de(f):
     return 'trifásico' if len(set(f)) >= 3 else 'bifásico' if len(set(f)) == 2 else 'monofásico' if f else ''
 
 
+# (08/12, pedido do dono: "quero ver essas informações no ativo ou trecho") a fase de cada vão vai para o site em corridas
+# (vf: 3 trifásico, 2 bifásico, 1 monofásico, 0 sem dado), com os metros de cada fase por trecho e a fase do vão que sai
+# de cada chave (o que ela alimenta)
+FASE_COD = {'trifásico': 3, 'bifásico': 2, 'monofásico': 1}
+
+
 def main():
     a = sys.argv[1:]
     so = set(a[a.index('--als') + 1].split(',')) if '--als' in a else None
@@ -649,7 +655,7 @@ def main():
                 nos.append(n)
                 postes.append(R.pp[s][lado] or '')
             return nidx[n]
-        va, vb, vt, vid, vm = [], [], [], [], []
+        va, vb, vt, vid, vm, vf = [], [], [], [], [], []
         for s in js:
             up = R.up[s]
             ladoA = 0 if up == R.n1[s] else 1
@@ -657,6 +663,7 @@ def main():
             va.append(no(na, s, ladoA))
             vb.append(no(nb, s, 1 - ladoA))
             vt.append(TT.tr[s])
+            vf.append(FASE_COD.get(fase_de(R.fase[s]), 0))
             vid.append(int(R.vid[s]) if str(R.vid[s]).isdigit() else R.vid[s])
             vm.append(round(R.m[s] * 10))
         pts = [(round(ll(n)[0] * PREC), round(ll(n)[1] * PREC)) for n in nos]
@@ -696,7 +703,8 @@ def main():
             tr_ = {'nome': TT.nomes[k], 'inicio': ini, 'inicio_tipo': itp, 'inicio_poste': pz,
                    'pai': TT.nomes[kp] if kp is not None else None, 'ext': round(ext[k], 1),
                    'ordem': TT.seq.get(k, k), 'fase': fz, 'rotulo': [round(ml[0], 5), round(ml[1], 5)],
-                   'll': [round(la, 6), round(lo, 6)], 'loc': loc}
+                   'll': [round(la, 6), round(lo, 6)], 'loc': loc,
+                   'fases': {f: round(m) for f, m in sorted(fases[k].items(), key=lambda x: -x[1]) if f and m >= 0.5}}
             if ci:
                 tr_['sub'] = ci[4]
                 if caps.get(disp):
@@ -717,9 +725,10 @@ def main():
                 lt_usados.add(ka)
             trechos.append(tr_)
             if itp == 'RL' or c == 'T1':
-                principais.append({'nome': ini, 't': 'DJ' if c == 'T1' else 'RL', 'lat': round(la, 6), 'lon': round(lo, 6), 'poste': pz, 'trecho': TT.nomes[k]})
+                principais.append({'nome': ini, 't': 'DJ' if c == 'T1' else 'RL', 'lat': round(la, 6), 'lon': round(lo, 6), 'poste': pz, 'trecho': TT.nomes[k],
+                                   'fase': fase_de(R.fase[s0])})
             elif itp == 'FU':
-                fusiveis.append([round(la, 6), round(lo, 6), ini, TT.nomes[k]])
+                fusiveis.append([round(la, 6), round(lo, 6), ini, TT.nomes[k], fase_de(R.fase[s0])])
         # ---- limpeza de faixa (OS do OS_STATUS nos vãos do GIS) ----
         ks = sorted({k for s in js for k in os_do_vao.get(s, ())} | {k for k, o in enumerate(regs) if o['al_os'] == al and not o['vaos']},
                     key=lambda k: (regs[k]['data'] or regs[k]['criada'] or '', regs[k]['os']))
@@ -931,7 +940,7 @@ def main():
                'nos': enc(pts), 'postes': [int(x) if str(x).isdigit() and not str(x).startswith('0') else x for x in postes],
                'vb': [vb[0]] + [vb[i] - vb[i - 1] for i in range(1, len(vb))],
                'va': [va[0]] + [vb[i - 1] - va[i] for i in range(1, len(va))],
-               'vt': rle(vt), 'vid': [vid[0]] + [vid[i] - vid[i - 1] for i in range(1, len(vid))], 'vm': vm,
+               'vt': rle(vt), 'vf': rle(vf), 'vid': [vid[0]] + [vid[i] - vid[i - 1] for i in range(1, len(vid))], 'vm': vm,
                'nae': nae, 'limpeza': lp, 'inspecao': ins, 'manutencao': man}
         txt = 'window.ALREDE = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
         tmp = os.path.join(saida, al + '.js.tmp')

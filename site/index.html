@@ -27,7 +27,7 @@
 <script src="assets/mapa-municipios.js?v=20261124b"></script>
 <script src="assets/ima.js?v=20261205a"></script>
 <script src="assets/gis-estatico.js?v=20261201b"></script>
-<script src="assets/busca-gis.js?v=20261207c"></script>
+<script src="assets/busca-gis.js?v=20261208c"></script>
 <script src="assets/busca-lote.js?v=20261130e"></script>
 <script src="assets/rede-t3.js?v=20261202b" defer></script>
 <script src="assets/rede-raster.js?v=20261205b3" defer></script>
@@ -35,7 +35,7 @@
 <script src="assets/busca-ativo.js?v=20261208b"></script>
 <script src="assets/mapa-raiox.js?v=20261119" data-rede="d5c56ddb"></script>
 <script src="assets/config-faixa.js?v=20261208v1"></script>
-<script src="assets/mapa-sat-to.js?v=20261208b" data-faixa="t3c20261204"></script>
+<script src="assets/mapa-sat-to.js?v=20261208c" data-faixa="t3c20261204"></script>
 <script src="assets/incendios.js?v=20261130b"></script>
 </div>
 <script>const b=document.getElementById("busca");if(b)b.addEventListener("input",()=>{const q=b.value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();document.querySelectorAll("[data-busca]").forEach(e=>{e.hidden=!e.dataset.busca.includes(q)});document.querySelectorAll(".grade").forEach(g=>{let v=g.nextElementSibling;if(!v||!v.classList.contains("sem-res")){v=document.createElement("p");v.className="sem-res";v.setAttribute("role","status");g.after(v)}v.textContent=!q||g.querySelector("[data-busca]:not([hidden])")?"":"Nada encontrado para “"+b.value.trim()+"”."})});</script>
