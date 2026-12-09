@@ -140,7 +140,7 @@
   const CAMS = [
     { id: 'nae', nome: 'NAE', vis: 'nae', dica: 'NAE-Vegetação de cada trecho T1/T2 (Crítica)' },
     { id: 'faixa', nome: 'Faixa', vis: 'limpeza', dica: 'Limpeza de faixa do T1/T2 (por ano ou vencimento) e do T3 (por ano)' },
-    { id: 'insp', nome: 'Inspeção', curto: 'Insp.', vis: 'inspecao', dica: 'Vãos T1/T2 inspecionados, pela cor do ano' },
+    { id: 'insp', nome: 'Inspeção', curto: 'Insp.', vis: 'inspecao', dica: 'Vãos inspecionados (T1, T2 e T3, pelos botões de classe), pela cor do ano' },
     { id: 'imn', nome: 'Insp→manut', vis: 'insp-manut', dica: 'OS de manutenção geradas pela inspeção, pela situação' },
     { id: 'man', nome: 'Manutenção', curto: 'Manut.', vis: 'manutencao', dica: 'Manutenção executada nos ativos do T1/T2, pela cor do ano' },
     { id: 'fogo', nome: 'Queimadas', vis: 'queimadas', dica: 'Focos de calor ao vivo perto da rede (INPE e FIRMS)' }];
@@ -370,7 +370,8 @@
 
   // dados/redes/inspecao.txt, executadas.txt e manutencao.txt (scripts/gera_trechos.py, camadas_txt: os de visao-tocantins.js)
   // e nae.txt (nae_txt), lidos fora da linha principal (um worker baixa e lê; a página só recebe o resultado):
-  //   inspecao   → {anos, als: [{cod, ps: [{anos (do mais recente), m, ls}]}]}
+  //   inspecao   → {anos, als: [{cod, ps: [{anos (do mais recente), m, ls, cls}]}]} (cls: a classe do pedaço, 5ª coluna da
+  //                linha I, T1/T2/T3; '' no arquivo antigo, sem ela)
   //   nae        → {meses, oc, t12, t3, sem, als: [{cod, tr: [{nome, cls, n, n3, m, ls, pt}]}]}
   //   executadas → {anos, cods, la, lo, al, ini, ys, ns}: os ativos (ponto e alimentador) e os serviços de cada um por ano
   //                (de ini[i] a ini[i+1]; ano -1 NAE DEOP, 0 sem data)
@@ -400,7 +401,7 @@
       const c = ln.split('\t');
       if (c[0] === 'A') { als.push(al = { cod: c[1], ps: [], tr: [] }); cods.push(c[1]); }
       else if (!al) continue;
-      else if (c[0] === 'I') al.ps.push({ anos: c[1] ? c[1].split(',').map(Number) : [], m: +c[2] || 0, ls: linhas(c[3]), al: al.cod });
+      else if (c[0] === 'I') al.ps.push({ anos: c[1] ? c[1].split(',').map(Number) : [], m: +c[2] || 0, ls: linhas(c[3]), al: al.cod, cls: c[4] || '' });
       else if (c[0] === 'T') {
         const g = c[6] || '', t = { nome: c[1], cls: c[2], n: +c[3] || 0, n3: +c[4] || 0, m: +c[5] || 0, ls: [], pt: null, al: al.cod };
         if (g[0] === '!') t.pt = pontos(g.slice(1))[0] || null; else t.ls = linhas(g);
@@ -788,6 +789,8 @@
         avisoT3();
         document.dispatchEvent(new CustomEvent('argos-cls', { detail: { c: 'T3', on: t3On } }));
         faixaT3(querFaixa() && t3On);                    // (a faixa do T3 na visão Faixa some junto)
+        realca(null);
+        estilizaLinhas();                                  // (09/12, pedido do João) a Inspeção do T3 some e volta com o botão
         poeAviso(legenda());                               // (o cartão Rede diz as classes ligadas)
         return;
       }
@@ -1723,10 +1726,11 @@
     const la = legAl();
     if (la) return legInspAl(la, borda);
     const I = DADOS.inspecao, pronta = !!I && (borda ? ativoX === conjB : ativo === conjI);
-    const sub = borda ? 'km · borda por baixo da Faixa' : 'km de T1/T2 pelo ano da inspeção mais recente' + onde();
+    const cl = ['T1', 'T2', 'T3'].filter(clsLigada).join('/') || 'nenhuma classe ligada';
+    const sub = borda ? `km de ${cl} · borda por baixo da Faixa` : `km de ${cl} pelo ano da inspeção mais recente` + onde();
     if (!pronta) return secao('Inspeção', sub, carregaFicha('inspecao', 'a inspeção'));
     const k = {};
-    for (const a of I.als) if (noEscopo(a.cod)) for (const p of a.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m;
+    for (const a of I.als) if (noEscopo(a.cod)) for (const p of a.ps) if (p.anos.length && (!p.cls || clsLigada(p.cls))) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m;
     return secao('Inspeção', sub, I.anos.filter(a => k[a] > 0).map(a => ficha({ k: 'ia', v: a, on: !inspOff.has(a), cor: inCorAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o inspecionado em ${a}` })).join('') +
       (borda ? '' : ficha({ cor: FUNDOCOR, nome: 'Sem inspeção' })));
   }
@@ -2890,13 +2894,16 @@
     grupos.forEach(g => g.forEach(pl => { if (pl._stV) pl.setStyle(estiloDe(pl, false)); }));
     if (alInt && ALM) ALM.restiliza();                       // (04/12: os anos da Inspeção e a NAE no alimentador aberto também)
   }
-  // T1 ou T2 desligado nos botões de classe: as linhas dele somem (sem mouse nem clique) em qualquer camada; os pedaços da
-  // Inspeção (o arquivo não diz a classe) e os pontos ficam, como nas camadas dos outros no mapa do alimentador
+  // T1 ou T2 desligado nos botões de classe: as linhas dele somem (sem mouse nem clique) em qualquer camada; os pontos
+  // ficam. (09/12, pedido do João: "na inspeção não tá filtrando T3") os pedaços da Inspeção têm a classe (_stC, da 5ª
+  // coluna do inspecao.txt) e seguem os três botões: o T3 pelo botão T3 (t3On), que não entra no clsOff
   const classeDe = pl => pl._stC || (pl._stCls === 'T1' || pl._stCls === 'T2' ? pl._stCls : null);
+  const clsLigada = c => (c === 'T3' ? t3On : !clsOff.has(c));
+  const escondeCls = pl => { const c = classeDe(pl); return !!c && (c === 'T3' ? !t3On : clsOff.has(c)); };
   const interativa = pl => !(pl._stV === 'inspB' || pl._stK === 'cri' || pl._stK === 'pend');
   const estiloDe = (pl, on) => {
     const st = estiloDe0(pl, on);
-    if (clsOff.size && clsOff.has(classeDe(pl))) return Object.assign({}, st, { opacity: 0, fillOpacity: 0, contorno: null, interactive: false });
+    if (escondeCls(pl)) return Object.assign({}, st, { opacity: 0, fillOpacity: 0, contorno: null, interactive: false });
     return Object.assign({}, st, { interactive: interativa(pl) && !(pl._stSit && sitOff.has(pl._stSit)) });
   };
   const estiloDe0 = (pl, on) => (pl._stV ? estiloV(pl, on) : estiloRede(pl, on) || (pl._stK ? estiloAno(pl, on) : pl._stSit ? estiloSit(pl, on)
@@ -3566,7 +3573,7 @@
     for (const p of (a.ps || []).slice().sort((x, y) => (x.anos[0] || 0) - (y.anos[0] || 0))) {   // o ano mais recente por cima
       if (!p.ls.length) continue;
       const pl = new (linhaZ0())(p.ls, Object.assign(OPC(), { smoothFactor: 1 }));
-      pl._stCls = 'IN'; pl._stAl = a.cod; pl._stV = 'insp'; pl._stAnos = p.anos; pl._stTr = p.ls.map(() => p);
+      pl._stCls = 'IN'; pl._stC = p.cls || null; pl._stAl = a.cod; pl._stV = 'insp'; pl._stAnos = p.anos; pl._stTr = p.ls.map(() => p);
       L.setOptions(pl, estiloDe(pl, false));
       liga(pl, a.cod);
       g.push(pl);
@@ -3586,7 +3593,7 @@
     for (const p of a.ps.slice().sort((x, y) => (x.anos[0] || 0) - (y.anos[0] || 0))) {
       if (!p.ls.length) continue;
       const pl = new (linhaZ0())(p.ls, Object.assign(OPC(), { smoothFactor: 1, interactive: false }));
-      pl._stCls = 'IN'; pl._stAl = a.cod; pl._stV = 'inspB'; pl._stAnos = p.anos;
+      pl._stCls = 'IN'; pl._stC = p.cls || null; pl._stAl = a.cod; pl._stV = 'inspB'; pl._stAnos = p.anos;
       L.setOptions(pl, estiloDe(pl, false));
       g.push(pl);
     }
@@ -4201,9 +4208,9 @@
     }
     // Inspeção: o km de cada ano (o mais recente de cada pedaço)
     const I = DADOS.inspecao, ai = I && I.als.find(x => x.cod === cod);
-    linhas.push(['Inspeção', !I ? espera(ERRO.inspecao === 'falhou' ? 'não carregou' : 'carregando…') : !ai ? '<em>sem inspeção registrada no T1/T2</em>' : (() => {
+    linhas.push(['Inspeção', !I ? espera(ERRO.inspecao === 'falhou' ? 'não carregou' : 'carregando…') : !ai ? '<em>sem inspeção registrada</em>' : (() => {
       const k = {}; let sem = 0;
-      for (const p of ai.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m; else sem += p.m;
+      for (const p of ai.ps) if (p.cls && !clsLigada(p.cls)) continue; else if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m; else sem += p.m;
       const anos = Object.keys(k).map(Number).sort((x, y) => y - x);
       return anos.slice(0, 3).map(y => `<span style="color:${inCorAno(y)}">●</span> ${y} ${kmTxt(k[y])}`).join(' &nbsp;') + (sem ? ` <em>· ${kmTxt(sem)} sem</em>` : '');
     })() + osInspH(cod)]);
