@@ -370,7 +370,7 @@
 
   // dados/redes/inspecao.txt, executadas.txt e manutencao.txt (scripts/gera_trechos.py, camadas_txt: os de visao-tocantins.js)
   // e nae.txt (nae_txt), lidos fora da linha principal (um worker baixa e lê; a página só recebe o resultado):
-  //   inspecao   → {anos, als: [{cod, ps: [{anos (do mais recente), m, ls}]}]}
+  //   inspecao   → {anos, als: [{cod, ps: [{anos (do mais recente), m, ls, cls (T1/T2)}]}]}
   //   nae        → {meses, oc, t12, t3, sem, als: [{cod, tr: [{nome, cls, n, n3, m, ls, pt}]}]}
   //   executadas → {anos, cods, la, lo, al, ini, ys, ns}: os ativos (ponto e alimentador) e os serviços de cada um por ano
   //                (de ini[i] a ini[i+1]; ano -1 NAE DEOP, 0 sem data)
@@ -400,7 +400,7 @@
       const c = ln.split('\t');
       if (c[0] === 'A') { als.push(al = { cod: c[1], ps: [], tr: [] }); cods.push(c[1]); }
       else if (!al) continue;
-      else if (c[0] === 'I') al.ps.push({ anos: c[1] ? c[1].split(',').map(Number) : [], m: +c[2] || 0, ls: linhas(c[3]), al: al.cod });
+      else if (c[0] === 'I') al.ps.push({ anos: c[1] ? c[1].split(',').map(Number) : [], m: +c[2] || 0, ls: linhas(c[3]), al: al.cod, cls: c[4] || null });
       else if (c[0] === 'T') {
         const g = c[6] || '', t = { nome: c[1], cls: c[2], n: +c[3] || 0, n3: +c[4] || 0, m: +c[5] || 0, ls: [], pt: null, al: al.cod };
         if (g[0] === '!') t.pt = pontos(g.slice(1))[0] || null; else t.ls = linhas(g);
@@ -1726,7 +1726,7 @@
     const sub = borda ? 'km · borda por baixo da Faixa' : 'km de T1/T2 pelo ano da inspeção mais recente' + onde();
     if (!pronta) return secao('Inspeção', sub, carregaFicha('inspecao', 'a inspeção'));
     const k = {};
-    for (const a of I.als) if (noEscopo(a.cod)) for (const p of a.ps) if (p.anos.length) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m;
+    for (const a of I.als) if (noEscopo(a.cod)) for (const p of a.ps) if (p.anos.length && !(p.cls && clsOff.has(p.cls))) k[p.anos[0]] = (k[p.anos[0]] || 0) + p.m;
     return secao('Inspeção', sub, I.anos.filter(a => k[a] > 0).map(a => ficha({ k: 'ia', v: a, on: !inspOff.has(a), cor: inCorAno(a), nome: a, num: kmC(k[a]), dica: `Mostrar ou esconder o inspecionado em ${a}` })).join('') +
       (borda ? '' : ficha({ cor: FUNDOCOR, nome: 'Sem inspeção' })));
   }
@@ -2890,8 +2890,8 @@
     grupos.forEach(g => g.forEach(pl => { if (pl._stV) pl.setStyle(estiloDe(pl, false)); }));
     if (alInt && ALM) ALM.restiliza();                       // (04/12: os anos da Inspeção e a NAE no alimentador aberto também)
   }
-  // T1 ou T2 desligado nos botões de classe: as linhas dele somem (sem mouse nem clique) em qualquer camada; os pedaços da
-  // Inspeção (o arquivo não diz a classe) e os pontos ficam, como nas camadas dos outros no mapa do alimentador
+  // T1 ou T2 desligado nos botões de classe: as linhas dele somem (sem mouse nem clique) em qualquer camada, inclusive os
+  // pedaços da Inspeção (classe na 5ª coluna do inspecao.txt desde 09/12; arquivo antigo sem ela: ficam); os pontos ficam
   const classeDe = pl => pl._stC || (pl._stCls === 'T1' || pl._stCls === 'T2' ? pl._stCls : null);
   const interativa = pl => !(pl._stV === 'inspB' || pl._stK === 'cri' || pl._stK === 'pend');
   const estiloDe = (pl, on) => {
@@ -3566,7 +3566,7 @@
     for (const p of (a.ps || []).slice().sort((x, y) => (x.anos[0] || 0) - (y.anos[0] || 0))) {   // o ano mais recente por cima
       if (!p.ls.length) continue;
       const pl = new (linhaZ0())(p.ls, Object.assign(OPC(), { smoothFactor: 1 }));
-      pl._stCls = 'IN'; pl._stAl = a.cod; pl._stV = 'insp'; pl._stAnos = p.anos; pl._stTr = p.ls.map(() => p);
+      pl._stCls = 'IN'; pl._stC = p.cls; pl._stAl = a.cod; pl._stV = 'insp'; pl._stAnos = p.anos; pl._stTr = p.ls.map(() => p);
       L.setOptions(pl, estiloDe(pl, false));
       liga(pl, a.cod);
       g.push(pl);
@@ -3586,7 +3586,7 @@
     for (const p of a.ps.slice().sort((x, y) => (x.anos[0] || 0) - (y.anos[0] || 0))) {
       if (!p.ls.length) continue;
       const pl = new (linhaZ0())(p.ls, Object.assign(OPC(), { smoothFactor: 1, interactive: false }));
-      pl._stCls = 'IN'; pl._stAl = a.cod; pl._stV = 'inspB'; pl._stAnos = p.anos;
+      pl._stCls = 'IN'; pl._stC = p.cls; pl._stAl = a.cod; pl._stV = 'inspB'; pl._stAnos = p.anos;
       L.setOptions(pl, estiloDe(pl, false));
       g.push(pl);
     }

@@ -423,7 +423,8 @@ def insp_equipes(R, log=print):
 
 def escreve_insp_txt(R, INSP, log=print):
     """site/dados/redes/inspecao.txt (a camada Inspeção do estado) pelas OS das equipes IN: por alimentador, os vãos T1/T2
-    agrupados pelos anos das inspeções (o mais recente primeiro), como o leitor do mapa-sat-to.js (leCamada) espera."""
+    agrupados pelos anos das inspeções (o mais recente primeiro) e pela classe (5ª coluna: T1/T2), como o leitor do
+    mapa-sat-to.js (leCamada) espera."""
     cod = GF.Codificador(R.srs)
     anos_tot, linhas = set(), []
     for al in sorted(INSP):
@@ -433,15 +434,15 @@ def escreve_insp_txt(R, INSP, log=print):
             if R.al[s] != al or R.tt[s] not in ('1', '2'):
                 continue
             an = tuple(sorted({int(Q['os'][k]['data'][:4]) for k in ks}, reverse=True))
-            grupos[an].append(s)
+            grupos[(an, 'T' + R.tt[s])].append(s)      # (09/12) por classe também: os botões T1/T2 do mapa filtram
         if not grupos:
             continue
         linhas.append('A\t' + al)
-        for an, ss in sorted(grupos.items(), reverse=True):
+        for (an, cl), ss in sorted(grupos.items(), reverse=True):
             g = cod.linhas([R.geo[s] for s in ss])
             if g:
                 anos_tot.update(an)
-                linhas.append('I\t%s\t%d\t%s' % (','.join(map(str, an)), round(sum(R.m[s] for s in ss)), g))
+                linhas.append('I\t%s\t%d\t%s\t%s' % (','.join(map(str, an)), round(sum(R.m[s] for s in ss)), g, cl))
     arq = os.path.join(SITE, 'dados', 'redes', 'inspecao.txt')
     with open(arq + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
         f.write('#' + json.dumps({'v': 1, 'anos': sorted(anos_tot, reverse=True), 'prec': GF.PREC,
@@ -612,6 +613,9 @@ def main():
     sol_al, sol_info = solicitacoes_2526(R, log)
     regs = [] if '--sem-os' in a else os_de_faixa(R, log)
     INSP = {} if '--sem-os' in a else insp_equipes(R, log)
+    if '--so-insp' in a:                              # só a camada Inspeção do mapa geral (redes/inspecao.txt)
+        escreve_insp_txt(R, INSP, log)
+        return
     os_do_vao = collections.defaultdict(list)
     for k, o in enumerate(regs):
         for s in o['vaos']:
