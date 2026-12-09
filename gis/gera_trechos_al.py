@@ -422,30 +422,32 @@ def insp_equipes(R, log=print):
 
 
 def escreve_insp_txt(R, INSP, log=print):
-    """site/dados/redes/inspecao.txt (a camada Inspeção do estado) pelas OS das equipes IN: por alimentador, os vãos T1/T2
-    agrupados pelos anos das inspeções (o mais recente primeiro), como o leitor do mapa-sat-to.js (leCamada) espera."""
+    """site/dados/redes/inspecao.txt (a camada Inspeção do estado) pelas OS das equipes IN: por alimentador, os vãos T1, T2 e
+    T3 agrupados pela classe e pelos anos das inspeções (o mais recente primeiro), como o leitor do mapa-sat-to.js (leCamada)
+    espera. (09/12, pedido do João: "na inspeção não tá filtrando T3") a 5ª coluna da linha I é a classe (T1/T2/T3), a mesma
+    dos arquivos dos selecionados (dados/redes/sel/): os botões de classe do mapa geral e do alimentador filtram por ela."""
     cod = GF.Codificador(R.srs)
     anos_tot, linhas = set(), []
     for al in sorted(INSP):
         Q = INSP[al]
         grupos = collections.defaultdict(list)
         for s, ks in Q['por_s'].items():
-            if R.al[s] != al or R.tt[s] not in ('1', '2'):
+            if R.al[s] != al or R.tt[s] not in ('1', '2', '3'):
                 continue
             an = tuple(sorted({int(Q['os'][k]['data'][:4]) for k in ks}, reverse=True))
-            grupos[an].append(s)
+            grupos[(an, 'T' + R.tt[s])].append(s)
         if not grupos:
             continue
         linhas.append('A\t' + al)
-        for an, ss in sorted(grupos.items(), reverse=True):
+        for (an, cl), ss in sorted(grupos.items(), reverse=True):
             g = cod.linhas([R.geo[s] for s in ss])
             if g:
                 anos_tot.update(an)
-                linhas.append('I\t%s\t%d\t%s' % (','.join(map(str, an)), round(sum(R.m[s] for s in ss)), g))
+                linhas.append('I\t%s\t%d\t%s\t%s' % (','.join(map(str, an)), round(sum(R.m[s] for s in ss)), g, cl))
     arq = os.path.join(SITE, 'dados', 'redes', 'inspecao.txt')
     with open(arq + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        f.write('#' + json.dumps({'v': 1, 'anos': sorted(anos_tot, reverse=True), 'prec': GF.PREC,
-                                   'fonte': 'OS_STATUS: OS executadas das equipes ETO-IN (gis/gera_trechos_al.py)'}) + '\n')
+        f.write('#' + json.dumps({'v': 1, 'anos': sorted(anos_tot, reverse=True), 'prec': GF.PREC, 'classe': True,
+                                   'fonte': 'OS_STATUS: OS executadas das equipes ETO-IN (gis/gera_trechos_al.py); classe do vão na 5ª coluna'}) + '\n')
         f.write('\n'.join(linhas) + '\n')
     os.replace(arq + '.tmp', arq)
     log('inspecao.txt: %d alimentadores, %.0f KB' % (sum(1 for l in linhas if l[0] == 'A'), os.path.getsize(arq) / 1024))
