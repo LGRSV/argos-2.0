@@ -34,7 +34,7 @@
   'use strict';
   if (window.ARGOS_FAIXAMAPA) return;
   const eu = document.currentScript;
-  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261208h';
+  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261210b';
   const script = src => new Promise((ok, erro) => {
     const s = document.createElement('script');
     s.src = src; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); erro(new Error(src)); };

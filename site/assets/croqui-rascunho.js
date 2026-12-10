@@ -552,7 +552,13 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
     // mais perto (o pedaço quase nunca começa numa chave). Entram como 1ª opção; as chaves do trecho seguem na lista
     // sem marcado, com parte escolhida: as pontas da parte
     const daParte = !(misto && misto.marcas) && pt && Object.keys(pt).length > 0;
-    const pontas = misto && misto.marcas ? [...(misto.marcas.leve || []), ...(misto.marcas.pesada || [])].flat() : daParte ? Object.values(pt).flatMap(o => o.segs).flat() : [];
+    const segsM = misto && misto.marcas ? [...(misto.marcas.leve || []), ...(misto.marcas.pesada || [])] : daParte ? Object.values(pt).flatMap(o => o.segs) : [];
+    // (10/12, croqui do Thaynan) as pontas de verdade do marcado: os pontos que só tocam um segmento. Antes valia qualquer
+    // ponto dos segmentos e o "começo" caía no meio da linha (o ponto mais perto da chave do trecho). Dois vãos que se
+    // encontram num poste nem sempre têm a mesma coordenada (jumper, curva): ponta = nenhum outro segmento a até 8 m
+    const pts = segsM.flatMap((s, i) => [[s[0], i], [s[1], i]]);
+    const extremos = pts.filter(([p, i]) => !pts.some(([q, j]) => j !== i && dist(p, q) <= 8)).map(([p]) => p);
+    const pontas = extremos.length >= 2 ? extremos : segsM.flat();
     if (pontas.length) {
       const ref = d.inicios[0].ll, idx = new Set(nomes.map(n => TR[n].i));
       const ini = pontas.reduce((a, b) => dist(b, ref) < dist(a, ref) ? b : a), fim = pontas.reduce((a, b) => dist(b, ini) > dist(a, ini) ? b : a);
@@ -561,8 +567,22 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
         D.vaos.forEach(v => { if (!idx.has(v[4])) return; [[v[0], v[1], v[6]], [v[2], v[3], v[7]]].forEach(([la, lo, p]) => { const x = dist([la, lo], ll); if (x < dm) { dm = x; melhor = p; } }); });
         return melhor ? 'poste ' + melhor : 'ponto marcado';
       };
-      d.inicios.unshift({ cod: poste(ini), ll: ini, d: -1, t: daParte ? 'começo da parte' : 'começo do marcado' });
-      d.fins.unshift({ cod: poste(fim), ll: fim, t: daParte ? 'fim da parte' : 'fim do marcado' });
+      // (10/12, pedido do João) os ativos (religadores, fusíveis, chaves) que ficam DENTRO do pedaço: até 15 m da linha
+      // marcada; nas duas listas, do mais perto da ponta para o mais longe
+      const onde = daParte ? 'na parte' : 'no marcado';
+      const perto = ll => segsM.some(([a, b]) => {
+        const k = Math.cos(ll[0] * Math.PI / 180), ax = (a[1] - ll[1]) * k, ay = a[0] - ll[0], bx = (b[1] - ll[1]) * k, by = b[0] - ll[0];
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, s = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+        return Math.hypot(ax + s * dx, ay + s * dy) * 111320 <= 15;
+      });
+      const vistos = new Set();
+      const dentro = [...(D.principais || []), ...(D.fusiveis || [])].filter(a => {
+        if (!a || !a.nome || !isFinite(a.lat) || !isFinite(a.lon) || vistos.has(String(a.nome)) || !perto([a.lat, a.lon])) return false;
+        vistos.add(String(a.nome)); return true;
+      }).map(a => ({ cod: String(a.nome), ll: [a.lat, a.lon], d: -1, t: onde }));
+      const porPerto = p => dentro.slice().sort((a, b) => dist(a.ll, p) - dist(b.ll, p));
+      d.inicios.unshift({ cod: poste(ini), ll: ini, d: -1, t: daParte ? 'começo da parte' : 'começo do marcado' }, ...porPerto(ini));
+      d.fins.unshift({ cod: poste(fim), ll: fim, t: daParte ? 'fim da parte' : 'fim do marcado' }, ...porPerto(fim));
     }
     let prop = {};
     try { await carregaModelo(); prop = proporcoes(); } catch (e) { /* sem o modelo, a janela abre e o erro aparece ao baixar */ }
@@ -641,7 +661,8 @@ dialog.croqui::backdrop{background:rgb(10 14 17 / .5)}
         if (entre === null && f.base.value === 'caminho') f.base.value = 'total';
         if (!kmDigitado) f.km.value = km2(f.base.value === 'caminho' ? entre : d.ext);   // o que a pessoa digitou fica
       }
-      dlg.querySelector('.u-ext').textContent = `${nf(d.ext / 1000, 2)} km` + (entre !== null ? ` · entre as chaves ${nf(entre / 1000, 2)} km` : '');
+      dlg.querySelector('.u-ext').textContent = `${nf(d.ext / 1000, 2)} km` + (misto ? ` · marcado ${nf((misto.leve || 0) + (misto.pesada || 0), 2)} km`
+        : entre !== null ? ` · entre as chaves ${nf(entre / 1000, 2)} km` : '');   // (10/12) com Leve/Pesada, o marcado ao lado da parte
     };
     // deslocamento até o ponto inicial: km de carro da base do polo até a chave inicial (OSRM público, sem chave);
     // se a rota falhar, linha reta × 1,35. O que a pessoa digitou fica (dataset.manual); campo apagado volta ao automático.

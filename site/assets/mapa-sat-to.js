@@ -105,7 +105,7 @@
   // aparecia "sem registro" e um limpo em 2025 "vencido"; no estado eram 14.943 km sem registro e 1.012 km em dia contra
   // 11.652 km sem registro e 8.199 km limpos de 2024 a 2026 na vista Por ano, do mesmo arquivo. Agora as duas vistas batem.)
   const SIT = ['dia', 'vence', 'vencida', 'sem'];
-  const PRAZO_PADRAO = { T1: 3, T2: 48, T3: 60 };          // (meses; só sem config-faixa.js: o normal é ARGOS_PRAZO, mais abaixo)
+  const PRAZO_PADRAO = { T1: 36, T2: 48, T3: 60 };          // (meses; só sem config-faixa.js: o normal é ARGOS_PRAZO, mais abaixo)
   const SIT_COR = { dia: '#22c55e', vence: '#facc15', vencida: '#ef4444', sem: '#e5e7eb' };   // (03/12, João: sem registro em branco)
   const SIT_NOME = { dia: 'Em dia', vence: 'Vence em breve (até 12 meses, ou 1/3 do prazo curto)', vencida: 'Vencida', sem: 'Sem registro (pendente)' };
   const SIT_LEG = ['vencida', 'sem', 'vence', 'dia'];    // a ordem da lista da camada Faixa (a mais grave em cima)
@@ -4327,7 +4327,7 @@
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
   // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
   let FXM = null, fxmP = null;
-  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261208h'))
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261210b'))
     .then(() => {
       if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
       FXM = window.ARGOS_FAIXAMAPA.cria({

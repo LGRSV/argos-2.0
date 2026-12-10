@@ -1,8 +1,10 @@
 // Configurações da limpeza de faixa guardadas neste navegador (pedido do dono, 02/12/2026):
-// - Prazo de vencimento por classe, em MESES (window.ARGOS_PRAZO). Padrão: T1 3 meses, T2 48 (4 anos), T3 60 (5 anos).
+// - Prazo de vencimento por classe, em MESES (window.ARGOS_PRAZO). Padrão: T1 36 (3 anos), T2 48 (4 anos), T3 60 (5 anos).
+//   (10/12) O T1 tinha virado 3 MESES na troca de anos para meses (02/12): corrigido para 36; quem tinha guardado T1 = 3 passa
+//   para 36 ao abrir (le()).
 //   Antes os prazos eram fixos em anos (T1 3, T2 4, T3 5: PRAZO_PADRAO de mapa-sat-to.js e regra_anos do limpeza.js do
 //   gerador). Vencimento = data da última limpeza + o prazo da classe. "Vence em breve": falta até 12 meses para vencer,
-//   ou um terço do prazo quando ele é curto (T1 de 3 meses: 1 mês), senão nada ficaria "em dia". Guardado em localStorage
+//   ou um terço do prazo quando ele é curto (prazo de 6 meses: 2 meses), senão nada ficaria "em dia". Guardado em localStorage
 //   'argos-prazo-meses'; mudar avisa a página pelo evento 'argos-prazo' (document), e as outras abas pelo 'storage'.
 // - Reclassificações de trecho feitas no mapa (window.ARGOS_RECLASS, alimentador-no-mapa.js): ficam só neste navegador
 //   (localStorage 'argos-reclass') até alguém exportar o JSON para o gerador oficial. Evento 'argos-reclass'.
@@ -13,13 +15,17 @@
   'use strict';
   if (window.ARGOS_PRAZO) return;
   const K = 'argos-prazo-meses', KR = 'argos-reclass';
-  const PADRAO = Object.freeze({ T1: 3, T2: 48, T3: 60 }), AVISO = 12, MAX = 240;
+  const PADRAO = Object.freeze({ T1: 36, T2: 48, T3: 60 }), AVISO = 12, MAX = 240;
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const valido = n => Number.isFinite(n) && n >= 1 && n <= MAX;
   function le() {
     const o = Object.assign({}, PADRAO);
-    try { const j = JSON.parse(lsGet(K) || 'null'); if (j) for (const c of ['T1', 'T2', 'T3']) if (valido(+j[c])) o[c] = Math.round(+j[c]); } catch (e) { /* guardado estranho: o padrão */ }
+    try {
+      const j = JSON.parse(lsGet(K) || 'null');
+      if (j && +j.T1 === 3) { j.T1 = 36; lsSet(K, JSON.stringify(j)); }   // (10/12) o "3 meses" do bug de 02/12 vira 36
+      if (j) for (const c of ['T1', 'T2', 'T3']) if (valido(+j[c])) o[c] = Math.round(+j[c]);
+    } catch (e) { /* guardado estranho: o padrão */ }
     return o;
   }
   let cfg = le();

@@ -51,9 +51,9 @@
   const km = m => NF1.format(m / 1000) + ' km';
   const br = d => d ? d.split('-').reverse().join('/') : '—';
   // (02/12, pedido do dono) o prazo de vencimento vem das Configurações do satélite (assets/config-faixa.js, localStorage
-  // 'argos-prazo-meses'), em MESES: padrão T1 3, T2 48, T3 60 (antes: o regra_anos do limpeza.js do gerador, T1 3 anos,
+  // 'argos-prazo-meses'), em MESES: padrão T1 36, T2 48, T3 60 (antes: o regra_anos do limpeza.js do gerador, T1 3 anos,
   // T2 4, T3 5). "Vence" = falta até 12 meses, ou 1/3 do prazo se ele for curto. Mudar lá vale aqui ao recarregar
-  const REGRA = (() => { const P = { T1: 3, T2: 48, T3: 60 }; try { const o = JSON.parse(localStorage.getItem('argos-prazo-meses') || 'null'); if (o) for (const c in P) if (+o[c] >= 1 && +o[c] <= 240) P[c] = Math.round(+o[c]); } catch (e) { /* sem armazenamento: o padrão */ } return P; })();
+  const REGRA = (() => { const P = { T1: 36, T2: 48, T3: 60 }; try { const o = JSON.parse(localStorage.getItem('argos-prazo-meses') || 'null'); if (o && +o.T1 === 3) o.T1 = 36; if (o) for (const c in P) if (+o[c] >= 1 && +o[c] <= 240) P[c] = Math.round(+o[c]); } catch (e) { /* sem armazenamento: o padrão */ } return P; })();
   const prazoTxt = c => { const n = REGRA[c] || 60; return n % 12 === 0 ? `${n / 12} ano${n === 12 ? '' : 's'}` : `${n} ${n === 1 ? 'mês' : 'meses'}`; };
   // executadas só das equipes da regra (prefixo do número da OS); pendentes aparecem de qualquer equipe
   const EQ = (LP.equipes || []).length ? ' pelas equipes ' + (LP.equipes.every(e => e.startsWith('ETO-RD-'))
