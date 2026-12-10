@@ -3949,6 +3949,13 @@
     '.alc-x{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-4px 0 0;padding:0;border:0;border-radius:8px;background:none;color:rgb(243 244 244 / .75);font:400 22px/1 sans-serif;cursor:pointer}' +
     '.alc-x:hover{background:var(--vidro-hover,rgba(255,255,255,.1));color:#fff}' +
     '.alc-c{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 14px 4px;display:grid;gap:10px}' +
+    // (10/12, pedido do João) abas do painel (Faixa, OS, NAE, Incêndios) e o painel arrastável pelo cabeçalho
+    '.alc-abas{display:flex;gap:4px;padding:8px 10px 0 12px}.alc-abas button{flex:1;min-height:30px;padding:4px 6px;border:1px solid var(--vidro-borda,rgba(255,255,255,.14));border-radius:8px;' +
+    'background:none;color:rgb(243 244 244 / .78);font:600 12px/1.1 var(--f-body,sans-serif);cursor:pointer}.alc-abas button:hover{background:var(--vidro-hover,rgba(255,255,255,.1));color:#fff}' +
+    '.alc-abas button[aria-selected=true]{background:#f08a5d;border-color:#f08a5d;color:#111}.alc-abas button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
+    '@media (min-width:641px){.alc-h{cursor:grab;touch-action:none}.st-alc.alc-arrasta .alc-h{cursor:grabbing}.st-alc.alc-arrasta{user-select:none}}' +
+    '.alc-fogo ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px}.alc-fogo li{padding:5px 8px;border-radius:8px;background:rgb(255 255 255 / .06);font-size:12.5px}' +
+    '.alc-fogo li b{font-family:var(--f-mono,monospace)}.alc-fogo li small{display:block;color:rgb(243 244 244 / .62)}' +
     '.alc-mun{display:flex;flex-wrap:wrap;gap:4px}.alc-mun span{padding:2px 8px;border-radius:999px;background:rgb(255 255 255 / .08);font-size:12px;white-space:nowrap}' +
     '.alc-km{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}' +
     '.alc-km div{padding:7px 9px 6px;border-radius:9px;background:rgb(255 255 255 / .06);box-shadow:inset 0 -3px 0 var(--c)}' +
@@ -4049,6 +4056,7 @@
       cartaoAl.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
+        if (b.dataset.aba) { lsSet('argos-alc-aba', b.dataset.aba); const c = cartaoAl.querySelector('.alc-c'); if (c) c.scrollTop = 0; enchCartao(); return; }
         // (05/12, pedido do João) com o alimentador aberto, o × só esconde o painel: o alimentador continua no mapa e no
         // chip (clicar no nome do chip traz o painel de volta); "Fechar alimentador" e o × do chip fecham de verdade
         if (b.classList.contains('alc-x')) { if (alInt) { escondePainel(); return; } fechaCartao(true); return; }
@@ -4073,6 +4081,7 @@
         }
       });
       ['pointerdown', 'wheel', 'dblclick', 'mousemove'].forEach(ev => cartaoAl.addEventListener(ev, e => e.stopPropagation()));
+      arrastaPainel(cartaoAl);
       cartaoAl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechaCartao(true); } });
       caixa.append(cartaoAl);
     }
@@ -4090,6 +4099,35 @@
     if (!F) carregaFaixa().then(() => { if (cartaoCod === cod) enchCartao(); }, () => {});
     carregaOsf().catch(() => {});
     enchCartao();
+  }
+  // (10/12, pedido do João) o painel sai do lugar: arrastar pelo cabeçalho (tela larga; no celular continua embaixo). A
+  // posição fica guardada no navegador; dois cliques no cabeçalho devolvem ao canto. A rolagem é a dele (.alc-c)
+  function arrastaPainel(el) {
+    const larga = () => matchMedia('(min-width:641px)').matches;
+    const volta = () => { el.style.left = el.style.top = el.style.right = el.style.maxHeight = ''; };
+    const poe = (x, y) => {
+      const c = el.parentElement; if (!c) return;
+      const W = c.clientWidth, H = c.clientHeight;
+      x = Math.max(4, Math.min(W - el.offsetWidth - 4, x)); y = Math.max(4, Math.min(H - 80, y));
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto', maxHeight: Math.max(160, H - y - 12) + 'px' });
+    };
+    try { const p = JSON.parse(lsGet('argos-alc-pos') || 'null'); if (Array.isArray(p) && larga()) requestAnimationFrame(() => poe(p[0], p[1])); } catch (e) { /* guardado estranho */ }
+    let ar = null;
+    el.addEventListener('pointerdown', e => {
+      if (!larga() || e.button !== 0 || !e.target.closest('.alc-h') || e.target.closest('button, a, input, select')) return;
+      const r = el.getBoundingClientRect(), c = el.parentElement.getBoundingClientRect();
+      ar = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, cx: c.left, cy: c.top };
+      el.setPointerCapture(e.pointerId); el.classList.add('alc-arrasta'); e.preventDefault();
+    });
+    el.addEventListener('pointermove', e => { if (ar && e.pointerId === ar.id) poe(e.clientX - ar.cx - ar.dx, e.clientY - ar.cy - ar.dy); });
+    const solta = e => {
+      if (!ar || e.pointerId !== ar.id) return;
+      ar = null; el.classList.remove('alc-arrasta');
+      if (el.style.left) lsSet('argos-alc-pos', JSON.stringify([parseFloat(el.style.left), parseFloat(el.style.top)]));
+    };
+    el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
+    el.addEventListener('dblclick', e => { if (e.target.closest('.alc-h') && !e.target.closest('button')) { volta(); try { localStorage.removeItem('argos-alc-pos'); } catch (x) { /* sem armazenamento */ } } });
+    addEventListener('resize', () => { if (!larga()) volta(); else if (el.style.left) poe(parseFloat(el.style.left), parseFloat(el.style.top)); });
   }
   function escondePainel() {
     if (!cartaoAl) return;
@@ -4124,6 +4162,40 @@
     return `<li class="alc-li"><button type="button" class="alc-o${o.aberta ? ' ab' : ''}" data-os="${esc(o.n)}" aria-current="${o.n === osSel}" title="Zoom no trecho da OS">` +
       `<i style="background:${cor}${o.aberta ? ';box-shadow:0 0 0 2px #f08a5d' : ''}"></i><b>${esc(o.n)}</b><span class="st">${OS_SIT[o.s] || o.s}</span>` +
       `<small>${[dt, ext, abr, o.eq ? 'equipe ' + o.eq : '', o.c === 'prem' ? '<span class="pr">premissa</span>' : ''].filter(Boolean).map(x => (x.startsWith('<') ? x : esc(x))).join(' · ')}</small></button>${kmz}</li>`;
+  }
+  // (10/12, pedido do João) o painel em abas: Faixa, OS, NAE e Incêndios, cada uma só com o que é dela (a escolhida fica
+  // guardada no navegador); cada linha do resumo vai para a aba dela
+  const ABAS = [['faixa', 'Faixa'], ['os', 'OS'], ['nae', 'NAE'], ['fogo', 'Incêndios']];
+  const abaAl = () => { const a = lsGet('argos-alc-aba'); return ABAS.some(x => x[0] === a) ? a : 'faixa'; };
+  const ABA_DA_LINHA = { T3: 'faixa', NAE: 'nae', Faixa: 'faixa', 'Inspeção': 'os', 'Manutenção': 'os', 'OS abertas': 'os' };
+  // Incêndios: os focos ao vivo perto da rede do alimentador (a distância da visão Queimadas) e as ocorrências de incêndio da
+  // base da Energisa (dados/redes/incendios.json, o mesmo de incendios.js), da mais recente para a mais antiga
+  let INC = null, incP = null;
+  const leInc = () => incP || (incP = fetch(RAIZ + 'dados/redes/incendios.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error('incendios.json ' + r.status))))
+    .then(j => { INC = j; }, () => { INC = false; }).then(() => { if (cartaoCod) enchCartao(); }));
+  function blocoFogo(cod) {
+    if (!DADOS.focos && !ERRO.focos) pedeDados('focos');
+    const Fo = DADOS.focos;
+    let fz;
+    if (!Fo) fz = espera(ERRO.focos === 'falhou' ? 'os focos não carregaram' : 'carregando os focos…');
+    else {
+      const fx = FO_DIST[distFo()], agora = Date.now(), k = [0, 0, 0];
+      Fo.fs.forEach(f => { if (f.al === cod && fx.includes(f.fx)) { const h = (agora - f.t) / 36e5; k[h < 6 ? 0 : h < 24 ? 1 : 2]++; } });
+      fz = (k[0] + k[1] + k[2] ? FO_IDADE.map((t, i) => `<span style="color:${corFo(i)}">●</span> ${t} <b>${NF0.format(k[i])}</b>`).join(' &nbsp;') : '<em>nenhum foco</em>') +
+        ` <em>· últimas ${Fo.janela} h, ${FO_DIST_TXT[distFo()]}</em>`;
+    }
+    let h = `<section class="alc-fogo"><div class="alc-l"><div class="alc-r"><span>Focos ao vivo</span><div>${fz}</div></div>`;
+    if (INC === null) { leInc(); return h + `<div class="alc-r"><span>Ocorrências</span><div>${espera('carregando as ocorrências…')}</div></div></div></section>`; }
+    if (!INC) return h + `<div class="alc-r"><span>Ocorrências</span><div>${espera('as ocorrências não carregaram')}</div></div></div></section>`;
+    const oc = (INC.ocorrencias || []).filter(o => o.al === cod).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const porAno = {}; oc.forEach(o => { porAno[o.ano] = (porAno[o.ano] || 0) + 1; });
+    h += `<div class="alc-r"><span>Ocorrências</span><div>${oc.length ? Object.keys(porAno).sort().reverse().map(a => `${a}: <b>${NF0.format(porAno[a])}</b>`).join(' &nbsp;') + ' <em>· base Energisa</em>'
+      : '<em>nenhuma ocorrência de incêndio na base (2025 e 2026)</em>'}</div></div></div>`;
+    if (oc.length) h += `<ul>${oc.slice(0, 40).map(o => `<li><b>${esc(dataBr(o.data))}</b> · ${esc(o.trecho || 'sem trecho')}${o.tam ? ' · ' + esc(o.tam) : ''}${o.cli ? ` · ${NF0.format(o.cli)} cliente${o.cli === 1 ? '' : 's'}` : ''}` +
+      `<small>${esc([o.mun, o.loc === 'trafo' && o.tr ? 'trafo ' + o.tr : o.loc === 'uc' ? 'na UC' : '', o.danos].filter(Boolean).join(' · '))}</small></li>`).join('')}` +
+      `${oc.length > 40 ? `<li><small>+${NF0.format(oc.length - 40)} ocorrências</small></li>` : ''}</ul>`;
+    return h + '</section>';
   }
   function blocoOs(cod) {
     if (!OSF) return `<section class="alc-os"><header><b>OS de faixa</b></header>${ERRO.osf === 'falhou' ? espera('as OS de faixa não carregaram') : espera('carregando as OS de faixa…')}</section>`;
@@ -4231,21 +4303,27 @@
     const ae = document.activeElement, focoAlm = blocos && ae && blocos.some(b => b.contains(ae)) ? ae : null;
     const urlAntiga = `${RAIZ}alimentadores/${encodeURIComponent(cod)}/`;
     cartaoAl.classList.toggle('alc-int', integ);
+    const aba = abaAl(), daAba = linhas.filter(l => (ABA_DA_LINHA[l[0]] || 'faixa') === aba);
+    const linhasH = daAba.length ? `<div class="alc-l">${daAba.map(([t, v]) => `<div class="alc-r"><span>${t}</span><div>${v}</div></div>`).join('')}</div>` : '';
+    const topoH = integ ? (blocos ? '<div data-alm="topo"></div>' : `<div>${espera('abrindo o alimentador…')}</div>`) : '', listaH = blocos ? '<div data-alm="lista"></div>' : '';
+    const corpo = aba === 'os' ? linhasH + blocoOs(cod) : aba === 'nae' ? linhasH + (blocos ? '<p class="alc-r"><em>NAE de cada trecho: a coluna NAE da lista (Ordem: NAE).</em></p>' + listaH : '')
+      : aba === 'fogo' ? blocoFogo(cod) : topoH + kmH + linhasH + listaH;
     cartaoAl.innerHTML = `<header class="alc-h"><div><small>Alimentador</small><h3>${esc(cod)}</h3>` +
       `<p>${esc([se, P && P[4] ? 'polo ' + P[4] : ''].filter(Boolean).join(' · ') || ' ')}</p></div>` +
       `<button type="button" class="alc-x" aria-label="${integ ? 'Esconder o painel (o alimentador continua no mapa)' : 'Fechar o cartão (Esc)'}" title="${integ ? 'Esconder o painel: o alimentador continua no mapa; o nome no chip traz o painel de volta' : 'Fechar (Esc)'}">×</button></header>` +
-      `<div class="alc-c">${integ ? (blocos ? '<div data-alm="topo"></div>' : `<div>${espera('abrindo o alimentador…')}</div>`) : ''}` +
+      `<nav class="alc-abas" role="tablist" aria-label="O que mostrar no painel">${ABAS.map(([k, t]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${k === aba}">${t}</button>`).join('')}</nav>` +
+      `<div class="alc-c" role="tabpanel">` +
       `${muns.length ? `<div class="alc-mun" aria-label="Municípios">${muns.slice(0, 6).map(x => `<span>${esc(x.m.nome)}</span>`).join('')}${muns.length > 6 ? `<span>+${muns.length - 6}</span>` : ''}</div>` : ''}` +
-      kmH + `<div class="alc-l">${linhas.map(([t, v]) => `<div class="alc-r"><span>${t}</span><div>${v}</div></div>`).join('')}</div>` +
-      `${blocos ? '<div data-alm="lista"></div>' : ''}${blocoOs(cod)}` +
+      corpo +
       `<a class="alc-antiga" href="${urlAntiga}" target="_blank" rel="noopener" title="A página do alimentador de antes (classificação do ARGOS 1.0, croqui, relatórios), numa aba nova">abrir página completa ↗</a></div>` +
       `<div class="alc-b"><button type="button" data-acao="zoom">${IC_ZOOM}Zoom na rede</button>` +
       (integ ? '<button type="button" data-acao="fecha-al" title="Fechar o alimentador e voltar ao mapa como estava (Esc)">Fechar alimentador</button>'
         : `<button type="button" data-acao="faixa" title="Abrir o alimentador aqui no mapa, já no modo Faixa (limpeza de faixa por trecho)">${IC_FX}Faixa <kbd>${MAC_M}</kbd></button>` +
         `<button type="button" class="pri" data-acao="abre">${IC_ABRE}Abrir alimentador</button>`) + '</div>';
-    if (blocos) {
-      cartaoAl.querySelector('[data-alm="topo"]').replaceWith(blocos[0]);
-      cartaoAl.querySelector('[data-alm="lista"]').replaceWith(blocos[1]);
+    if (blocos) {                                             // (cada bloco só na aba dele: Faixa os dois, NAE a lista)
+      const t0 = cartaoAl.querySelector('[data-alm="topo"]'), l0 = cartaoAl.querySelector('[data-alm="lista"]');
+      if (t0) t0.replaceWith(blocos[0]); else blocos[0].remove();
+      if (l0) l0.replaceWith(blocos[1]); else blocos[1].remove();
       if (focoAlm && focoAlm.isConnected) focoAlm.focus({ preventScroll: true });
     }
     const dt = cartaoAl.querySelector('details.alc-ios');
