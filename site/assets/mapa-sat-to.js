@@ -4167,10 +4167,14 @@
   // guardada no navegador); cada linha do resumo vai para a aba dela
   const ABAS = [['faixa', 'Faixa'], ['os', 'OS'], ['nae', 'NAE'], ['fogo', 'Incêndios']];
   const abaAl = () => { const a = lsGet('argos-alc-aba'); return ABAS.some(x => x[0] === a) ? a : 'faixa'; };
-  const ABA_DA_LINHA = { T3: 'faixa', NAE: 'nae', Faixa: 'faixa', 'Inspeção': 'os', 'Manutenção': 'os', 'OS abertas': 'os' };
+  const ABA_DA_LINHA = { 'Cobertura T1': 'faixa', T3: 'faixa', NAE: 'nae', Faixa: 'faixa', 'Inspeção': 'os', 'Manutenção': 'os', 'OS abertas': 'os' };
   // Incêndios: os focos ao vivo perto da rede do alimentador (a distância da visão Queimadas) e as ocorrências de incêndio da
   // base da Energisa (dados/redes/incendios.json, o mesmo de incendios.js), da mais recente para a mais antiga
   let INC = null, incP = null;
+  let COB = null, cobP = null;
+  const leCob = () => cobP || (cobP = fetch(RAIZ + 'dados/faixa_cobertura_t1.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error('faixa_cobertura_t1.json ' + r.status))))
+    .then(j => { COB = j; }, () => { COB = false; }).then(() => { if (cartaoCod) enchCartao(); }));
   const leInc = () => incP || (incP = fetch(RAIZ + 'dados/redes/incendios.json', { cache: 'no-cache' })
     .then(r => (r.ok ? r.json() : Promise.reject(new Error('incendios.json ' + r.status))))
     .then(j => { INC = j; }, () => { INC = false; }).then(() => { if (cartaoCod) enchCartao(); }));
@@ -4271,6 +4275,10 @@
         linhas.push(['Faixa', `${p || '<em>sem trechos</em>'}${bar}<em>${ult ? 'última limpeza ' + dataBr(ult) : 'sem limpeza registrada'}${F.hoje ? ' · situação em ' + dataBr(F.hoje) : ''} (km)</em>`]);
       }
     }
+    // (11/12, pedido do João) taxa de cobertura do T1 de faixa: km de T1 rural com OS de faixa executada nos últimos 36
+    // meses (data da OS) / km de T1 rural (dados/faixa_cobertura_t1.json, gerado por cobertura_faixa.py)
+    if (COB === null) leCob();
+    else if (COB) { const c = COB.als[cod]; linhas.push(['Cobertura T1', c ? `<span class="alc-sel">${(100 * c[1] / c[0]).toFixed(1).replace('.', ',')}%</span>${kmTxt(c[1] * 1000)} de ${kmTxt(c[0] * 1000)} <em>· T1 rural com faixa em ${COB.meses} meses (data da OS, até ${dataBr(COB.ref)})</em>` : '<em>sem T1 rural</em>']); }
     // Inspeção: o km de cada ano (o mais recente de cada pedaço)
     const I = DADOS.inspecao, ai = I && I.als.find(x => x.cod === cod);
     linhas.push(['Inspeção', !I ? espera(ERRO.inspecao === 'falhou' ? 'não carregou' : 'carregando…') : !ai ? '<em>sem inspeção registrada no T1/T2</em>' : (() => {

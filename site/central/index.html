@@ -33,6 +33,7 @@ main{flex:1;min-height:0;position:relative;overflow:auto}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .module{display:block;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);text-align:left;padding:22px;min-height:130px;color:var(--fg);text-decoration:none;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
 .module:hover{border-color:var(--accent);transform:translateY(-3px)}
+.cob-t1{min-height:0;margin:0 0 20px}.cob-t1 b{font:600 40px/1.1 var(--f-mono);margin:4px 0}.cob-t1 b span{font:400 var(--t-sm) var(--f-body,sans-serif);color:var(--muted);margin-left:10px}.cob-p{display:flex;flex-wrap:wrap;gap:8px 20px;margin:4px 0 8px}.cob-p span{font-size:15px}.cob-p em{font-style:normal;color:var(--muted)}
 .module b{display:block;font-size:18px;font-weight:600;margin:6px 0}
 .module small{color:var(--muted);font-size:var(--t-sm)}
 .module-icon{display:block;width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px;transition:transform var(--dur)}
@@ -89,6 +90,7 @@ body.inst-on .home{padding-bottom:calc(var(--inst-h,170px) + 24px)}
   <section class="home" id="inicio">
     <h1 class="vh">ARGOS VERSÃO Manutenção</h1>
     <div class="hero"><p>MANUTENÇÃO · VEGETAÇÃO · PLANEJAMENTO</p></div>
+    <div class="module cob-t1" id="cob-t1" hidden title="km de T1 rural com OS de faixa executada nos últimos 36 meses (data da OS) / km de T1 rural (expurgado o urbano). T1 = classificação do ARGOS 2.0."><small>Taxa de cobertura do T1 de faixa</small><b id="cob-t1-v"></b><div class="cob-p" id="cob-t1-p"></div><small id="cob-t1-d"></small></div>
     <div class="grid" id="modules"></div>
     <div class="secondary" id="secundarios"></div>
     <button type="button" class="inst-ln" id="inst-ln" hidden>Instalar o ARGOS</button>
@@ -110,6 +112,14 @@ body.inst-on .home{padding-bottom:calc(var(--inst-h,170px) + 24px)}
   <button type="button" class="x" id="inst-x" aria-label="Fechar aviso">&times;</button>
 </aside>
 <script src="../assets/modulos.js"></script>
+<script>/* (11/12, pedido do João) taxa de cobertura do T1 de faixa: dados/faixa_cobertura_t1.json (cobertura_faixa.py) */
+fetch('../dados/faixa_cobertura_t1.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
+const pc=v=>(100*v[1]/v[0]).toFixed(1).replace('.',',')+'%',km=x=>Math.round(x).toLocaleString('pt-BR')+' km',t=[0,0],br=s=>s.split('-').reverse().join('/');
+const ps=Object.entries(d.polos).filter(([p])=>p[0]!=='(');Object.values(d.polos).forEach(v=>{t[0]+=v[0];t[1]+=v[1]});
+document.getElementById('cob-t1-v').innerHTML=pc(t)+'<span>'+km(t[1])+' de '+km(t[0])+'</span>';
+document.getElementById('cob-t1-p').innerHTML=ps.map(([p,v])=>'<span><em>'+p[0]+p.slice(1).toLowerCase()+'</em> '+pc(v)+'</span>').join('');
+document.getElementById('cob-t1-d').textContent='OS de faixa executadas de '+br(d.ini)+' a '+br(d.ref)+' ('+d.meses+' meses, data da OS) · T1 rural · cada alimentador: painel do alimentador, aba Faixa';
+document.getElementById('cob-t1').hidden=false}).catch(()=>{});</script>
 <script>
 (function () {
 'use strict';
