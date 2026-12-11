@@ -3797,6 +3797,7 @@
     if (!map.getPane('st-pino')) map.createPane('st-pino').style.zIndex = 680;   // (acima dos pontos da base GIS, busca-gis.js)
     pino = L.marker(ll, { pane: 'st-pino', keyboard: false, title: 'Clique para tirar a marca',
       icon: L.divIcon({ className: 'st-pino', iconSize: [0, 0], html: `<span class="st-pino-c"><b>${esc(o.titulo || '')}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><i></i>` }) }).addTo(map);
+    pino.al = o.al || null;   // (11/12) o Ctrl+M abre o alimentador do ponto buscado
     pino.on('click', tiraPino);
     const z = Math.max(Math.min(map.getZoom(), 18), 17);
     if (calmo()) map.setView(ll, z, { animate: false }); else map.flyTo(ll, z, { duration: 1.1 });
@@ -4365,7 +4366,7 @@
   // (zoomAl) já mostra onde ele está; com os trechos lidos, se algum ficou fora da vista, enquadra o alimentador inteiro.
   let alInt = null;                                        // { cod, antes: {c, z, cams} }
   let ALM = null, almP = null, alCamsMeu = false;
-  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261208h'))
+  const carregaAlm = () => almP || (almP = (window.ARGOS_ALMAPA ? Promise.resolve() : script(RAIZ + 'assets/alimentador-no-mapa.js?v=20261211b'))
     .then(() => {
       if (!window.ARGOS_ALMAPA) throw new Error('sem alimentador-no-mapa.js');
       ALM = window.ARGOS_ALMAPA.cria({
@@ -4413,7 +4414,7 @@
   // (02/12) a seleção de faixa (Ctrl+M) no alimentador aberto: faixa-no-mapa.js, que traz do modo antigo da página do alimentador
   // (modo-faixa-rascunho.js, croqui-rascunho.js) só o que é preciso, no mesmo mapa
   let FXM = null, fxmP = null;
-  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261210b'))
+  const carregaFx = () => fxmP || (fxmP = (window.ARGOS_FAIXAMAPA ? Promise.resolve() : script(RAIZ + 'assets/faixa-no-mapa.js?v=20261211b'))
     .then(() => {
       if (!window.ARGOS_FAIXAMAPA) throw new Error('sem faixa-no-mapa.js');
       FXM = window.ARGOS_FAIXAMAPA.cria({
@@ -4565,6 +4566,7 @@
     return true;
   }
   let tAvFx = 0;
+  let fxArm = false;
   function avisoFx(txt) { avisoSob(txt); clearTimeout(tAvFx); tAvFx = setTimeout(() => { if (!alInt) avisoSob(null); }, 3200); }
   function avisoSob(txt) {
     let a = caixa.querySelector('.st-abrindo');
@@ -4748,6 +4750,10 @@
       cliqueDoAl(oe);
       if (!ALM.carregando()) ALM.adiciona(cod);
       return;
+    }
+    if (fxArm && e && e.latlng) {                       // (11/12) Ctrl+M no mapa geral: abre já na seleção, com este trecho
+      fxArm = false; const ll = e.latlng;
+      if (abreAl(cod)) { cliqueDoAl(oe); ligaFaixa().then(ok => { const j = ok && ALM && ALM.vaoAqui ? ALM.vaoAqui(ll, 16) : -1; if (j >= 0 && FXM && FXM.trocaPara) FXM.trocaPara(cod, j); }); return; }
     }
     if (abreAl(cod)) { cliqueDoAl(oe); return; }
     abreCartao(cod, e && e.latlng);                       // o cartão do alimentador (pedido do usuário: o painel ao clicar na linha)
@@ -5358,7 +5364,7 @@
     caixaSat.setAttribute('role', 'region');
     caixaSat.setAttribute('aria-label', 'Satélite do Tocantins com as regionais, os polos, os municípios e as linhas T1 e T2 dos alimentadores');
     caixa.append(caixaSat);
-    map = L.map(caixaSat, { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, maxZoom: 19, minZoom: 0, preferCanvas: true,
+    map = L.map(caixaSat, { zoomControl: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, maxZoom: 21, minZoom: 0, preferCanvas: true,
       fadeAnimation: true, maxBoundsViscosity: 1, worldCopyJump: false });
     map.attributionControl.setPrefix(false);
     // (30/11, "fica engasgando toda hora" no zoom) cada giro da roda é um zoom; no fim de cada um o Leaflet redesenhava os
@@ -5898,6 +5904,7 @@
   function tecla(e) {
     // (02/12) com a seleção de faixa (Ctrl+M) ligada o Esc é dela (sai do modo; antes, solta o poste inicial e a ferramenta)
     if (e.key === 'Escape' && FXM && FXM.ativo()) return;
+    if (e.key === 'Escape' && fxArm) { fxArm = false; avisoFx('Seleção de faixa cancelada.'); e.preventDefault(); e.stopPropagation(); return; }
     // (02/12) Esc com as Configurações, o cartão de uma solicitação ou a marcação de um trecho abertos: fecham eles antes
     if (e.key === 'Escape' && !e.defaultPrevented) {
       if (prMenu && !prMenu.hidden) { e.preventDefault(); e.stopPropagation(); priorizador(false); return; }
@@ -5936,7 +5943,13 @@
       if (alInt) { ligaFaixa(); return; }
       const cod = (cartaoAl && !cartaoAl.hidden && cartaoCod) || sobre;
       if (cod) { abreAl(cod); ligaFaixa(); return; }
-      avisoFx('Abra um alimentador primeiro: clique numa linha.');
+      // (11/12) o ativo achado na busca: abre o alimentador dele já na seleção de faixa
+      const gA = window.ARGOS_GIS && window.ARGOS_GIS.selAtivo && window.ARGOS_GIS.selAtivo();
+      const alB = (gA && gA.al) || (pino && pino.al);
+      if (alB) { abreAl(alB); ligaFaixa(); return; }
+      // (11/12) no mapa geral: o próximo clique numa linha abre o alimentador já na seleção, com o trecho clicado escolhido
+      fxArm = !fxArm;
+      avisoFx(fxArm ? 'Seleção de faixa: clique no trecho (Esc cancela).' : 'Seleção de faixa cancelada.');
     } else if (e.key === 'Escape' && sob && !e.defaultPrevented) {
       e.preventDefault(); e.stopPropagation(); fechaAl();   // a pagina do alimentador aberta (ou abrindo) por cima: volta ao satelite
     } else if (e.key === 'Escape' && alInt && estado === 'on' && !e.defaultPrevented && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ativo, .gis-cartao'))

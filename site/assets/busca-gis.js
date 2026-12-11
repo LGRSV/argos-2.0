@@ -733,6 +733,7 @@
   }
 
   // ---------- ir até um ativo ----------
+  let ultIt = null;   // (11/12) o último ativo escolhido: o Ctrl+M abre o alimentador dele
   async function vai(it) {
     if (!(await satAberto())) { alert('O mapa de satélite não abriu (sem internet?).'); return; }
     tiraArea();
@@ -748,7 +749,7 @@
       return;
     }
     const z = it.tipo === 'Subestação' ? 17 : 18.5;
-    selId = it.id;
+    selId = it.id; ultIt = it;
     marcaPonto(it);
     abreCartao(it, true);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
@@ -1293,7 +1294,7 @@
   // pedeSS(txt) / soSS(txt, itens): para a barra de busca (busca-ativo.js) não oferecer "OS …" nem mandar o Enter para a
   // busca de OS quando o texto é de uma SS
   // simbolo(tipo, px): data URL do símbolo oficial do tipo (para outras listas); legenda(true/false)
-  window.ARGOS_GIS = { pronto, disponivel: () => ok !== false, pronto_ok: () => ok === true, sugere, vai, vaiAl, vaiSS, fechaCartao, cor, info: () => info,
+  window.ARGOS_GIS = { selAtivo: () => (marca && ultIt && selId === ultIt.id && ultIt.al ? ultIt : null), pronto, disponivel: () => ok !== false, pronto_ok: () => ok === true, sugere, vai, vaiAl, vaiSS, fechaCartao, cor, info: () => info,
     pedeSS, soSS, simbolo: (tipo, px) => imgSimb(skDe(tipo), px || 14), legenda: on => (map ? legenda(on) : null) };
   // (testes: o que está desenhado)
   window.ARGOS_GIS_DBG = () => camada.d ? { z: camada.d.z, modo: camada.d.modo, soEquip: camada.d.soEquip, n: camada.pos.length, ms: +(camada.ms || 0).toFixed(1), vis: camada.cv.style.display !== 'none',

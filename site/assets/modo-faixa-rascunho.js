@@ -94,7 +94,7 @@
   const metrosDe = qs => qs.reduce((t, q) => t + mpp(vaoDe(q)), 0);
   // pontinhos entre os postes (pedido do usuário: "ainda mais pontinhos"): de quantos em quantos pedaços de ~5 m, para
   // ficarem a pelo menos PX_PT px um do outro no zoom atual (de perto, um a cada 5 m). O clique e as alças param neles.
-  const PX_PT = () => matchMedia('(pointer:coarse)').matches ? 20 : 12;
+  const PX_PT = () => matchMedia('(pointer:coarse)').matches ? 24 : 16;
   const pxVao = (i, s) => Math.hypot(mx(V[i][3], s) - mx(V[i][1], s), my(V[i][2], s) - my(V[i][0], s));
   const passo = i => { const s = 256 * Math.pow(2, map.getZoom()); return Math.max(1, Math.ceil(PX_PT() / Math.max(1e-9, pxVao(i, s) / np[i]))); };
   const naGrade = (i, t) => { const n = np[i], st = passo(i); let q = Math.round(t * n / st) * st; if (n - q < st / 2) q = n; return Math.min(n, Math.max(0, q)); };
@@ -173,7 +173,7 @@
       const z = m.getZoom();
       const tudo = ferr === 'parte' || (arrasto && arrasto.parte);   // "Parte": os pontos de toda a rede (escolhida ou não)
       if (!ativo || (ferr === null && !doAt && !arrasto) || (!sel.size && !tudo) || z < 13) return;   // longe demais: os postes viram uma linha só
-      const g = c.getContext('2d'), s = 256 * Math.pow(2, z), o = m.getPixelBounds().min, R = z >= 17 ? 3.5 : z >= 15 ? 3 : 2.5, Q = 2 * R + 3, usado = new Set();
+      const g = c.getContext('2d'), s = 256 * Math.pow(2, z), o = m.getPixelBounds().min, R = z >= 18 ? 6 : z >= 17 ? 5 : z >= 15 ? 4 : 3, Q = 2 * R + 4, usado = new Set();
       g.setTransform(r, 0, 0, r, 0, 0);
       // pontinhos no meio dos vãos (menores e mais claros que os postes), nos pontos onde o clique e as alças param
       const r2 = R - 0.9, pts = new Set();
@@ -207,6 +207,8 @@
   const mIni = L.circleMarker([0, 0], Object.assign({}, cima, { radius: 8, color: '#fff', weight: 3, opacity: 0, fillOpacity: 0 }));
   const mSob = L.circleMarker([0, 0], Object.assign({}, cima, { radius: 10, color: '#fff', weight: 2.5, opacity: 0, fillOpacity: 0 }));
   const tIni = L.tooltip({ permanent: true, direction: 'top', offset: [0, -11], className: 'fx-ini-tt', interactive: false }).setContent('Início');
+  const tFim = L.tooltip({ permanent: true, direction: 'top', offset: [0, -13], className: 'fx-ini-tt', interactive: false }).setContent('Fim');
+  const AZUL = '#2f80ff';   // (11/12) início e fim do ponto a ponto em azul
   // a faixa de um ativo à espera de Leve ou Pesada: tracejada em branco, com o começo e o km
   const lPendF = L.polyline([], Object.assign({}, cima, { color: '#0b1220', weight: 10, opacity: .8 }));
   const lPend = L.polyline([], Object.assign({}, cima, { color: '#fff', weight: 5, opacity: 1, dashArray: '9 7', lineCap: 'butt' }));
@@ -1149,7 +1151,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   // com Leve/Pesada/Apagar ligado: o clique cai numa linha escolhida (até TOL px dela): no poste, se está perto dele (ÍMÃ
   // px), senão no ponto da linha, de 5 em 5 m; o 1º é o início, o 2º o fim (marca o caminho entre os dois); clicar de novo
   // no início o tira. Arrastar move o mapa.
-  const TOL = e => toque(e) ? 24 : 14, IMA = e => toque(e) ? 16 : 9;
+  const TOL = e => toque(e) ? 24 : 14, IMA = e => toque(e) ? 18 : 12;
   // tudo: em qualquer vão (a ferramenta "Do ativo"), não só nos dos trechos escolhidos
   function pontoEm(px, py, tol, ima, tudo) {
     const lst = tudo ? TODOS || (TODOS = V.map((_, i) => i)) : selV;
@@ -1175,19 +1177,22 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   function ponta() {
     const on = ativo && ferr !== null, c = corF(), some = { opacity: 0, fillOpacity: 0 };
     if (ativo && doAt) {                                           // "Do ativo": o anel no começo da faixa sob o mouse e a prévia dela
-      mIni.setStyle(some); tIni.remove();
+      mIni.setStyle(some); tIni.remove(); tFim.remove();
       const F = sobA ? faixaDe(sobA) : null;
       if (sobA) mSob.setLatLng(llPt(sobA.P)).setStyle({ opacity: 1, fillOpacity: .5, fillColor: c }); else mSob.setStyle(some);
       lPrevF.setLatLngs(F ? F.segs : []); lPrev.setStyle({ color: c }).setLatLngs(F ? F.segs : []);
       return F;
     }
     if (on && ini !== null) {
-      mIni.setLatLng(llPt(ini)).setStyle({ opacity: 1, fillOpacity: 1, fillColor: c });
+      mIni.setLatLng(llPt(ini)).setStyle({ opacity: 1, fillOpacity: 1, fillColor: AZUL, radius: 9 });
       tIni.setLatLng(llPt(ini)); if (!map.hasLayer(tIni)) tIni.addTo(map);
-      tIni.getElement().style.setProperty('--c', c);
+      tIni.getElement().style.setProperty('--c', AZUL);
     } else { mIni.setStyle(some); tIni.remove(); }
+    if (!on) tFim.remove();
     const s = on ? sob : null, k = s !== null && ini !== null && !igual(s, ini) ? entre(ini, s, ferr === 'parte') : null;
-    if (s !== null) mSob.setLatLng(llPt(s)).setStyle({ opacity: 1, fillOpacity: .5, fillColor: c }); else mSob.setStyle(some);
+    const fim = s !== null && ini !== null && !igual(s, ini);
+    if (s !== null) mSob.setLatLng(llPt(s)).setStyle({ opacity: 1, fillOpacity: fim ? .9 : .5, fillColor: fim ? AZUL : c }); else mSob.setStyle(some);
+    if (fim) { tFim.setLatLng(llPt(s)); if (!map.hasLayer(tFim)) tFim.addTo(map); tFim.getElement().style.setProperty('--c', AZUL); } else tFim.remove();
     const segs = k ? segsDe(k.qs) : [];
     lPrevF.setLatLngs(segs); lPrev.setStyle({ color: c }).setLatLngs(segs);
     return k;
@@ -1230,7 +1235,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   function paira(e) {
     if (!ativo || !ferr) return;
     if (arrasto) return;
-    const pa = ferr === 'parte', [x, y] = abs(e); sob = pontoEm(x, y, 14, 9, pa);
+    const pa = ferr === 'parte', [x, y] = abs(e); sob = pontoEm(x, y, 14, 12, pa);
     const k = ponta(), f = nomeF(); mc.style.cursor = sob === null ? '' : 'pointer';
     if (sob === null) { bDica.style.display = 'none'; return; }
     const r = box.getBoundingClientRect();
@@ -1815,7 +1820,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     tiraPend();                                                   // a faixa pendente some (o que foi marcado fica guardado)
     cancelaArrasto(); ativo = false; ferr = null; ini = null; sob = null; doAt = false; sobA = null; lAlcas.clearLayers(); rotulosSel();
     box.classList.remove('fx-modo', 'fx-tem', 'fx-ferr'); mc.style.cursor = '';
-    camadas.forEach(l => l.remove()); tIni.remove(); tPend.remove();
+    camadas.forEach(l => l.remove()); tIni.remove(); tFim.remove(); tPend.remove();
     lFS.remove(); listaFS(false); fechaOutro();
     if (pmn) { pmPede++; pmn.fecha(); pmn = null; } manut = false; box.classList.remove('fx-manut'); textoPilula();
     if (kb && kb.unlock) kb.unlock();

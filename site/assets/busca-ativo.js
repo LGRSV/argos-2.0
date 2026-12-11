@@ -205,7 +205,7 @@
   const fatia = k => (hash(k) % 256).toString(16).padStart(2, '0');
   const fatiaOS = k => (hash(k) % 64).toString(16).padStart(2, '0');      // FATIAS_OS de scripts/gera_trechos.py
   const chaveOS = s => { const m = String(s).match(/(\d{1,7})\s*\/\s*(\d{4})(?!\d)/); return m ? `${+m[1]}/${m[2]}` : null; };
-  const BASE_OS = { f: 'Limpeza de faixa', i: 'Inspeção', m: 'Manutenção (gerada pela inspeção)', e: 'Executada' };
+  const BASE_OS = { f: 'Limpeza de faixa', i: 'Inspeção', m: 'Manutenção (gerada pela inspeção)', e: 'Executada', a: 'Em aberto' };
   // UC: o número (pontos, traços e espaços não contam; sem zeros à esquerda, como chave_ativo de scripts/gera_trechos.py),
   // com ou sem "UC" (ou "U.C.") na frente, junto ou separado; a partir de 4 dígitos. A busca do ativo de mesmo código
   // continua junto (há transformador com código "UC…"); "UC" na frente só muda o aviso quando nada é achado
@@ -468,7 +468,7 @@
   // um ponto (OS, UC, ativo do índice): no satélite, o pino com o nome; sem coordenada, o zoom no alimentador
   function vaiPonto(al, lat, lon, titulo, sub) {
     fechaCampo();
-    if (lat != null && lat !== '' && satOn() && sat().ponto({ lat, lon, titulo, sub })) return;
+    if (lat != null && lat !== '' && satOn() && sat().ponto({ lat, lon, titulo, sub, al })) return;
     if (al) zoomAl(al);
   }
   const botaoMapa = al => AL[al] ? `<button type="button" class="ir-mapa" data-al="${esc(al)}">Ver no mapa</button>` : '';
@@ -483,9 +483,10 @@
   // faixa com o trecho destacado (ARGOS_SATMAP.osFaixa), a de inspeção com o alimentador aberto na visão Inspeção, as
   // outras no ponto.
   const RX_OS = /(?:\b([A-Z]{2,6}(?:-[A-Z0-9]{1,6}){1,3})\s*)?(\d{1,7})\s*\/\s*(\d{4})(?!\d)/gi;
-  const osDoTexto = t => { const out = [], vis = new Set(); for (const m of String(t || '').matchAll(RX_OS)) { const k = `${+m[2]}/${m[3]}`, eq = (m[1] || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (!vis.has(eq + k)) { vis.add(eq + k); out.push({ k, eq }); } } return out; };
-  const soOS = t => !String(t || '').replace(RX_OS, ' ').replace(/\b(?:O\.?\s?S)\b\.?/gi, ' ').replace(/\b[A-Z]{2,6}(?:-[A-Z0-9]{1,6}){1,3}\b/gi, ' ').replace(/[\s,;|\t]+/g, '').length;
-  const COR_OS = { f: '#fb923c', i: '#2dd4bf', m: '#f472b6', e: '#7fc1ff' };
+  const limpaOS = t => String(t || '').normalize('NFKC').replace(/\s+/g, ' ').replace(/(\d)(?=[A-Z]{2,6}-)/gi, '$1 ');
+  const osDoTexto = t => { const out = [], vis = new Set(); for (const m of limpaOS(t).matchAll(RX_OS)) { const k = `${+m[2]}/${m[3]}`, eq = (m[1] || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (!vis.has(eq + k)) { vis.add(eq + k); out.push({ k, eq }); } } return out; };
+  const soOS = t => !limpaOS(t).replace(RX_OS, ' ').replace(/\b(?:O\.?\s?S)\b\.?/gi, ' ').replace(/\b[A-Z]{2,6}(?:-[A-Z0-9]{1,6}){1,3}\b/gi, ' ').replace(/[\s,;|\t]+/g, '').length;
+  const COR_OS = { f: '#fb923c', i: '#2dd4bf', m: '#f472b6', e: '#7fc1ff', a: '#facc15' };
   const dataOS = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : (s || '');
   let osAchadas = [], osCamada = null;
   function tiraMarcasOS() { if (osCamada) { osCamada.remove(); osCamada = null; } }
@@ -520,16 +521,16 @@
       if (f) {
         const map = S.map();
         if (f.caixa) map.flyToBounds(f.caixa, { paddingTopLeft: [420, 60], paddingBottomRight: [40, 40], maxZoom: 17, duration: 1 });
-        if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub }), f.caixa ? 1200 : 0);
+        if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub, al: o.al }), f.caixa ? 1200 : 0);
         return;
       }
     }
     if (o.base === 'i' && o.al && S.abreAl) {               // inspeção: o alimentador aberto na visão Inspeção e o pino da OS
       S.abreAl(o.al, 'insp');
-      if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub }), 1800);
+      if (o.lat != null && o.lat !== '') setTimeout(() => S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub, al: o.al }), 1800);
       return;
     }
-    if (o.lat != null && o.lat !== '' && S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub })) return;
+    if (o.lat != null && o.lat !== '' && S.ponto({ lat: o.lat, lon: o.lon, titulo: o.os, sub, al: o.al })) return;
     if (o.al) zoomAl(o.al);
   }
   async function buscaOS(txt) {
@@ -551,7 +552,7 @@
     }
     osAchadas = lista.slice(0, 300);
     pontos = [];
-    if (!lista.length) { res.innerHTML = `<p>${pedidos.length > 1 ? 'Nenhuma dessas OS está' : `A OS <b>${esc(txt)}</b> não está`} nas bases de faixa, inspeção, manutenção nem executadas.</p>`; tiraMarcasOS(); return; }
+    if (!lista.length) { res.innerHTML = `<p>${pedidos.length > 1 ? 'Nenhuma dessas OS está' : `A OS <b>${esc(txt)}</b> não está`} nas bases de faixa, inspeção, manutenção, executadas nem em aberto.</p>`; tiraMarcasOS(); return; }
     const comLL = osAchadas.filter(o => o.lat != null && o.lat !== '').length;
     res.innerHTML = `<div class="os-cab"><span>${lista.length === 1 ? '1 OS' : lista.length + ' OS'}${pedidos.length > 1 ? ` de ${pedidos.length} números` : ` com o número <b>${esc(pedidos[0].k)}</b>`}` +
       `${comLL < osAchadas.length ? ` · ${osAchadas.length - comLL} sem ponto` : ''}</span>` +

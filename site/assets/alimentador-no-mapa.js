@@ -1617,6 +1617,7 @@
       // (04/12) o Ctrl+M com dois ou mais alimentadores abertos (chips): o vão de OUTRO aberto (à vista, classe ligada) perto
       // do ponto, {cod, j (índice em D.vaos dele), nome do trecho, m (extensão), d (px², a mesma conta do modo)}; e fazer de
       // um aberto o ativo (o do painel)
+      vaoAqui: (ll, px = 12) => { const h = A ? vaoEm(ll, px, A) : null; return h ? h.j : -1; },   // (11/12) o vão do aberto no ponto (índice em D.vaos)
       outroEm: (ll, px = 12) => {
         let b = null;
         for (const B of AS) { if (B === A || B.oculto) continue; const h = vaoEm(ll, px, B); if (h && (!b || h.d < b.d)) b = h; }
