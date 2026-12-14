@@ -1,6 +1,6 @@
 {
- "gerado": "2026-12-14 09:54:06",
- "duracao_s": 242.5,
+ "gerado": "2026-12-14 15:00:20",
+ "duracao_s": 166.4,
  "pastas": [
   "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads",
   "C:\\Users\\JOAO ANTONIO LAGARES\\Documents",
@@ -17,7 +17,7 @@
     "tamanho": 100060481,
     "tamanho_txt": "95.4 MB",
     "modificado": "2026-12-13 04:43:59",
-    "nuvem": true,
+    "nuvem": false,
     "linhas": 571596,
     "de": "2014-01-02 00:00:00",
     "ate": "2026-12-12 18:48:32",
@@ -37,7 +37,7 @@
      "tamanho": 100060481,
      "tamanho_txt": "95.4 MB",
      "modificado": "2026-12-13 04:43:59",
-     "nuvem": true,
+     "nuvem": false,
      "linhas": 571596,
      "de": "2014-01-02 00:00:00",
      "ate": "2026-12-12 18:48:32",
@@ -75,7 +75,7 @@
      "tamanho": 25737731,
      "tamanho_txt": "24.5 MB",
      "modificado": "2026-12-14 08:16:49",
-     "nuvem": true,
+     "nuvem": false,
      "linhas": 173490,
      "de": "2025-01-01 07:40:30",
      "ate": "2026-12-12 18:48:32",
@@ -390,17 +390,6 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
-     "formato": "txt",
-     "tamanho": 81,
-     "tamanho_txt": "0.0 MB",
-     "modificado": "2026-11-27 16:48:37",
-     "nuvem": true,
-     "erro": "cabeçalho sem as colunas esperadas",
-     "leitura_s": 0.8,
-     "lido": true
-    },
-    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS\\gis\\os_status.txt",
      "formato": "txt",
      "tamanho": 81,
@@ -413,7 +402,18 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
+     "formato": "txt",
+     "tamanho": 81,
+     "tamanho_txt": "0.0 MB",
+     "modificado": "2026-11-27 16:48:37",
+     "nuvem": true,
+     "erro": "cabeçalho sem as colunas esperadas",
+     "leitura_s": 0.8,
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS\\gis\\os_status.txt",
      "formato": "txt",
      "tamanho": 81,
      "tamanho_txt": "0.0 MB",
@@ -424,7 +424,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS\\gis\\os_status.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\Jarvis\\ARGOS-VERSAO\\gis\\os_status.txt",
      "formato": "txt",
      "tamanho": 81,
      "tamanho_txt": "0.0 MB",
@@ -6659,7 +6659,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2026.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
      "formato": "txt",
      "tamanho": 8731185,
      "tamanho_txt": "8.3 MB",
@@ -6678,7 +6678,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2026.txt",
      "formato": "txt",
      "tamanho": 8731185,
      "tamanho_txt": "8.3 MB",
@@ -6735,7 +6735,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2025.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
      "formato": "txt",
      "tamanho": 13483622,
      "tamanho_txt": "12.9 MB",
@@ -6754,7 +6754,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2025.txt",
      "formato": "txt",
      "tamanho": 13483622,
      "tamanho_txt": "12.9 MB",
@@ -6923,7 +6923,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2024.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
      "formato": "txt",
      "tamanho": 14832105,
      "tamanho_txt": "14.1 MB",
@@ -6942,7 +6942,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2024.txt",
      "formato": "txt",
      "tamanho": 14832105,
      "tamanho_txt": "14.1 MB",
