@@ -161,7 +161,7 @@
     return true;
   }
 
-  let L = null, map = null, paneP = null, paneS = null, marca = null, ruas = null, botaoVis = null;
+  let L = null, map = null, paneP = null, paneS = null, marca = null, ruas = null, botaoVis = null, branco = null;
   function prepara() {
     const s = S();
     if (!s || !s.map() || map === s.map()) return;
@@ -186,7 +186,7 @@
     botaoVis.className = 'gis-vis';
     botaoVis.setAttribute('role', 'group');
     botaoVis.setAttribute('aria-label', 'Visualização do mapa');
-    botaoVis.innerHTML = '<button type="button" data-v="sat" aria-pressed="true">Satélite</button><button type="button" data-v="ruas" aria-pressed="false">Ruas</button>' +
+    botaoVis.innerHTML = '<button type="button" data-v="sat" aria-pressed="true">Satélite</button><button type="button" data-v="ruas" aria-pressed="false">Ruas</button><button type="button" data-v="rede" aria-pressed="false" title="Fundo branco, sem satélite nem mapa: só as linhas da rede">Só a rede</button>' +
       '<button type="button" class="gis-leg-b" aria-expanded="false" aria-controls="gis-leg" title="Legenda dos símbolos da rede (simbologia oficial do GIS)">?</button>';
     botaoVis.addEventListener('click', e => { if (e.target.closest('.gis-leg-b')) { legenda(); return; } const b = e.target.closest('button[data-v]'); if (b) { visao(b.dataset.v); } });
     ['pointerdown', 'dblclick', 'wheel', 'click'].forEach(ev => botaoVis.addEventListener(ev, e => e.stopPropagation()));
@@ -198,6 +198,10 @@
   function visao(v) {
     if (!map) return;
     if (v === 'ruas') { if (!map.hasLayer(ruas)) ruas.addTo(map); } else if (map.hasLayer(ruas)) map.removeLayer(ruas);
+    // (14/12, pedido do João) "Só a rede": fundo branco por cima do satélite, das ruas e da máscara do estado (250), abaixo das linhas (390+)
+    if (!branco) { const pb = map.createPane('gis-branco'); pb.style.zIndex = 260; pb.style.pointerEvents = 'none';
+      branco = L.rectangle([[-90, -360], [90, 360]], { pane: 'gis-branco', renderer: L.svg({ pane: 'gis-branco' }), stroke: false, fillColor: '#fff', fillOpacity: 1, interactive: false }); }
+    if (v === 'rede') { if (!map.hasLayer(branco)) branco.addTo(map); } else if (map.hasLayer(branco)) map.removeLayer(branco);
     if (botaoVis) botaoVis.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
     if (map.getContainer().parentNode) map.getContainer().parentNode.classList.toggle('gis-em-ruas', v === 'ruas');
   }
