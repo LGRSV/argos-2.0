@@ -51,9 +51,9 @@
   const doSite = p => noSite ? raiz + p : 'https://lgrsv.github.io/vera-vegeta-o-back/teste/' + p;
   const outraAba = noSite ? '' : ' target="_blank" rel="noopener"';
   const TRECHOS = [
-    ['T1', '#3b82f6', 'do DJ ao fim do tronco', ''],
-    ['T2', '#22c55e', 'de cada religador seguinte', 'T2-A, T2-B…'],
-    ['T3', '#facc15', 'depois de cada fusível', 'T3-A, T3-B…'],
+    ['T1', '#3b82f6', 'do DJ ao 1º religador 79', ''],
+    ['T2', '#22c55e', 'depois de cada religador 79', 'T2-A, T2-B…'],
+    ['T3', '#facc15', 'depois de cada chave fusível com elo', 'T3-A, T3-B…'],
   ];
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];

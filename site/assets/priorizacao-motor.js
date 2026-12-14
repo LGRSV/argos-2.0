@@ -183,7 +183,7 @@ const VERA = (() => {
       const lente = ctx.img ? ctx.img[al] : undefined, sol = ctx.solT && ctx.solT[al] && ctx.solT[al][t.n];
       return Object.assign(t, {
         i, al, se: a[2], reg: a[3] || 'Sem regional', polo: a[4] || 'Sem polo', equipe: a[4] || '',
-        cls: t.c === 1 ? 'T1' : t.c === 2 ? 'T2' : 'T3',   // T1 do DJ ao fim do tronco; T2 só ramal de religador (24/11/2026)
+        cls: t.c === 1 ? 'T1' : t.c === 2 ? 'T2' : 'T3',   // T1 do DJ ao 1º religador 79; T2 depois de religador 79; T3 depois de chave fusível com elo (14/12/2026)
         urb: ctx.urb ? (ctx.urb[al] && ctx.urb[al][t.n]) || 0 : null,
         mun: t.mu >= 0 ? D.muns[t.mu] : '—', id: al + ' · ' + t.n,
         dfc, exp: ex ? new Set(ex) : null,

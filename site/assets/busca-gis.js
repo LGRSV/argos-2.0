@@ -1040,7 +1040,7 @@
         if (i) {
           if (i.tipo !== String(it.tipo || '').replace(' (NA)', '')) add('Tipo', i.tipo);
           add('Elo', i.elo); add('Estado', i.est);
-          L.push(['Papel', i.papelTxt, i.papel, i.papel === 'protecao' ? 'Fusível em série no tronco (religador a jusante carregando mais da metade da zona) também não muda a classe.' : '']);
+          L.push(['Papel', i.papelTxt, i.papel, i.papel === 'protecao' ? 'Chave fusível com religador depois dela (seccionamento) ou a menos de 300 m depois do religador, na linha principal, não muda a classe.' : '']);
         } else {
           add('Tipo', String(it.tipo || '').replace(' (NA)', '')); add('Especificação', pega(ATR.esp) || (semAttr ? partes[0] : '')); add('Estado', na ? 'NA (normalmente aberta)' : '');
         }
