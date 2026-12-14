@@ -1,13 +1,18 @@
-# Classificação T1/T2/T3 direto da base GIS, SÓ PELA PROTEÇÃO (pedido do João, 14/12/2026: "volta a classificação de T1, T2
-# e T3 pras definições de proteção mesmo", as do ARGOS 1.0, com a regra do elo):
+# Classificação T1/T2/T3 direto da base GIS, PELA PROTEÇÃO E PELA FASE (pedido do João, 14/12/2026: "volta a classificação
+# de T1, T2 e T3 pras definições de proteção mesmo", as do ARGOS 1.0, com a regra do elo; e "não existe T2 monofásico"):
 #   1. T1: do DJ até o 1º religador 79. Derivação em poste sem dispositivo continua T1.
-#   2. T2: depois de qualquer religador 79 (cada um abre um T2 novo). Religador nunca cria T3.
+#   2. T2: depois de qualquer religador 79 (cada um abre um T2 novo). Religador 79 nunca cria T3.
 #   3. T3: depois de chave de prefixo 03, 33, 02, 40, 41 ou 42 COM ELO cadastrado ("Cap. do dispositivo de Proteção E S"
-#      diferente de vazio/0/LAM). Sem elo ou com lâmina (LAM) não muda a classe: continua a de onde veio (vale também para
-#      o religador/trip saver 40/41/42 sem elo). Fusível depois de fusível continua T3 (não existe T4).
+#      diferente de vazio/0/LAM). Sem elo ou com lâmina (LAM) não muda a classe: continua a de onde veio. O religador/trip
+#      saver (Style Subcode RD) de prefixo 40, 41 ou 42 abre T3 sempre, com ou sem elo (14/12, caso 4001156009 em
+#      LD04038009). Fusível depois de fusível continua T3 (não existe T4).
 #   4. Seccionamento: chave fusível com religador depois dela não abre T3 (não muda a classe).
 #   5. Fusível no tronco (FTR): a 1ª chave fusível depois do religador, na linha principal, a menos de 300 m dele, não abre T3.
 #   6. Não dividem trecho: prefixos 88, 80, 90, 31 e 68 (e os que não estão em nenhuma lista, ex. 78).
+#   7. Fase (14/12: "não existe T2 monofásico, seria T3"): T1 e T2 só trifásico/bifásico; vão monofásico (fase do GIS com
+#      uma letra só de A/B/C, a mesma leitura de gera_trechos_al.fase_de) que ficaria T1/T2 vira T3. Vão sem fase no GIS
+#      acompanha o vão de cima. Coerência: se a jusante dele ainda há vão tri/bifásico T1/T2 (fase errada no GIS no meio
+#      da linha), o monofásico volta para a classe de baixo (a classe só sobe do DJ para a ponta).
 # Uma derivação sem dispositivo continua com a classe de onde saiu (o toco até a chave fusível também: 14/12 tirou a regra
 # do toco de 04/12). Chave aberta (NA) não muda a classe. Saíram em 14/12: o T1 intermunicipal (DJ até a área urbana de
 # outra cidade) e o T1 entre zonas urbanas (02/12).
@@ -109,16 +114,17 @@ def main():
         return
     out = {R.vid[s]: 'T%d' % cls[s] for s in range(N)}
     with open(G.CLASSES_VAO, 'w', encoding='utf-8') as f:
-        json.dump({'regra': 'classifica_regras.py (só proteção, 14/12/2026): T1 DJ até o 1º religador 79; T2 depois de religador 79; '
-                            'T3 depois de chave 03/33/02/40/41/42 com elo (sem elo ou LAM não muda a classe)',
+        json.dump({'regra': 'classifica_regras.py (proteção + fase, 14/12/2026): T1 DJ até o 1º religador 79; T2 depois de religador 79; '
+                            'T3 depois de chave 03/33/02/40/41/42 com elo (sem elo ou LAM não muda a classe) ou de religador/trip '
+                            'saver 40/41/42 (sempre); T1 e T2 só tri/bifásico: vão monofásico vira T3',
                    'gerado': time.strftime('%Y-%m-%d %H:%M'), 'vaos': out}, f)
 
 
-# Regras do João pelo prefixo do número operativo da chave (03/12/2026; 04/12: só o 79 é religador; 14/12: 42 entra e a
-# regra do elo vale para todos, inclusive religador/trip saver 40/41/42):
-#   religador: Style Subcode RD com prefixo 79 -> abre T2 (sempre, até dentro de T3: não existe T3 com religador);
+# Regras do João pelo prefixo do número operativo da chave (03/12/2026; 04/12: só o 79 é religador; 14/12: 42 entra, a
+# regra do elo vale para as chaves e o religador/trip saver 40/41/42 abre T3 sempre):
+#   religador: Style Subcode RD com prefixo 79 -> abre T2 (sempre, até dentro de T3), menos onde a rede é monofásica (T3);
 #   proteção: prefixos 03, 33, 02, 40, 41 e 42 COM elo -> abre T3; sem elo ou LAM = manobra (não muda a classe);
-#     fusível depois de fusível continua T3;
+#     RD (religador/trip saver) 40, 41 e 42 -> abre T3 com ou sem elo; fusível depois de fusível continua T3;
 #   não dividem trecho: prefixos 88, 80, 90, 31 e 68 (e os que não estão em nenhuma lista, ex. 78, e o 79 que não é RD).
 PREF_FUS = ('03', '33', '02', '40', '41', '42')
 PREF_RL = ('79',)
@@ -131,15 +137,25 @@ def tem_elo(elo):
     return str(elo or '').strip().upper() not in ('', '0', '0,0', '0.0', 'LAM')
 
 
-def abre_t3(nome, elo):
-    """Proteção que abre T3: prefixo 03/33/02/40/41/42 com elo (qualquer tipo no GIS, também o RD 40/41/42)."""
+PREF_TS = ('40', '41', '42')   # religador/trip saver (RD) com esses prefixos abre T3 mesmo sem elo (14/12/2026)
+
+
+def abre_t3(nome, elo, tipo=None):
+    """Proteção que abre T3: prefixo 03/33/02/40/41/42 com elo; o RD (religador/trip saver) 40/41/42 com ou sem elo."""
     n = str(nome)
-    return n.startswith(PREF_FUS) and not n.startswith(PREF_IGN) and not n.startswith(PREF_RL) and tem_elo(elo)
+    if not n.startswith(PREF_FUS) or n.startswith(PREF_IGN) or n.startswith(PREF_RL):
+        return False
+    return tem_elo(elo) or (tipo in RL and n.startswith(PREF_TS))
 
 
 def protecao(nome, tipo, cap):
-    """Chave que abre T3 (abre_t3, com o elo de cap: Name -> elo). tipo fica na assinatura dos chamadores (diag_t3)."""
-    return abre_t3(nome, cap.get(nome, ''))
+    """Dispositivo que abre T3 (abre_t3, com o elo de cap: Name -> elo, e o tipo do GIS)."""
+    return abre_t3(nome, cap.get(nome, ''), tipo)
+
+
+def monofasico(f):
+    """Fase do vão no GIS com uma letra só de A/B/C (gera_trechos_al.fase_de == 'monofásico')."""
+    return len(set(str(f or '').upper()) & set('ABC')) == 1
 
 
 def religador(nome, tipo):
@@ -149,7 +165,7 @@ def religador(nome, tipo):
 
 def efeitos(R, cap):
     """Dispositivo na entrada de cada vão (no nó de montante dele): (ef, nome, elo), listas/dict por vão, com ef[s] =
-    'RL' (religador), 'FU' (proteção com elo) ou None. Também usado pelo diag_t3.py."""
+    'RL' (religador 79), 'FU' (proteção que abre T3: chave com elo ou RD 40/41/42) ou None. Também usado pelo diag_t3.py."""
     lam = {k for k, v in cap.items() if str(v or '').strip().upper() == 'LAM'}
     disp = {}                                  # nó -> [(nome, tipo, aberta)]
     for nome, (n, aberta, al, xy, tipo) in R.chave_info.items():
@@ -184,9 +200,9 @@ def efeitos(R, cap):
 
 
 def classifica(R, cap, URB=None, MUN=None, log=print, etapas=None):
-    """Classe (1, 2 ou 3) de cada vão da Rede R (índice do vão), só pela proteção (14/12/2026). URB e MUN não são mais
-    usados (ficam na assinatura). etapas (dict): recebe a cópia das classes ('protecao') e os dispositivos, para os
-    diagnósticos."""
+    """Classe (1, 2 ou 3) de cada vão da Rede R (índice do vão), pela proteção e pela fase (14/12/2026). URB e MUN não
+    são mais usados (ficam na assinatura). etapas (dict): recebe a cópia das classes ('protecao': só pela proteção;
+    'fase': depois da regra de fase) e os dispositivos, para os diagnósticos."""
     etapas = {} if etapas is None else etapas
     N = len(R.vid)
     log('tipos de chave:', collections.Counter(v[4] for v in R.chave_info.values()).most_common(12))
@@ -259,6 +275,34 @@ def classifica(R, cap, URB=None, MUN=None, log=print, etapas=None):
                 pilha.append((f, c, z))
     log('fusíveis ignorados (seccionamento ou FTR): %d' % n_tronco[0])
     etapas['protecao'] = list(cls)
+    # regra 7 (fase, 14/12/2026): T1 e T2 só tri/bifásico; o vão monofásico que ficaria T1/T2 vira T3
+    # (vão sem fase no GIS acompanha o vão de cima, da mesma classe: não puxa o ramal monofásico de volta)
+    km_f, por_fase = collections.Counter(), [False] * N
+    for s in ordem:                            # do DJ para a ponta (o pai vem antes do filho)
+        if cls[s] >= 3:
+            continue
+        p = R.span_pai[s]
+        sem = not (set(str(R.fase[s] or '').upper()) & set('ABC'))
+        if monofasico(R.fase[s]) or (sem and p is not None and por_fase[p] and etapas['protecao'][p] == cls[s]):
+            km_f[cls[s]] += R.m[s]
+            cls[s], por_fase[s] = 3, True
+    # coerência (a mesma do coerencia_classes.py): vão T1/T2 a jusante puxa o de cima para a classe dele; aqui só pode
+    # acontecer com monofásico no meio de linha tri/bifásica (fase errada no GIS), que volta para a classe de baixo
+    km_v = collections.Counter()
+    for c in (1, 2):
+        for s in range(N):
+            if cls[s] != c:
+                continue
+            p, vis = R.span_pai[s], set()
+            while p is not None and p not in vis and cls[p] > c:
+                vis.add(p)
+                km_v[c] += R.m[p]
+                cls[p] = c
+                p = R.span_pai[p]
+    log('fase: monofásico T1/T2 -> T3: %s km; voltaram (tri/bifásico T1/T2 a jusante): %s km'
+        % ({'T%d' % k: round(v / 1000) for k, v in sorted(km_f.items())},
+           {'T%d' % k: round(v / 1000, 1) for k, v in sorted(km_v.items())}))
+    etapas['fase'] = list(cls)
     etapas['efeito'], etapas['dispositivo'], etapas['elo'], etapas['serie'] = ef, nome_s, elo_s, serie
     for s in range(N):
         cont[cls[s]] += R.m[s]

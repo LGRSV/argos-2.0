@@ -1040,7 +1040,7 @@
         if (i) {
           if (i.tipo !== String(it.tipo || '').replace(' (NA)', '')) add('Tipo', i.tipo);
           add('Elo', i.elo); add('Estado', i.est);
-          L.push(['Papel', i.papelTxt, i.papel, i.papel === 'protecao' ? 'Chave fusível com religador depois dela (seccionamento) ou a menos de 300 m depois do religador, na linha principal, não muda a classe.' : '']);
+          L.push(['Papel', i.papelTxt, i.papel, (i.papel === 'protecao' ? 'Chave fusível com religador depois dela (seccionamento) ou a menos de 300 m depois do religador, na linha principal, não muda a classe. ' : '') + 'Rede monofásica é sempre T3 (T1 e T2 só tri/bifásico).']);
         } else {
           add('Tipo', String(it.tipo || '').replace(' (NA)', '')); add('Especificação', pega(ATR.esp) || (semAttr ? partes[0] : '')); add('Estado', na ? 'NA (normalmente aberta)' : '');
         }
@@ -1133,7 +1133,7 @@
     ['cv', 'Conversor / inversor (SIGFI)', '06_Equipamento_Regulacao · asterisco magenta'],
     ['is:FR:F', 'Chave fusível religadora (trip saver)', 'quadrado azul-claro "FR"'],
     ['is:FU:F', 'Chave fechada (NF) com elo = proteção', 'quadrado azul-claro: fusível "FU" · faca "CF" · tripolar "CT" · interruptora "IS"; abre T3'],
-    ['is:FU:F:M', 'Chave de manobra (sem elo ou lâmina)', 'contorno interno tracejado; não muda a classe. Passe o mouse ou clique para ver o elo'],
+    ['is:FU:F:M', 'Chave de manobra (sem elo ou lâmina)', 'contorno interno tracejado; não muda a classe (religador/trip saver 40/41/42 abre T3 mesmo sem elo). Passe o mouse ou clique para ver o elo'],
     ['is:FU:A', 'Chave aberta (NA)', 'quadrado roxo'],
     ['tr:E', 'Transformador Energisa', '01_Transformador · triângulo verde'],
     ['tr:P', 'Transformador particular', 'triângulo azul'],

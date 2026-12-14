@@ -1,7 +1,7 @@
 # Reclassifica TUDO de uma vez (pedido do João, 01/12/2026: "deixar mudável: quando mudar, já muda todos os outros
 # valores, NAE por trecho e as outras visões").
 #
-# A classe de cada vão (T1/T2/T3) sai das regras de gis/classifica_regras.py (desde 14/12/2026 só pela proteção; as regras
+# A classe de cada vão (T1/T2/T3) sai das regras de gis/classifica_regras.py (desde 14/12/2026 pela proteção e pela fase; as regras
 # estão no topo dele) e vai para gis/classes_vao.json, que todos os geradores leem (gis_lib.classe_vao).
 # Depois refaz, um de cada vez (pouca memória):
 #   1. gis/classes_vao.json                 (classifica_regras.py + coerencia_classes.py) e o papel de cada chave no mapa
@@ -45,7 +45,7 @@ def main():
     tmp = os.path.join(os.path.dirname(G.arquivo_indice()), 'reclass_tmp')
     os.makedirs(tmp, exist_ok=True)
     if de <= 1:
-        roda(os.path.join(AQUI, 'classifica_regras.py'))      # (14/12/2026: só pela proteção, direto da base GIS)
+        roda(os.path.join(AQUI, 'classifica_regras.py'))      # (14/12/2026: proteção + fase, direto da base GIS)
         roda(os.path.join(AQUI, 'coerencia_classes.py'))      # a classe nunca volta do DJ para a ponta
         roda(os.path.join(AQUI, 'gera_protecao.py'))          # o papel de cada chave no cartão do mapa (mesmas regras)
     if de <= 2:

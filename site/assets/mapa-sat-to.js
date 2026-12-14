@@ -1090,7 +1090,7 @@
   let priP = null;
   const carregaPrior = () => priP || (priP = Promise.all([
     window.ARGOS_PRIOR ? 0 : script(RAIZ + 'assets/priorizador-mapa.js?v=20261204r1'),
-    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261208v1'),   // (03/12) a nota do priorizacao/, por ativo
+    window.VERA ? 0 : script(RAIZ + 'assets/priorizacao-motor.js?v=20261214b'),   // (03/12) a nota do priorizacao/, por ativo
     window.POLOS ? 0 : script(RAIZ + 'assets/ranking-polos-dados.js?v=20261205p1'),
   ]).then(() => { if (!window.POLOS || !window.ARGOS_PRIOR) throw new Error('priorizador'); return window.POLOS; }).catch(e => { priP = null; throw e; }));
   // o menu logo abaixo do cartão, na altura que sobra da caixa do mapa
@@ -1690,7 +1690,7 @@
     const la = legAl();
     // (03/12) alimentador aberto: o que cada cor é, com os km dele (a mesma classificação das cores do mapa inteiro)
     if (la && !neutro) {
-      const DIZ = { T1: 'do DJ até o 1º religador 79', T2: 'depois de religador 79', T3: 'depois de chave fusível com elo' };
+      const DIZ = { T1: 'do DJ até o 1º religador 79, tri/bifásico', T2: 'depois de religador 79, tri/bifásico', T3: 'depois de chave com elo ou religador 40/41/42, e a rede monofásica' };
       return secao('Rede', `${esc(la.cod)} · ${NF0.format(la.nT)} trechos · km · as outras redes ficam apagadas`,
         ['T1', 'T2', 'T3'].map(c => ficha({ cor: COR[c], nome: `${c} <small class="lg-dz">${DIZ[c]}</small>`, num: kmC(la.km[c]), dica: `${c}: ${DIZ[c]}` })).join(''), '', 1);
     }
@@ -4235,7 +4235,7 @@
     // (aberto: a tabela de classes do painel antigo, trechos e km de T1/T2/T3 e o total)
     const km = P ? [P[0], P[1], P[2]] : null;
     // (02/12) com mais de um alimentador aberto, os números são a soma de todos (a lista de trechos é a da aba escolhida)
-    const kmH = (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador, pela proteção: T1 do DJ até o 1º religador 79, T2 depois de religador 79, T3 depois de chave fusível com elo">` +
+    const kmH = (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador, pela proteção e pela fase: T1 do DJ até o 1º religador 79, T2 depois de religador 79 (T1 e T2 só tri/bifásico), T3 depois de chave com elo ou de religador/trip saver 40/41/42, e toda rede monofásica">` +
       '<tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>' +
       ['T1', 'T2', 'T3'].map(c => `<tr><td><i style="--c:${COR[c]}"></i>${c}</td><td>${NF0.format(R0.classes[c][0])}</td><td>${kmTxt(R0.classes[c][1])}</td></tr>`).join('') +
       `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
