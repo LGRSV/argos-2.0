@@ -3,6 +3,9 @@
 # as linhas de cada pedaço do T3 pelo ano da limpeza mais recente (trecho T3 sem pedaços: o ano da última limpeza do trecho)
 # e, como no T1/T2, as linhas dos pedaços com OS criada ("c") e pendente ("p"), com os metros exatos de cada marca
 # (a marca "cp" entra nas duas). O mapa (mapa-sat-to.js: faixaT3) desenha "c" tracejado e "p" pontilhado.
+# "m_t3": metros de TODO o T3 do estado (com e sem limpeza: a soma da coluna de metros das linhas T dos trechos T3), para
+# a legenda da Faixa mostrar o "Sem registro" do T3 (= m_t3 - o que tem ano de limpeza) (14/12/2026: aparecia "–" e a
+# tabela somava ~36 mil km de uma rede de ~94 mil km).
 # Uso: py -3 gis/faixa_t3_de_faixa.py caminho/faixa_com_t3.txt
 import json
 import os
@@ -37,7 +40,7 @@ def main(arq):
     def linhas(g):
         return [p for x in g.split(' ') if x for p in [pontos(x)] if len(p) > 1]
 
-    anos, als, nt = {}, set(), 0
+    anos, als, nt, m_t3 = {}, set(), 0, 0
     marcas, metros = {'c': [], 'p': []}, {'c': 0, 'p': 0}
     al, cls, pend = None, None, None   # pend: [linhas do trecho T3, ano da última limpeza, teve pedaço com ano]
 
@@ -71,6 +74,7 @@ def main(arq):
             if cls == 'T3':
                 nt += 1
                 als.add(al)
+                m_t3 += int(c[5]) if len(c) > 5 and c[5].isdigit() else 0
                 u = (c[4] or '')[:4]
                 pend = [ls, int(u) if u.isdigit() else 0, False]
         elif c[0] == 'P':
@@ -90,8 +94,9 @@ def main(arq):
             pass
     fecha()
     with open(SAIDA, 'w', encoding='utf-8') as f:
-        json.dump({'v': 3, 'trechos_t3': nt, 'als': len(als), 'anos': anos, 'c': marcas['c'], 'p': marcas['p'], 'm': metros}, f, separators=(',', ':'))
-    print('trechos T3', nt, 'alimentadores', len(als), {a: len(l) for a, l in sorted(anos.items())},
+        json.dump({'v': 3, 'trechos_t3': nt, 'als': len(als), 'm_t3': m_t3, 'anos': anos, 'c': marcas['c'], 'p': marcas['p'], 'm': metros},
+                  f, separators=(',', ':'))
+    print('trechos T3', nt, 'alimentadores', len(als), 'km do T3 %.0f' % (m_t3 / 1000), {a: len(l) for a, l in sorted(anos.items())},
           os.path.getsize(SAIDA) // 1024, 'KB', 'criadas', len(marcas['c']), 'linhas', metros['c'] / 1000, 'km; pendentes',
           len(marcas['p']), 'linhas', metros['p'] / 1000, 'km')
 

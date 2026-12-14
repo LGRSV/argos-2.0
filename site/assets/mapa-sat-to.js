@@ -1627,6 +1627,9 @@
   const t3Dados = () => (!querFaixa() || !t3On ? false : t3Km);
   const t3Cel = (d, a) => (d === false ? '–' : d === null ? '…' : d[a]);
   const t3CelMk = (d, x) => (d === false ? '–' : d === null ? '…' : t3Mk ? t3Mk[x] : '–');     // (criadas e pendentes do T3)
+  // (14/12) o T3 sem limpeza registrada: todo o T3 (t3Tot) menos o que tem ano; m, ou o traço sem o total no arquivo
+  const t3SemM = d => (t3Tot ? Math.max(0, t3Tot - Object.values(d).reduce((a, b) => a + b, 0)) : null);
+  const t3CelSem = d => (d === false ? '–' : d === null ? '…' : t3SemM(d));
   const SIT_TAB = ['vencida', 'vence', 'dia', 'sem'];     // a ordem da tabela do Vencimento
   function legFaixa() {
     const la = legAl(), C3 = ['T1', 'T2', 'T3'];
@@ -1645,14 +1648,14 @@
       if (!pronta) return secao('Faixa', sub, conjA.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
       const k = kmAnoCls(), anos = [...new Set(F.anos.concat(d3 ? Object.keys(d3).map(Number) : []))].filter(a => k.T1[a] > 0 || k.T2[a] > 0 || (d3 && d3[a] > 0)).sort((x, y) => y - x);
       return secao('Faixa', sub, tabela('Ano <small>km</small>', anos.map(a => ({ f: { k: 'ano', v: a, on: !anosOff.has(a), cor: corAno(a), nome: a, dica: `Mostrar ou esconder o que foi limpo em ${a}` }, n: [k.T1[a], k.T2[a], t3Cel(d3, a)] }))
-        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: [k.T1.sem, k.T2.sem, '–'] }],
+        .concat([{ f: { cor: FUNDOCOR, nome: 'Sem registro', dica: 'Vãos sem limpeza registrada (pendentes)' }, n: [k.T1.sem, k.T2.sem, t3CelSem(d3)] }],
           [['c', 'Criadas', 'trac'], ['p', 'Pendentes', 'pont']].filter(([x]) => k.T1[x] > 0 || k.T2[x] > 0 || (d3 && t3Mk && t3Mk[x] > 0)).map(([x, nome, cls]) =>
             ({ f: { k: 'nx', v: x, on: nexeOn.has(x), cls, nome, dica: `Mostrar ou esconder o traço das OS ${nome.toLowerCase()}` }, n: [k.T1[x], k.T2[x], t3CelMk(d3, x)] })))), seletorFx(), 'tb');
     }
     const pronta = ativo === conjF && F, sub = 'km de T1/T2 · ' + (F && F.hoje ? 'situação em ' + dataBr(F.hoje) : 'situação') + onde();
     if (!pronta) return secao('Faixa', sub, conjF.erro ? naoCarregou('a limpeza de faixa') : carregaFicha('', 'a limpeza de faixa'), seletorFx());
     const k = kmFaixaCls(), k3 = {};
-    if (d3) for (const a of Object.keys(d3)) { const x = sitT3(a); k3[x] = (k3[x] || 0) + d3[a]; }
+    if (d3) { for (const a of Object.keys(d3)) { const x = sitT3(a); k3[x] = (k3[x] || 0) + d3[a]; } k3.sem = t3SemM(d3); }
     return secao('Faixa', sub, tabela('km', SIT_TAB.map(x => ({ f: { k: 'sit', v: x, on: !sitOff.has(x), cor: SIT_COR[x], nome: SIT_CURTO[x], dica: `${SIT_NOME[x]}: mostrar ou esconder (T1, T2 e T3)` },
       n: [k.T1[SIT.indexOf(x)], k.T2[SIT.indexOf(x)], d3 === false ? '–' : d3 === null ? '…' : k3[x]] }))), seletorFx(), 'tb');
   }
@@ -1687,7 +1690,7 @@
     const la = legAl();
     // (03/12) alimentador aberto: o que cada cor é, com os km dele (a mesma classificação das cores do mapa inteiro)
     if (la && !neutro) {
-      const DIZ = { T1: 'tronco: DJ até o 1º religador e o caminho entre cidades', T2: 'depois de religador', T3: 'depois de chave fusível' };
+      const DIZ = { T1: 'do DJ até o 1º religador 79', T2: 'depois de religador 79', T3: 'depois de chave fusível com elo' };
       return secao('Rede', `${esc(la.cod)} · ${NF0.format(la.nT)} trechos · km · as outras redes ficam apagadas`,
         ['T1', 'T2', 'T3'].map(c => ficha({ cor: COR[c], nome: `${c} <small class="lg-dz">${DIZ[c]}</small>`, num: kmC(la.km[c]), dica: `${c}: ${DIZ[c]}` })).join(''), '', 1);
     }
@@ -3352,6 +3355,9 @@
   const sitT3 = a => (PZ() ? PZ().situacao(`${a}-01-01`, 'T3', (F && F.hoje) || undefined) : 'dia');
   // km do T3 com limpeza por ano (do faixa_t3.json, no estado todo: o T3 não tem alimentador no arquivo) e a conta da legenda
   let t3Km = null, t3Mk = null;                        // t3Mk: km (m) exatos das criadas e pendentes do T3 ({c, p}), do faixa_t3.json
+  // (14/12, pedido do João: a tabela somava ~36 mil km de uma rede de ~94 mil) t3Tot: m de TODO o T3 do estado (m_t3 do
+  // faixa_t3.json, com e sem limpeza), para o "Sem registro" do T3 = t3Tot - o que tem ano; null sem o campo (traço)
+  let t3Tot = null;
   const kmLinhas = ls => {
     let m = 0;
     for (const l of ls) for (let i = 1; i < l.length; i++) { const la = (l[i][0] + l[i - 1][0]) / 2 * Math.PI / 180; m += Math.hypot((l[i][0] - l[i - 1][0]) * 111195, (l[i][1] - l[i - 1][1]) * 111195 * Math.cos(la)); }
@@ -3399,6 +3405,7 @@
       for (const x of fxT3L) camadas.push(x[2]);   // (todas as bordas por baixo de todas as linhas)
       // criadas e pendentes do T3 (v3): por cima dos anos, as pendentes (borda + traço) depois das criadas, como no T1/T2
       if (j.m) t3Mk = { c: j.m.c || 0, p: j.m.p || 0 };
+      if (j.m_t3 > 0) t3Tot = j.m_t3;
       for (const x of ['c', 'p']) {
         const ls = j[x];
         if (!ls || !ls.length) continue;
@@ -4228,7 +4235,7 @@
     // (aberto: a tabela de classes do painel antigo, trechos e km de T1/T2/T3 e o total)
     const km = P ? [P[0], P[1], P[2]] : null;
     // (02/12) com mais de um alimentador aberto, os números são a soma de todos (a lista de trechos é a da aba escolhida)
-    const kmH = (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador: T1 intermunicipal, T2 ramal (pelas proteções), T3 depois de chave fusível ou faca">` +
+    const kmH = (R0 ? `<table class="alc-tab" title="Classificação ARGOS do alimentador, pela proteção: T1 do DJ até o 1º religador 79, T2 depois de religador 79, T3 depois de chave fusível com elo">` +
       '<tr><th>Classe</th><th>Trechos</th><th>Extensão</th></tr>' +
       ['T1', 'T2', 'T3'].map(c => `<tr><td><i style="--c:${COR[c]}"></i>${c}</td><td>${NF0.format(R0.classes[c][0])}</td><td>${kmTxt(R0.classes[c][1])}</td></tr>`).join('') +
       `<tr><th>Total</th><th>${NF0.format(R0.nT)}</th><th>${kmTxt(R0.total)}</th></tr></table>`
