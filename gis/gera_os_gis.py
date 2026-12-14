@@ -217,7 +217,7 @@ def main():
             db.executemany('insert into os_novo values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', lote)
             lote = []
     db.executemany('insert into os_novo values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', lote)
-    db.executescript('CREATE INDEX os_novo_k ON os_novo(k); CREATE INDEX os_novo_e ON os_novo(e);')
+    db.executescript('DROP INDEX IF EXISTS os_novo_k; DROP INDEX IF EXISTS os_novo_e; CREATE INDEX os_novo_k ON os_novo(k); CREATE INDEX os_novo_e ON os_novo(e);')
     db.executescript('BEGIN; DROP TABLE IF EXISTS os; ALTER TABLE os_novo RENAME TO os; COMMIT;')
     db.execute("insert or replace into info values ('os', ?)", (json.dumps({'arquivos': fs, 'gerado': time.strftime('%Y-%m-%d %H:%M'), **cont}),))
     db.commit()
