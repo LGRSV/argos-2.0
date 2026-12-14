@@ -3,9 +3,10 @@
 #   { chave normalizada (gis_lib.chave(Name)): [tipo, capacidade do elo, 'NA'|'NF', papel] }
 #   tipo     = 'RD' religador, 'FU' chave fusível, 'FR' fusível religadora, 'IS' interruptora sob carga, 'CF' faca, 'CT' tripolar
 #   elo      = "Cap. do dispositivo de Proteção E S" ('' quando vazio/0; 'LAM' = lâmina, sem elo)
-#   papel    = o da classificação T1/T2/T3, pelas MESMAS funções de gis/classifica_regras.py (14/12/2026: só proteção):
-#              'religador' (RD com prefixo 79) abre T2; 'protecao' (prefixo 03/33/02/40/41/42 com elo) abre T3; 'manobra'
-#              (sem elo, LAM, outros prefixos) não muda a classe. Chave aberta (NA) nunca muda a classe: o papel guarda a
+#   papel    = o da classificação T1/T2/T3, pelas MESMAS funções de gis/classifica_regras.py (14/12/2026):
+#              'religador' (RD com prefixo 79) abre T2; 'protecao' (prefixo 03/33/02/40/41/42 com elo, ou RD 40/41/42 com
+#              ou sem elo) abre T3; 'manobra' (sem elo, LAM, outros prefixos) não muda a classe. A regra de fase (rede
+#              monofásica é T3) é da rede, não da chave: não entra no papel. Chave aberta (NA) nunca muda a classe: o papel guarda a
 #              natureza do equipamento e o mapa avisa que a NA não conta. O seccionamento e o fusível no tronco (que o
 #              classificador acha pela topologia) não são reproduzidos aqui. Só dados de equipamento (sem cliente).
 # Uso: py -3 gis/gera_protecao.py   (o reclassifica_tudo.py roda no passo 1, depois da classificação)
@@ -49,7 +50,7 @@ def main():
         na = 'NA' if (estn == 'Open' or ',NA' in sub.replace(' ', '') or sub.rstrip().endswith('Open')) else 'NF'
         if CR.religador(nome, tipo):
             papel = 'religador'
-        elif CR.abre_t3(nome, cap):
+        elif CR.abre_t3(nome, cap, tipo):
             papel = 'protecao'
         else:
             papel = 'manobra'
