@@ -161,7 +161,7 @@
     return true;
   }
 
-  let L = null, map = null, paneP = null, paneS = null, marca = null, ruas = null, botaoVis = null, branco = null;
+  let L = null, map = null, paneP = null, paneS = null, marca = null, ruas = null, botaoVis = null;
   function prepara() {
     const s = S();
     if (!s || !s.map() || map === s.map()) return;
@@ -186,7 +186,7 @@
     botaoVis.className = 'gis-vis';
     botaoVis.setAttribute('role', 'group');
     botaoVis.setAttribute('aria-label', 'Visualização do mapa');
-    botaoVis.innerHTML = '<button type="button" data-v="sat" aria-pressed="true">Satélite</button><button type="button" data-v="ruas" aria-pressed="false">Ruas</button><button type="button" data-v="rede" aria-pressed="false" title="Fundo branco, sem satélite nem mapa: só as linhas da rede">Só a rede</button>' +
+    botaoVis.innerHTML = '<button type="button" data-v="sat" aria-pressed="true">Satélite</button><button type="button" data-v="ruas" aria-pressed="false">Ruas</button><button type="button" data-v="rede" aria-pressed="false" title="Fundo branco, sem satélite nem ruas: só as linhas da rede">Sem mapa</button>' +
       '<button type="button" class="gis-leg-b" aria-expanded="false" aria-controls="gis-leg" title="Legenda dos símbolos da rede (simbologia oficial do GIS)">?</button>';
     botaoVis.addEventListener('click', e => { if (e.target.closest('.gis-leg-b')) { legenda(); return; } const b = e.target.closest('button[data-v]'); if (b) { visao(b.dataset.v); } });
     ['pointerdown', 'dblclick', 'wheel', 'click'].forEach(ev => botaoVis.addEventListener(ev, e => e.stopPropagation()));
@@ -198,10 +198,10 @@
   function visao(v) {
     if (!map) return;
     if (v === 'ruas') { if (!map.hasLayer(ruas)) ruas.addTo(map); } else if (map.hasLayer(ruas)) map.removeLayer(ruas);
-    // (14/12, pedido do João) "Só a rede": fundo branco por cima do satélite, das ruas e da máscara do estado (250), abaixo das linhas (390+)
-    if (!branco) { const pb = map.createPane('gis-branco'); pb.style.zIndex = 260; pb.style.pointerEvents = 'none';
-      branco = L.rectangle([[-90, -360], [90, 360]], { pane: 'gis-branco', renderer: L.svg({ pane: 'gis-branco' }), stroke: false, fillColor: '#fff', fillOpacity: 1, interactive: false }); }
-    if (v === 'rede') { if (!map.hasLayer(branco)) branco.addTo(map); } else if (map.hasLayer(branco)) map.removeLayer(branco);
+    // (14/12, pedido do João; 15/12 "Sem mapa") fundo branco: esconde o satélite (tilePane), a máscara do estado e o véu da
+    // área e pinta o fundo do mapa de branco; as linhas da rede (panes 300+) ficam. Era um retângulo SVG branco no pane 260,
+    // que o "svg{max-width:100%}" e o ".mt-mapa svg" do site.css deixavam com 0 px (o satélite continuava aparecendo)
+    map.getContainer().classList.toggle('gis-sem-mapa', v === 'rede');
     if (botaoVis) botaoVis.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
     if (map.getContainer().parentNode) map.getContainer().parentNode.classList.toggle('gis-em-ruas', v === 'ruas');
   }
@@ -1180,6 +1180,8 @@
 .gis-vis>button{border:0;background:none;color:#cfd6db;font:600 12px/1 var(--f-body,system-ui);letter-spacing:.03em;padding:8px 12px;border-radius:7px;cursor:pointer}
 .gis-vis>button[aria-pressed=true]{background:var(--accent,#f08a5d);color:var(--on-accent,#14181b)}
 .gis-vis>button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.leaflet-container.gis-sem-mapa{background:#fff!important}
+.gis-sem-mapa .leaflet-tile-pane,.gis-sem-mapa .leaflet-st-mascara-pane,.gis-sem-mapa .leaflet-st-veu-pane{visibility:hidden}
 .gis-mk i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px #000,0 0 14px var(--c);animation:gisPulso 1.6s ease-out infinite}
 .gis-mk::after{content:'';position:absolute;left:12px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 2px #000}
 @keyframes gisPulso{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.35);opacity:.15}}
