@@ -11,7 +11,9 @@
 //   - croqui-rascunho.js (só quando "Baixar croqui" é tocado): o croqui de limpeza de faixa (Excel do modelo, KMZ) já com os
 //     trechos escolhidos e os km de Leve (Expedita) e Pesada (Convencional);
 //   - alimentadores/<COD>/chaves.js e ativos.js: as chaves e os transformadores para o "Do ativo".
-// Fora do código antigo ficam: o relatório de manutenção (Ctrl+I) e abrir a rede de um vizinho de dentro do modo.
+// Fora do código antigo ficam: o modo manutenção (Ctrl+I) e abrir a rede de um vizinho de dentro do modo. (15/12) Os botões
+// "Relatório de manutenção" e "Relatório de faixa" do painel voltaram: carregaRel() carrega relatorio-manutencao.js com o
+// D e a pasta do alimentador aberto.
 // (04/12, pedido do dono: o Ctrl+M nos trechos NOVOS) O alimentador aberto no mapa vem de dados/trechos/<COD>.js (a
 // classificação de hoje, D.unificado), não do dados.js do ARGOS 1.0. O código antigo lia campos que só o dados.js antigo
 // tinha (inicio_lat/inicio_lon, cor, fim/fim_pts, zona, dist_inicio, os municípios por trecho) e os postes em texto: sem
@@ -34,7 +36,7 @@
   'use strict';
   if (window.ARGOS_FAIXAMAPA) return;
   const eu = document.currentScript;
-  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261211b';
+  const RAIZ = new URL('../', eu.src).href, AST = RAIZ + 'assets/', VER = '20261215a';
   const script = src => new Promise((ok, erro) => {
     const s = document.createElement('script');
     s.src = src; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); erro(new Error(src)); };
@@ -50,7 +52,7 @@
 .mt-mapa .fx-entrada,.mt-mapa .fx-entrada2{display:none!important}
 .mt-mapa.fx-modo .st-balao{display:none!important}
 .mt-mapa :is(.fx-pill,.fx-dash,.fx-salvas,.fx-ajuda,.fx-outro) svg{min-height:0;max-height:none;margin:0;max-width:none}
-.mt-mapa .fx-dash .fx-rel,.mt-mapa .fx-dash .fx-mn{display:none!important}
+.mt-mapa .fx-dash .fx-mn{display:none!important}
 .mt-mapa .fx-pill{top:var(--st-lado-fim,122px);left:12px;transform:none;max-width:min(640px,calc(100% - 460px));z-index:2000}
 .mt-mapa .fx-ajuda{top:calc(var(--st-lado-fim,122px) + 50px);left:12px;transform:none;z-index:2000}
 .mt-mapa .fx-dash{left:12px;bottom:64px;z-index:2000}
@@ -182,6 +184,7 @@
         ligou: () => { if (minha()) ctx.repinta(); },
         saiu: () => { if (minha()) saiu(); },
         carregaCroqui: () => carregaCroqui(),
+        carregaRel: () => carregaRel(),
         abreOutro: (cod, id) => abreOutro(cod, id),
         rc,
         // (08/12) a situação da faixa, a última limpeza, a classe e o NAE para a lista dos escolhidos (alimentador-no-mapa.js);
@@ -285,6 +288,18 @@
       const g = guarda('D');
       window.D = i.DA;
       try { await script(AST + 'croqui-rascunho.js?v=' + VER); i.croqui = true; } finally { devolve(g); }
+    }
+
+    // (15/12) relatórios de manutenção e de faixa: relatorio-manutencao.js lê window.D na carga e os arquivos do alimentador
+    // (executadas.js, ocorrencias.js) pela pasta window.__relPasta; carregado de novo quando o alimentador muda
+    async function carregaRel() {
+      const i = inst;
+      if (!i) return;
+      if (window.__relManut && window.__relManutCod === i.cod) return;
+      ['__relManut', 'EXECUTADAS', 'OCORRENCIAS'].forEach(k => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
+      const g = guarda('D');
+      window.D = i.DA; window.__relPasta = RAIZ + 'alimentadores/' + encodeURIComponent(i.cod) + '/';
+      try { await script(AST + 'relatorio-manutencao.js?v=' + VER); window.__relManutCod = i.cod; } finally { devolve(g); }
     }
 
     // outro alimentador (uma faixa salva dele, na lista): já aberto num chip, troca para ele; senão abre ele no mapa, liga

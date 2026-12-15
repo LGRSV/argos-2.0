@@ -1,3 +1,4 @@
+// (15/12) Sem consumidores e CHI (indicadores do DEOP, pedido do João) e com o Relatório de faixa (abreFaixa, no fim).
 // Relatório de Manutenção (pedido do usuário): no modo Limpeza de faixa (Ctrl+M, modo-faixa-rascunho.js), o que estiver
 // escolhido no mapa (trechos inteiros ou a parte entre o ponto inicial e o final, ferramenta "Parte") com um período (mês
 // de início e de fim) vira duas saídas:
@@ -37,11 +38,13 @@
     s.onload = s.onerror = () => ok(window[nome] || null);
     document.head.append(s);
   });
-  const fontes = () => Promise.all([carrega('executadas.js', 'EXECUTADAS'), carrega('ocorrencias.js', 'OCORRENCIAS')]);
+  // (15/12) no mapa unificado faixa-no-mapa.js dá a pasta do alimentador (window.__relPasta); na página dele é a própria
+  const PASTA = window.__relPasta || '';
+  const fontes = () => Promise.all([carrega(PASTA + 'executadas.js', 'EXECUTADAS'), carrega(PASTA + 'ocorrencias.js', 'OCORRENCIAS')]);
 
   // ---------- o escolhido no mapa e a regra de "no caminho" ----------
   // esc: { nomes, parte: {nome: true}, m, runs: [[vão, t0, t1]] } (window.__faixa.escolhaGeo, frações 0..1 do vão)
-  function geometria(e) {
+  function geometria(e, tol = TOL) {
     const lat0 = V.length ? V[0][0] : 0, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
     const seg = (a, b) => [a[1] * kx, a[0] * ky, b[1] * kx, b[0] * ky];
     const ponto = (v, t) => [v[0] + (v[2] - v[0]) * t, v[1] + (v[3] - v[1]) * t];
@@ -63,7 +66,7 @@
       if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) return false;
       const k = lat.toFixed(6) + ',' + lon.toFixed(6);
       if (cache.has(k)) return cache.get(k);
-      const x = lon * kx, y = lat * ky, ds = dist(sel, x, y), r = ds <= TOL && ds <= dist(todos, x, y) + 1;
+      const x = lon * kx, y = lat * ky, ds = dist(sel, x, y), r = ds <= tol && ds <= dist(todos, x, y) + 1;
       cache.set(k, r); return r;
     };
   }
@@ -219,7 +222,7 @@
       ['Alimentador', i.al], ['Subestação', i.se], ['Trechos', i.trechos.join(', ')], ['Extensão escolhida (km)', +i.km.toFixed(3)],
       ['Municípios', i.muns.join(', ')], ['Período', `${mesTxt(r.de)} a ${mesTxt(r.ate)}`],
       ['Manutenções executadas (serviços)', r.tot.os], ['  OS (com as espelho)', r.tot.osNum], ['  Corretivas', r.tot.corr], ['  Preventivas', r.tot.prev],
-      ['Ocorrências', r.tot.oc], ['  Coletivas', r.tot.col], ['Consumidores interrompidos', r.tot.cons], ['CHI (consumidor·hora)', +r.tot.chi.toFixed(1)],
+      ['Ocorrências', r.tot.oc], ['  Coletivas', r.tot.col],
       ['Duração média (min)', Math.round(r.tot.durMed)],
       ['Fora do relatório: OS sem ativo no mapa (alimentador, no período)', r.fora.osSemLocal],
       ['Fora do relatório: OS NAE DEOP com data padrão (no caminho)', r.fora.deop],
@@ -234,13 +237,13 @@
       { nome: 'Manutenções', cols: [['Data de execução', 14, 'd'], ['OS', 24], ['OS espelho', 24], ['Tipo de serviço', 34], ['Classe', 11], ['Criticidade', 12], ['Equipe', 14],
         ['Ativo', 14], ['Tipo do ativo', 14], ['Trecho', 9], ['Descrição', 70], ['Latitude', 12], ['Longitude', 12]],
         linhas: r.os.map(s => [s.data, s.os, s.espelho.join(', '), nomeTipo(s.tipo), classe(s.tipo), s.crit, s.equipe, s.ativo, s.tipoAt, s.trecho, s.desc, s.lat, s.lon]) },
-      { nome: 'Ocorrências', cols: [['Abertura', 17, 'd'], ['Abrangência', 16], ['Ativo', 14], ['Causa', 30], ['Subcausa', 44], ['Consumidores', 13], ['Duração (min)', 13],
-        ['CHI (h)', 10, 'n2'], ['Coletiva', 9], ['Programada', 11], ['Momentânea', 12], ['Trecho', 9], ['Latitude', 12], ['Longitude', 12]],
-        linhas: r.oc.map(o => [o.abert, abrTxt(o.abr), o.ativo, o.causa, o.sub, o.cons, o.dur, o.chi, o.col ? 'Sim' : 'Não', o.prog ? 'Sim' : 'Não', o.mom ? 'Sim' : 'Não', o.trecho, o.lat, o.lon]) },
-      { nome: 'Por mês', cols: [['Mês', 10], ['Manutenções', 13], ['Ocorrências', 12], ['Consumidores', 13], ['CHI (h)', 10, 'n2']],
-        linhas: r.meses.map(x => [mesTxt(x.m), x.os, x.oc, x.cons, +x.chi.toFixed(2)]) },
-      { nome: 'Por ativo', cols: [['Ativo', 14], ['Tipo', 16], ['Trecho', 9], ['Manutenções', 13], ['Ocorrências', 12], ['Consumidores', 13], ['Última manutenção', 17, 'd'], ['Última ocorrência', 17, 'd']],
-        linhas: r.ativos.map(a => [a.cod, a.tipo, a.trecho, a.os, a.oc, a.cons, a.ultOs, a.ultOc]) }]);
+      { nome: 'Ocorrências', cols: [['Abertura', 17, 'd'], ['Abrangência', 16], ['Ativo', 14], ['Causa', 30], ['Subcausa', 44], ['Duração (min)', 13],
+        ['Coletiva', 9], ['Programada', 11], ['Momentânea', 12], ['Trecho', 9], ['Latitude', 12], ['Longitude', 12]],
+        linhas: r.oc.map(o => [o.abert, abrTxt(o.abr), o.ativo, o.causa, o.sub, o.dur, o.col ? 'Sim' : 'Não', o.prog ? 'Sim' : 'Não', o.mom ? 'Sim' : 'Não', o.trecho, o.lat, o.lon]) },
+      { nome: 'Por mês', cols: [['Mês', 10], ['Manutenções', 13], ['Ocorrências', 12]],
+        linhas: r.meses.map(x => [mesTxt(x.m), x.os, x.oc]) },
+      { nome: 'Por ativo', cols: [['Ativo', 14], ['Tipo', 16], ['Trecho', 9], ['Manutenções', 13], ['Ocorrências', 12], ['Última manutenção', 17, 'd'], ['Última ocorrência', 17, 'd']],
+        linhas: r.ativos.map(a => [a.cod, a.tipo, a.trecho, a.os, a.oc, a.ultOs, a.ultOc]) }]);
   }
 
   // ---------- figura: o caminho no satélite, com as manutenções e as ocorrências ----------
@@ -279,6 +282,7 @@
     traço(V.map(v => [[v[0], v[1]], [v[2], v[3]]]), { strokeStyle: sat ? 'rgba(255,255,255,.45)' : 'rgba(60,70,80,.35)', lineWidth: 2, lineCap: 'round' });
     traço(segs, { strokeStyle: '#fff', lineWidth: 11, lineCap: 'round', lineJoin: 'round' });
     traço(segs, { strokeStyle: '#1d4ed8', lineWidth: 6, lineCap: 'round', lineJoin: 'round' });
+    if (r.segs && r.segs.length) traço(r.segs, { strokeStyle: '#f59e0b', lineWidth: 4, lineCap: 'round', lineJoin: 'round' });   // relatório de faixa: o limpo por OS
     // marcadores: manutenção = losango laranja; ocorrência = círculo vermelho (o tamanho cresce com a quantidade no ponto)
     const junta = (l, ll) => { const m = new Map(); l.forEach(x => { const [a, b] = ll(x), c = a.toFixed(5) + ',' + b.toFixed(5); const y = m.get(c) || m.set(c, { ll: [a, b], n: 0 }).get(c); y.n++; }); return [...m.values()]; };
     // as ocorrências por cima das manutenções
@@ -315,7 +319,7 @@
   const corPdf = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(x => +x.toFixed(3)).join(' '); };
   const W_PG = 595.28, H_PG = 841.89, MG = 40;
   const COR = { tinta: '#1b2024', fraco: '#5a636a', linha: '#d6dad6', fundo: '#f3f4f1', acento: '#b8431f', azul: '#1d4ed8', laranja: '#f59e0b', verm: '#dc2626', escuro: '#1b2024' };
-  function Pdf() {
+  function Pdf(tituloDoc = 'Relatório de manutenção') {
     const pags = [], imgs = [];
     let pg = null;
     const novaPg = () => { pg = { ops: [] }; pags.push(pg); return pg; };
@@ -376,7 +380,7 @@
         }
         objs[cat - 1] = enc(`<< /Type /Catalog /Pages ${pagsN} 0 R >>`);
         objs[pagsN - 1] = enc(`<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`);
-        const info = poe(enc(`<< /Title ${pdfStr('Relatório de manutenção · ' + (M.al || ''))} /Producer ${pdfStr('ARGOS')} >>`));
+        const info = poe(enc(`<< /Title ${pdfStr(tituloDoc + ' · ' + (M.al || ''))} /Producer ${pdfStr('ARGOS')} >>`));
         const partes = [enc('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')], offs = [];
         let pos = partes[0].length;
         objs.forEach((b, i) => { const a = enc(`${i + 1} 0 obj\n`), z = enc('\nendobj\n'); offs.push(pos); partes.push(a, b, z); pos += a.length + b.length + z.length; });
@@ -469,9 +473,8 @@
     // números
     const cards = [['Manutenções executadas', nf(r.tot.os), `${nf(r.tot.corr)} corretiva${r.tot.corr === 1 ? '' : 's'} · ${nf(r.tot.prev)} preventiva${r.tot.prev === 1 ? '' : 's'}`],
       ['Ocorrências', nf(r.tot.oc), `${nf(r.tot.col)} coletiva${r.tot.col === 1 ? '' : 's'} · ${nf(r.tot.oc - r.tot.col)} individua${r.tot.oc - r.tot.col === 1 ? 'l' : 'is'}`],
-      ['Consumidores', nf(r.tot.cons), 'interrompidos (soma)'],
-      ['CHI (consumidor·hora)', nf(r.tot.chi, 1), `duração média ${nf(r.tot.durMed)} min`]];
-    const cw = (CW - 3 * 8) / 4;
+      ['Duração média', `${nf(r.tot.durMed)} min`, 'das ocorrências no caminho']];
+    const cw = (CW - 2 * 8) / 3;
     cards.forEach(([k, v, s], j) => {
       const x = MG + j * (cw + 8);
       pdf.ret(x, y, cw, 62, COR.fundo); pdf.ret(x, y, cw, 3, j < 1 ? COR.laranja : COR.verm);
@@ -505,22 +508,22 @@
 
     // ----- análises -----
     titulo('Principais causas das ocorrências', `${nf(r.causas.length)} causa${r.causas.length === 1 ? '' : 's'}`);
-    tabela([['Causa · subcausa', CW - 210, 'l', 'w'], ['Ocorrências', 70, 'r'], ['Consumidores', 70, 'r'], ['CHI (h)', 70, 'r']],
-      r.causas.slice(0, 12).map(c => [c.k, nf(c.n), nf(c.cons), nf(c.chi, 1)]));
+    tabela([['Causa · subcausa', CW - 70, 'l', 'w'], ['Ocorrências', 70, 'r']],
+      r.causas.slice(0, 12).map(c => [c.k, nf(c.n)]));
     titulo('Serviços de manutenção executados', `${nf(r.servicos.length)} tipo${r.servicos.length === 1 ? '' : 's'}`);
     tabela([['Tipo de serviço', CW - 170, 'l'], ['Classe', 90, 'l'], ['Quantidade', 80, 'r']],
       r.servicos.slice(0, 12).map(s => [nomeTipo(s.k), classe(s.k), nf(s.n)]));
     titulo('Ativos com mais registros', 'manutenções e ocorrências no mesmo ativo');
-    tabela([['Ativo', 78, 'l', 'b'], ['Tipo', 92, 'l'], ['Trecho', 50, 'l'], ['Manutenções', 62, 'r'], ['Ocorrências', 60, 'r'], ['Consumidores', 62, 'r'], ['Última ocorrência', CW - 404, 'r']],
-      r.ativos.slice(0, 15).map(a => [a.cod, a.tipo, a.trecho, nf(a.os), nf(a.oc), nf(a.cons), a.ultOc ? br(a.ultOc) : '—']));
+    tabela([['Ativo', 78, 'l', 'b'], ['Tipo', 92, 'l'], ['Trecho', 50, 'l'], ['Manutenções', 62, 'r'], ['Ocorrências', 60, 'r'], ['Última ocorrência', CW - 342, 'r']],
+      r.ativos.slice(0, 15).map(a => [a.cod, a.tipo, a.trecho, nf(a.os), nf(a.oc), a.ultOc ? br(a.ultOc) : '—']));
 
     // ----- listas -----
     titulo('Manutenções executadas', `${nf(r.tot.os)} serviço${r.tot.os === 1 ? '' : 's'} · ${nf(r.tot.osNum)} OS`);
     tabela([['Data', 46, 'l'], ['OS', 112, 'l'], ['Esp.', 24, 'r'], ['Serviço', 88, 'l', 'w'], ['Ativo', 56, 'l'], ['Trecho', 36, 'l'], ['Descrição', CW - 362, 'l', 'w']],
       r.os.map(s => [br(s.data), s.os, s.espelho.length ? '+' + s.espelho.length : '', `${nomeTipo(s.tipo)} (${classe(s.tipo).toLowerCase()})`, s.ativo, s.trecho, s.desc]), { vazio: 'Nenhuma manutenção executada no caminho, no período.' });
     titulo('Ocorrências', `${nf(r.tot.oc)} no caminho`);
-    tabela([['Abertura', 72, 'l'], ['Abrangência', 80, 'l', 'w'], ['Ativo', 56, 'l'], ['Causa · subcausa', CW - 362, 'l', 'w'], ['Cons.', 32, 'r'], ['Dur. (min)', 44, 'r'], ['CHI (h)', 40, 'r'], ['Trecho', 38, 'l']],
-      r.oc.map(o => [`${br(o.abert)} ${o.abert.slice(11, 16)}`, abrTxt(o.abr), o.ativo, causaTxt(o) + (o.prog ? ' (programada)' : ''), nf(o.cons), nf(o.dur), nf(o.chi, 1), o.trecho]),
+    tabela([['Abertura', 72, 'l'], ['Abrangência', 80, 'l', 'w'], ['Ativo', 56, 'l'], ['Causa · subcausa', CW - 290, 'l', 'w'], ['Dur. (min)', 44, 'r'], ['Trecho', 38, 'l']],
+      r.oc.map(o => [`${br(o.abert)} ${o.abert.slice(11, 16)}`, abrTxt(o.abr), o.ativo, causaTxt(o) + (o.prog ? ' (programada)' : ''), nf(o.dur), o.trecho]),
       { vazio: 'Nenhuma ocorrência no caminho, no período.' });
 
     // ----- fontes e critérios -----
@@ -563,7 +566,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
 .relm .atalhos{display:flex;flex-wrap:wrap;gap:var(--s2,8px)}
 .relm .atalhos button{font:600 var(--t-sm,13px) var(--f-body,system-ui);min-height:40px;padding:0 var(--s3,12px);border-radius:999px;border:1px solid var(--line-forte,var(--line));background:none;color:var(--fg);cursor:pointer}
 .relm .atalhos button:hover{background:var(--hover)}.relm .atalhos button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.relm .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2,8px)}
+.relm .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2,8px)}
 .relm .nums div{padding:var(--s2,8px) var(--s3,12px);border-radius:var(--r2,10px);background:var(--hover)}
 .relm .nums b{display:block;font:700 18px/1.2 var(--f-mono,monospace);font-variant-numeric:tabular-nums}.relm .nums span{font-size:var(--t-xs,12px);color:var(--muted)}
 .relm .aviso{color:var(--accent)}.relm .baixou{color:var(--fg);font-weight:600}
@@ -598,7 +601,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
       <div class="per"><label>De<select name="de">${opMes}</select></label><label>Até<select name="ate">${opMes}</select></label></div>
       <div class="atalhos" role="group" aria-label="Períodos prontos">
         <button type="button" data-p="12">Últimos 12 meses</button><button type="button" data-p="ano">Ano ${fimDados.slice(0, 4)}</button><button type="button" data-p="oc">Meses com ocorrências</button><button type="button" data-p="tudo">Tudo</button></div>
-      <div class="nums" aria-live="polite"><div><b class="n-os">–</b><span class="r-os">manutenções</span></div><div><b class="n-oc">–</b><span class="r-oc">ocorrências</span></div><div><b class="n-cons">–</b><span class="r-cons">consumidores</span></div><div><b class="n-chi">–</b><span>CHI (h)</span></div></div>
+      <div class="nums" aria-live="polite"><div><b class="n-os">–</b><span class="r-os">manutenções</span></div><div><b class="n-oc">–</b><span class="r-oc">ocorrências</span></div><div><b class="n-dur">–</b><span>duração média (min)</span></div></div>
       <p class="aviso" hidden></p>
       <p class="baixou" role="status" hidden></p>
       <div class="acoes"><button type="button" class="cancela">Cancelar</button><button type="button" class="xls">Baixar <span class="lg">dados </span>(Excel)</button><button type="button" class="pdf">Baixar <span class="lg">relatório </span>(PDF)</button></div>
@@ -620,9 +623,8 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     const conta = () => {
       const [de, ate, nota] = periodo();
       r = coleta(e, de, ate, EX, OC);
-      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-cons').textContent = nf(r.tot.cons); q('.n-chi').textContent = nf(r.tot.chi, 1);
+      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-dur').textContent = r.tot.oc ? nf(r.tot.durMed) : '–';
       q('.r-os').textContent = r.tot.os === 1 ? 'manutenção' : 'manutenções'; q('.r-oc').textContent = r.tot.oc === 1 ? 'ocorrência' : 'ocorrências';
-      q('.r-cons').textContent = r.tot.cons === 1 ? 'consumidor' : 'consumidores';
       const sem = OC ? r.meses.filter(x => !OC.meses.includes(x.m)).length : r.meses.length, av = q('.aviso');
       const semOs = EX && EX.de && de < EX.de.slice(0, 7) ? `Manutenções só a partir de ${br(EX.de)}. ` : '';
       const txt = nota + semOs + (sem ? `Ocorrências: ${sem === r.meses.length ? 'não há dados da Crítica neste período' : `${sem} dos ${r.meses.length} meses sem dados da Crítica`} (há de ${OC && OC.meses.length ? mesTxt(OC.meses[0]) + ' a ' + mesTxt(OC.meses[OC.meses.length - 1]) : '—'}).` : '');
@@ -659,7 +661,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
 .fx-mn .mn-at{display:flex;flex-wrap:wrap;gap:6px}
 .fx-mn .mn-at button{font:600 12px var(--f-body);min-height:30px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--fg);cursor:pointer}
 .fx-mn .mn-at button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-.fx-mn .mn-n{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fx-mn .mn-n{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .fx-mn .mn-n div{padding:6px 8px;border-radius:10px;background:var(--hover)}
 .fx-mn .mn-n b{display:block;font:700 15px var(--f-mono);font-variant-numeric:tabular-nums}.fx-mn .mn-n span{font-size:11px;color:var(--muted)}
 .fx-mn .mn-n i{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:2px;background:var(--c)}
@@ -678,7 +680,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     const opMes = mesesEntre(iniDados, fimDados).reverse().map(m => `<option value="${m}">${mesTxt(m)}</option>`).join('');
     root.innerHTML = `<div class="mn-per"><label>De<select name="de">${opMes}</select></label><label>Até<select name="ate">${opMes}</select></label></div>
       <div class="mn-at" role="group" aria-label="Períodos prontos"><button type="button" data-p="12">12 meses</button><button type="button" data-p="ano">${fimDados.slice(0, 4)}</button><button type="button" data-p="oc">Com ocorrências</button><button type="button" data-p="tudo">Tudo</button></div>
-      <div class="mn-n" aria-live="polite"><div><b class="n-os">–</b><span><i style="--c:#f59e0b"></i>manut.</span></div><div><b class="n-oc">–</b><span><i style="--c:#dc2626"></i>ocorr.</span></div><div><b class="n-cons">–</b><span>consum.</span></div><div><b class="n-chi">–</b><span>CHI (h)</span></div></div>
+      <div class="mn-n" aria-live="polite"><div><b class="n-os">–</b><span><i style="--c:#f59e0b"></i>manut.</span></div><div><b class="n-oc">–</b><span><i style="--c:#dc2626"></i>ocorr.</span></div><div><b class="n-dur">–</b><span>dur. média</span></div></div>
       <p class="mn-av" hidden></p><p class="mn-ok" role="status" hidden></p>
       <div class="mn-ac"><button type="button" class="xls">Excel</button><button type="button" class="pdf">Relatório PDF</button></div>`;
     const q = x => root.querySelector(x), sDe = q('[name=de]'), sAte = q('[name=ate]');
@@ -698,7 +700,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
       r.oc.forEach(o => { const c = k(o.lat, o.lon); (porPt.get(c) || porPt.set(c, { ll: [o.lat, o.lon], os: [], oc: [] }).get(c)).oc.push(o); });
       porPt.forEach(pt => {
         const lin = [...pt.os.slice(0, 6).map(o => `${br(o.data)} · ${esc(nomeTipo(o.tipo))} · ${esc(o.os)}`), pt.os.length > 6 ? `… e mais ${pt.os.length - 6} manutenção(ões)` : '',
-          ...pt.oc.slice(0, 6).map(o => `${br(o.abert)} ${o.abert.slice(11, 16)} · ${esc(causaTxt(o))} · ${nf(o.cons)} UC`), pt.oc.length > 6 ? `… e mais ${pt.oc.length - 6} ocorrência(s)` : ''].filter(Boolean);
+          ...pt.oc.slice(0, 6).map(o => `${br(o.abert)} ${o.abert.slice(11, 16)} · ${esc(causaTxt(o))}`), pt.oc.length > 6 ? `… e mais ${pt.oc.length - 6} ocorrência(s)` : ''].filter(Boolean);
         const ativo = (pt.os[0] || pt.oc[0]).ativo, dica = `<b>${esc(ativo)}</b><br>${lin.join('<br>')}`;
         if (pt.os.length) L.circleMarker(pt.ll, { renderer: ren, pane: 'mn-marcas', radius: 6 + Math.min(6, pt.os.length), color: '#1b2024', weight: 2, fillColor: '#f59e0b', fillOpacity: 1 })
           .bindTooltip(dica, { direction: 'top', className: 'mn-dica' }).addTo(cam);
@@ -713,11 +715,11 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
       root.querySelectorAll('.mn-at button').forEach(b => { const [a, z] = prontos[b.dataset.p]; b.setAttribute('aria-pressed', String(lim(a) === de && z === ate)); });
       q('.mn-ok').hidden = true;
       if (!e || !e.runs || !e.runs.length) {
-        r = null; ['.n-os', '.n-oc', '.n-cons', '.n-chi'].forEach(x => { q(x).textContent = '–'; });
+        r = null; ['.n-os', '.n-oc', '.n-dur'].forEach(x => { q(x).textContent = '–'; });
         q('.xls').disabled = q('.pdf').disabled = true; q('.mn-av').hidden = true; marcas(); return;
       }
       r = coleta(e, de, ate, EX, OC);
-      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-cons').textContent = nf(r.tot.cons); q('.n-chi').textContent = nf(r.tot.chi, 1);
+      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-dur').textContent = r.tot.oc ? nf(r.tot.durMed) : '–';
       q('.xls').disabled = q('.pdf').disabled = false;
       const sem = OC ? r.meses.filter(x => !OC.meses.includes(x.m)).length : r.meses.length;
       q('.mn-av').hidden = !sem;
@@ -740,7 +742,197 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     conta();
     return { atualiza, conta, fecha: () => { clearTimeout(t); cam.remove(); root.innerHTML = ''; }, numeros: () => r && r.tot, marcas: () => cam.getLayers().length };
   }
-  window.__relManut = { abre, painel, coleta: (e, de, ate) => fontes().then(([EX, OC]) => coleta(e, de, ate, EX, OC)),
+
+  // ---------- (15/12) Relatório de faixa: as OS de limpeza de faixa executadas no escolhido ----------
+  // Fonte: dados/redes/osfaixa.json (gis/gera_os_faixa.py: número, equipe, criação, execução, ativo início/fim e a cobertura
+  // de cada OS em polilinhas). A OS entra quando a cobertura dela passa no escolhido (até TOL_F m da rede escolhida e mais
+  // perto dela do que de outra parte da rede); os km são os da cobertura dentro do escolhido; o trecho e a classe são os do
+  // vão escolhido mais perto de cada pedaço.
+  const TOL_F = 15;
+  let osfP = null;
+  const osfaixa = () => osfP || (osfP = fetch(new URL((PASTA || '') + '../../dados/redes/osfaixa.json', location.href).href).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  const decPl = s => { const out = []; let i = 0, la = 0, lo = 0; while (i < s.length) { for (const k of [0, 1]) { let b, sh = 0, v = 0; do { b = s.charCodeAt(i++) - 63; v |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i < s.length); const d = v & 1 ? ~(v >> 1) : v >> 1; if (k) lo += d; else la += d; } out.push([la / 1e5, lo / 1e5]); } return out; };
+  const classeDe = t => t ? (t.zona ? 'T' + t.zona : (/^T[123]/.exec(t.nome || '') || ['—'])[0]) : '—';
+  function coletaFaixa(e, de, ate, F) {
+    const no = geometria(e, TOL_F), lat0 = V.length ? V[0][0] : 0, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+    const pt = (v, t) => [v[0] + (v[2] - v[0]) * t, v[1] + (v[3] - v[1]) * t];
+    const sel = e.runs.map(([i, t0, t1]) => { const a = pt(V[i], t0), b = pt(V[i], t1); return [a[1] * kx, a[0] * ky, b[1] * kx, b[0] * ky, i]; });
+    const maisPerto = (la, lo) => { const x = lo * kx, y = la * ky; let m = Infinity, q = -1; for (const s of sel) { const dx = s[2] - s[0], dy = s[3] - s[1], l = dx * dx + dy * dy; let t = l ? ((x - s[0]) * dx + (y - s[1]) * dy) / l : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(s[0] + t * dx - x, s[1] + t * dy - y); if (d < m) { m = d; q = s[4]; } } return q; };
+    const r = { de, ate, os: [], segs: [], fora: { abertas: 0, semGeo: 0 }, porTrecho: new Map() };
+    e.nomes.forEach(n => r.porTrecho.set(n, { nome: n, classe: classeDe(T.find(t => t.nome === n)), m: 0, os: 0, mOs: 0, ult: '' }));
+    e.runs.forEach(([i, t0, t1]) => { const t = T[V[i][4]]; const x = t && r.porTrecho.get(t.nome); if (x) x.m += (+V[i][8] || 0) * (t1 - t0); });
+    if (!F) return r;
+    F.os.forEach(o => {
+      if (o.al !== M.al) return;
+      if (o.s !== 'e') { r.fora.abertas++; return; }
+      const m = (o.ex || '').slice(0, 7); if (!m || m < de || m > ate) return;
+      if (o.g == null || !F.g[o.g]) { r.fora.semGeo++; return; }
+      let metros = 0; const tr = new Map(), meus = [];
+      F.g[o.g].split(' ').filter(Boolean).forEach(txt => {
+        const ps = decPl(txt);
+        for (let k = 1; k < ps.length; k++) {
+          const a = ps[k - 1], b = ps[k], L = Math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * ky), n = Math.max(1, Math.ceil(L / 10));
+          for (let j = 0; j < n; j++) {
+            const ta = j / n, tb = (j + 1) / n, ma = (ta + tb) / 2, la = a[0] + (b[0] - a[0]) * ma, lo = a[1] + (b[1] - a[1]) * ma;
+            if (!no(la, lo)) continue;
+            metros += L / n; meus.push([[a[0] + (b[0] - a[0]) * ta, a[1] + (b[1] - a[1]) * ta], [a[0] + (b[0] - a[0]) * tb, a[1] + (b[1] - a[1]) * tb]]);
+            const vi = maisPerto(la, lo), t = vi >= 0 ? T[V[vi][4]] : null; if (t) tr.set(t.nome, (tr.get(t.nome) || 0) + L / n);
+          }
+        }
+      });
+      if (metros < 20) return;                                           // só encosta no escolhido: fora
+      r.segs.push(...meus);
+      const trechos = [...tr.entries()].sort((x, y) => y[1] - x[1]).map(([n]) => n);
+      trechos.forEach(n => { const x = r.porTrecho.get(n); if (x) { x.os++; x.mOs += tr.get(n); if (o.ex > x.ult) x.ult = o.ex; } });
+      r.os.push({ os: o.n, equipe: o.eq || '', data: o.ex, criada: o.cr, ini: o.ini || '', fim: o.fim || '', abr: o.abr || '', km: metros / 1000, kmOs: o.km,
+        trechos, classes: [...new Set(trechos.map(n => classeDe(T.find(t => t.nome === n))))].sort(), crit: o.c, met: o.met || '' });
+    });
+    r.os.sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0);
+    r.trechos = [...r.porTrecho.values()];
+    r.tot = { os: r.os.length, km: r.os.reduce((n, o) => n + o.km, 0), comOs: r.trechos.filter(t => t.os).length, trechos: r.trechos.length };
+    return r;
+  }
+  const CRIT_F = { km: 'km + ativo início/fim na OS', ramal: 'até o final do ramal', prem: 'premissa do esquema de faixa' };
+  function planilhaFaixa(e, r) {
+    const i = info(e);
+    return xlsx([
+      { nome: 'Resumo', titulo: `Relatório de faixa · ${i.al}`, cols: [['Item', 52], ['Valor', 70]], linhas: [
+        ['Alimentador', i.al], ['Subestação', i.se], ['Trechos', i.trechos.join(', ')], ['Extensão escolhida (km)', +i.km.toFixed(3)], ['Municípios', i.muns.join(', ')],
+        ['Período (data de execução)', `${mesTxt(r.de)} a ${mesTxt(r.ate)}`], ['OS de faixa executadas', r.tot.os], ['km de OS no escolhido (soma)', +r.tot.km.toFixed(2)],
+        ['Trechos com OS', `${r.tot.comOs} de ${r.tot.trechos}`], ['Fora: OS não executadas do alimentador', r.fora.abertas], ['Fora: OS sem localização (no período)', r.fora.semGeo],
+        ['Critério', `Cobertura da OS a até ${TOL_F} m da rede escolhida e mais perto dela do que de outra parte da rede`], ['Gerado em', hojeTxt()]] },
+      { nome: 'OS de faixa', cols: [['Data de execução', 14, 'd'], ['OS', 24], ['Equipe', 14], ['Ativo inicial', 16], ['Ativo final', 16], ['Trecho', 26], ['Classe', 9],
+        ['km no escolhido', 13, 'n2'], ['km da OS (descrição)', 14, 'n2'], ['Criada em', 12, 'd'], ['Critério', 26], ['Como foi localizada', 34]],
+        linhas: r.os.map(o => [o.data, o.os, o.equipe, o.ini, o.fim, o.trechos.join(', '), o.classes.join('/'), +o.km.toFixed(3), o.kmOs == null ? '' : +o.kmOs, o.criada, CRIT_F[o.crit] || o.crit, o.met]) },
+      { nome: 'Por trecho', cols: [['Trecho', 14], ['Classe', 9], ['Extensão escolhida (km)', 16, 'n2'], ['OS de faixa', 12], ['km de OS (soma)', 14, 'n2'], ['Última execução', 15, 'd']],
+        linhas: r.trechos.map(t => [t.nome, t.classe, +(t.m / 1000).toFixed(3), t.os, +(t.mOs / 1000).toFixed(3), t.ult]) }]);
+  }
+  async function relatorioFaixaPdf(e, r) {
+    const i = info(e), pdf = Pdf('Relatório de faixa'), CW = W_PG - 2 * MG;
+    let y = 0;
+    const rodapes = [];
+    const pagina = () => { pdf.nova(); rodapes.push(pdf.pg); y = MG; };
+    const cabe = h => { if (y + h > H_PG - MG - 18) { pagina(); pdf.txt(MG, y + 8, 'ARGOS · Relatório de faixa', 8, { cor: COR.fraco, b: true }); pdf.txt(W_PG - MG, y + 8, `${i.al} · ${mesTxt(r.de)} a ${mesTxt(r.ate)}`, 8, { cor: COR.fraco, al: 'r' }); pdf.linha(MG, y + 14, W_PG - MG, y + 14); y += 30; return false; } return true; };
+    const titulo = (s, sub) => { cabe(80); pdf.ret(MG, y, 3, 14, COR.acento); pdf.txt(MG + 9, y + 11, s, 12.5, { b: true }); if (sub) pdf.txt(W_PG - MG, y + 11, sub, 8, { cor: COR.fraco, al: 'r' }); y += 22; };
+    const tabela = (cols, linhas, vazio) => {
+      const t = 7.8, lh = t * 1.32, pad = 3.2;
+      const cab = () => { pdf.ret(MG, y, CW, lh + 2 * pad, COR.escuro); let x = MG; cols.forEach(c => { pdf.txt(c[2] === 'r' ? x + c[1] - pad : x + pad, y + pad + t, corta(c[0], c[1] - 2 * pad, t, true), t, { b: true, cor: '#ffffff', al: c[2] === 'r' ? 'r' : 'l' }); x += c[1]; }); y += lh + 2 * pad; };
+      cabe(lh * 3 + 4 * pad); cab();
+      if (!linhas.length) { pdf.txt(MG + pad, y + pad + t, vazio, t, { cor: COR.fraco }); y += lh + 2 * pad; return; }
+      linhas.forEach((l, k) => {
+        const cel = l.map((v, j) => cols[j][3] === 'w' ? quebra(v, cols[j][1] - 2 * pad, t, false, 3) : [corta(v, cols[j][1] - 2 * pad, t, cols[j][3] === 'b')]);
+        const h = Math.max(...cel.map(c => c.length)) * lh + 2 * pad;
+        if (y + h > H_PG - MG - 18) { cabe(H_PG); cab(); }
+        if (k % 2) pdf.ret(MG, y, CW, h, COR.fundo);
+        let x = MG; cel.forEach((ls, j) => { const c = cols[j]; ls.forEach((s, n) => pdf.txt(c[2] === 'r' ? x + c[1] - pad : x + pad, y + pad + t + n * lh - 0.5, s, t, { b: c[3] === 'b', al: c[2] === 'r' ? 'r' : 'l' })); x += c[1]; });
+        y += h;
+      });
+      pdf.linha(MG, y, W_PG - MG, y); y += 6;
+    };
+    pagina();
+    pdf.ret(0, 0, W_PG, 92, COR.escuro);
+    pdf.txt(MG, 30, 'ARGOS', 9, { b: true, cor: '#f08a5d' });
+    pdf.txt(MG, 56, 'Relatório de faixa', 22, { b: true, cor: '#ffffff' });
+    pdf.txt(MG, 76, `Alimentador ${i.al}${i.se ? ' · ' + i.se : ''}${i.polo ? ' · Polo ' + i.polo : ''}`, 10.5, { cor: '#e7eaeb' });
+    pdf.txt(W_PG - MG, 30, `Gerado em ${hojeTxt()}`, 8.5, { cor: '#9aa4ab', al: 'r' });
+    pdf.txt(W_PG - MG, 76, `${mesTxt(r.de)} a ${mesTxt(r.ate)}`, 12, { b: true, cor: '#ffffff', al: 'r' });
+    y = 112;
+    [['Trechos', i.trechos.join(', ')], ['Extensão escolhida', `${nf(i.km, 2)} km`], ['Municípios', i.muns.join(', ') || '—'], ['Período', `${mesTxt(r.de)} a ${mesTxt(r.ate)} (data de execução da OS)`]].forEach(([k, v]) => {
+      const ls = quebra(v, CW - 110, 9, false, k === 'Trechos' ? 3 : 2);
+      pdf.txt(MG, y + 9, k, 8.5, { cor: COR.fraco }); ls.forEach((s, n) => pdf.txt(MG + 110, y + 9 + n * 12, s, 9, { b: n === 0 && k !== 'Trechos' }));
+      y += 12 * ls.length + 4;
+    });
+    y += 6;
+    const FW = 1600, FH = 860, fig = await figura(e, { os: [], oc: [], segs: r.segs }, FW, FH);
+    const jpg = new Uint8Array(await (await new Promise(ok => fig.cv.toBlob(ok, 'image/jpeg', 0.86))).arrayBuffer());
+    const fh = CW * FH / FW;
+    pdf.img(jpg, FW, FH, MG, y, CW, fh); pdf.ret(MG, y, CW, fh, null, COR.linha, 0.8);
+    y += fh + 10;
+    let lx = MG;
+    pdf.ret(lx, y + 2, 16, 4, COR.azul); lx += 21; lx += pdf.txt(lx, y + 7, 'Rede escolhida', 8, { cor: COR.fraco }) + 14;
+    pdf.ret(lx, y + 2, 16, 4, COR.laranja); lx += 21; pdf.txt(lx, y + 7, 'Limpeza de faixa das OS executadas no período', 8, { cor: COR.fraco });
+    y += 22;
+    const cards = [['OS de faixa executadas', nf(r.tot.os), 'no escolhido, no período'], ['km de OS no escolhido', nf(r.tot.km, 2), 'soma das OS (pode repetir trecho)'],
+      ['Trechos com OS', `${nf(r.tot.comOs)} de ${nf(r.tot.trechos)}`, 'trechos escolhidos com limpeza']];
+    const cw = (CW - 2 * 8) / 3;
+    cards.forEach(([k, v, s2], j) => { const x = MG + j * (cw + 8); pdf.ret(x, y, cw, 62, COR.fundo); pdf.ret(x, y, cw, 3, COR.laranja); pdf.txt(x + 9, y + 18, corta(k, cw - 18, 8, true), 8, { b: true, cor: COR.fraco }); pdf.txt(x + 9, y + 40, v, 19, { b: true }); pdf.txt(x + 9, y + 54, corta(s2, cw - 18, 7, false), 7, { cor: COR.fraco }); });
+    y += 76;
+    titulo('OS de faixa executadas', `${nf(r.tot.os)} OS`);
+    tabela([['Execução', 50, 'l'], ['OS', 104, 'l'], ['Equipe', 60, 'l'], ['Ativo inicial', 62, 'l'], ['Ativo final', 62, 'l'], ['Trecho · classe', CW - 378, 'l', 'w'], ['km', 40, 'r']],
+      r.os.map(o => [br(o.data), o.os, o.equipe, o.ini || '—', o.fim || '—', o.trechos.map(n => `${n} (${classeDe(T.find(t => t.nome === n))})`).join(', '), nf(o.km, 2)]), 'Nenhuma OS de faixa executada no escolhido, no período.');
+    titulo('Por trecho', `${nf(r.tot.comOs)} de ${nf(r.tot.trechos)} com OS`);
+    tabela([['Trecho', 90, 'l', 'b'], ['Classe', 50, 'l'], ['Extensão escolhida (km)', 110, 'r'], ['OS de faixa', 70, 'r'], ['km de OS (soma)', 90, 'r'], ['Última execução', CW - 410, 'r']],
+      r.trechos.map(t => [t.nome, t.classe, nf(t.m / 1000, 2), nf(t.os), nf(t.mOs / 1000, 2), t.ult ? br(t.ult) : '—']), 'Nenhum trecho escolhido.');
+    titulo('Fontes e critérios');
+    const notas = [`OS de limpeza de faixa (esquema MC - Limpeza de faixa RD/LD, não canceladas, sem as de descrição padrão de inspeção), da OS status, com a cobertura calculada pelo ARGOS (gis/gera_os_faixa.py).`,
+      `No escolhido: a cobertura da OS fica a até ${TOL_F} m da rede escolhida e não mais perto de outra parte da rede; os km são os desse pedaço. Trecho e classe: os do vão escolhido mais perto.`,
+      `Fora do relatório: ${nf(r.fora.abertas)} OS de faixa do alimentador ainda não executadas; ${nf(r.fora.semGeo)} OS executadas no período sem localização.`];
+    const ln = notas.map(s2 => quebra(s2, CW, 8, false));
+    cabe(ln.reduce((h, ls) => h + ls.length * 11 + 4, 0));
+    ln.forEach(ls => { ls.forEach(l => { pdf.txt(MG, y + 8, l, 8, { cor: COR.fraco }); y += 11; }); y += 4; });
+    rodapes.forEach((pg, k) => {
+      pg.ops.push(`BT /F1 7.5 Tf ${corPdf(COR.fraco)} rg ${MG} 22 Td ${pdfStr(`ARGOS · Relatório de faixa · ${i.al}`)} Tj ET`);
+      const s2 = `Página ${k + 1} de ${rodapes.length}`;
+      pg.ops.push(`BT /F1 7.5 Tf ${corPdf(COR.fraco)} rg ${(W_PG - MG - larg(s2, 7.5)).toFixed(2)} 22 Td ${pdfStr(s2)} Tj ET`);
+    });
+    return pdf.blob();
+  }
+  async function abreFaixa(e) {
+    if (!e || !e.runs || !e.runs.length) return false;
+    const F = await osfaixa(), i = info(e);
+    const meusMeses = F ? F.os.filter(o => o.al === M.al && o.s === 'e' && o.ex).map(o => o.ex.slice(0, 7)).sort() : [];
+    const fimDados = meusMeses.length ? meusMeses[meusMeses.length - 1] : new Date().toISOString().slice(0, 7);
+    const iniDados = meusMeses.length ? meusMeses[0] : somaMes(fimDados, -35);
+    const opMes = mesesEntre(iniDados, fimDados).reverse().map(m => `<option value="${m}">${mesTxt(m)}</option>`).join('');
+    const dlg = document.createElement('dialog'); dlg.className = 'relm';
+    dlg.innerHTML = `<form method="dialog">
+      <div class="topo"><h2>Relatório de faixa</h2><button type="button" class="fecha" aria-label="Fechar">✕</button></div>
+      <p>OS de limpeza de faixa executadas no que foi escolhido: número, equipe, data de execução, ativo inicial e final e a classe do trecho.</p>
+      <dl><dt>Alimentador</dt><dd>${esc(i.al)}${i.se ? ' · ' + esc(i.se) : ''}</dd>
+        <dt>Trecho${i.trechos.length > 1 ? 's' : ''}</dt><dd>${esc(i.trechos.length > 8 ? i.trechos.slice(0, 8).join(', ') + ` e mais ${i.trechos.length - 8}` : i.trechos.join(', '))}</dd>
+        <dt>Extensão</dt><dd>${nf(i.km, 2)} km</dd>
+        <dt>Dados</dt><dd>${F ? `OS de faixa (gerado ${esc(F.gerado || '')})` : '— (sem o arquivo de OS de faixa)'}</dd></dl>
+      <div class="per"><label>De<select name="de">${opMes}</select></label><label>Até<select name="ate">${opMes}</select></label></div>
+      <div class="atalhos" role="group" aria-label="Períodos prontos"><button type="button" data-p="12">Últimos 12 meses</button><button type="button" data-p="36">Últimos 36 meses</button><button type="button" data-p="tudo">Tudo</button></div>
+      <div class="nums" aria-live="polite"><div><b class="n-os">–</b><span>OS de faixa</span></div><div><b class="n-km">–</b><span>km de OS no escolhido</span></div><div><b class="n-tr">–</b><span>trechos com OS</span></div></div>
+      <p class="baixou" role="status" hidden></p>
+      <div class="acoes"><button type="button" class="cancela">Cancelar</button><button type="button" class="xls">Baixar <span class="lg">dados </span>(Excel)</button><button type="button" class="pdf">Baixar <span class="lg">relatório </span>(PDF)</button></div>
+    </form>`;
+    document.body.append(dlg);
+    const f = dlg.querySelector('form'), q = x => dlg.querySelector(x);
+    dlg.querySelectorAll('.fecha, .cancela').forEach(b => b.addEventListener('click', () => dlg.close()));
+    dlg.addEventListener('close', () => dlg.remove());
+    let r = null;
+    const lim = m => m < iniDados ? iniDados : m > fimDados ? fimDados : m;
+    const conta = () => {
+      let de = f.de.value || iniDados, ate = f.ate.value || fimDados;
+      if (de > ate) { [de, ate] = [ate, de]; f.de.value = de; f.ate.value = ate; }
+      r = coletaFaixa(e, de, ate, F);
+      q('.n-os').textContent = nf(r.tot.os); q('.n-km').textContent = nf(r.tot.km, 2); q('.n-tr').textContent = `${nf(r.tot.comOs)}/${nf(r.tot.trechos)}`;
+      dlg.querySelectorAll('.atalhos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.de === de && b.dataset.ate === ate)));
+    };
+    const prontos = { 12: [somaMes(fimDados, -11), fimDados], 36: [somaMes(fimDados, -35), fimDados], tudo: [iniDados, fimDados] };
+    dlg.querySelectorAll('.atalhos button').forEach(b => {
+      const [de, ate] = prontos[b.dataset.p]; b.dataset.de = lim(de); b.dataset.ate = ate;
+      b.addEventListener('click', () => { f.de.value = b.dataset.de; f.ate.value = b.dataset.ate; q('.baixou').hidden = true; conta(); });
+    });
+    [f.de, f.ate].forEach(x => x.addEventListener('change', () => { q('.baixou').hidden = true; conta(); }));
+    f.de.value = lim(prontos[36][0]); f.ate.value = fimDados;
+    conta();
+    const nomeArq = ext => `RELATORIO_FAIXA_${arq(i.al)}_${arq(e.nomes.length > 3 ? e.nomes.length + '_trechos' : e.nomes.join('-'))}_${r.de.replace('-', '')}-${r.ate.replace('-', '')}.${ext}`;
+    const age = async (b, faz) => {
+      b.disabled = true; const t0 = b.innerHTML, ok = q('.baixou'); b.textContent = 'Gerando…'; ok.hidden = true;
+      try { const nome = await faz(); ok.textContent = `Baixado: ${nome}`; ok.hidden = false; }
+      catch (err) { alert('Não foi possível gerar: ' + err.message); } finally { b.disabled = false; b.innerHTML = t0; }
+    };
+    q('.xls').addEventListener('click', ev => age(ev.currentTarget, async () => { conta(); const n = nomeArq('xlsx'); baixa(planilhaFaixa(e, r), n); return n; }));
+    q('.pdf').addEventListener('click', ev => age(ev.currentTarget, async () => { conta(); const n = nomeArq('pdf'); baixa(await relatorioFaixaPdf(e, r), n); return n; }));
+    f.addEventListener('submit', ev => ev.preventDefault());
+    dlg.showModal();
+    return true;
+  }
+  window.__relManut = { abre, abreFaixa, painel,
+    faixa: (e, de, ate) => osfaixa().then(F => coletaFaixa(e, de, ate, F)), coleta: (e, de, ate) => fontes().then(([EX, OC]) => coleta(e, de, ate, EX, OC)),
     pdf: (e, de, ate) => fontes().then(async ([EX, OC]) => relatorioPdf(e, coleta(e, de, ate, EX, OC), EX, OC)),
     xlsx: (e, de, ate) => fontes().then(([EX, OC]) => planilha(e, coleta(e, de, ate, EX, OC), EX, OC)) };
 })();

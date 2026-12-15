@@ -49,7 +49,7 @@
 // Roda depois de alimentador.js (window.__map, window.D). Os km são a soma dos vãos (D.vaos[i][8], metros).
 (function () {
   // pasta dos assets (o relatório vem dela, com a versão para o cache do navegador)
-  const BASE_JS = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, ''), V_REL = '20261125b';
+  const BASE_JS = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, ''), V_REL = '20261215a';
   // (02/12) Embutido no mapa do satélite (faixa-no-mapa.js): window.__faixaEnv = {map, D, box, pasta, abreOutro, carregaCroqui}
   // diz qual é o mapa Leaflet, o alimentador (D) e a caixa do mapa; sem ele, é a página do alimentador, como sempre.
   const ENV = window.__faixaEnv || null;
@@ -853,6 +853,7 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
   <p class="fx-rc-msg" id="fx-rc-msg" role="status"></p>
   <p class="fx-rc-loc" id="fx-rc-loc" hidden></p></div>` : ''}
   <button type="button" class="fx-rel" id="fx-rel" title="Manutenções executadas e ocorrências no que foi escolhido, num período (Excel e PDF)">${SVG.rel}Relatório de manutenção</button>
+  <button type="button" class="fx-rel" id="fx-relfx" title="OS de limpeza de faixa executadas no que foi escolhido: número, equipe, data, ativo inicial e final e a classe do trecho (Excel e PDF)">${SVG.rel}Relatório de faixa</button>
 </details>
 <button type="button" class="fx-croqui fx-sec" id="fx-croqui">${SVG.baixa}Baixar croqui</button>`;
   // sem teclado (celular) não há Ctrl+M: um botão pequeno, embaixo do olho, só em tela de toque
@@ -1452,21 +1453,23 @@ ${ENV && ENV.rc ? `<div class="fx-rc" id="fx-rc" role="group" aria-label="Reclas
     if (b.id === 'fx-rc-desf') { const ok = ENV.rc.desfaz(); rcMsg(ok ? 'Desfeita a última reclassificação.' : 'Nada a desfazer.'); return rcUi(); }
     if (b.id === 'fx-croqui') return croqui();
     if (b.id === 'fx-rel') return relatorio();
+    if (b.id === 'fx-relfx') return relatorio('faixa');
     if (b.id === 'fx-salva') return salvaFaixa();
     if (b.id === 'fx-lista') return listaFS(!fsPainel.classList.contains('aberta'));
   });
   // relatório de manutenção: relatorio-manutencao.js só agora (window.__relManut), com o escolhido no mapa
-  const carregaRel = () => window.__relManut ? Promise.resolve() : new Promise((ok, erro) => {
+  // (15/12) no mapa (window.__faixaEnv) quem carrega é faixa-no-mapa.js: com o D e a pasta do alimentador aberto
+  const carregaRel = () => (ENV && ENV.carregaRel) ? ENV.carregaRel().then(() => { if (!window.__relManut) throw new Error('relatório'); }) : window.__relManut ? Promise.resolve() : new Promise((ok, erro) => {
     const s = document.createElement('script'); s.src = BASE_JS + 'relatorio-manutencao.js?v=' + V_REL;
     s.onload = () => window.__relManut ? ok() : erro(new Error('relatório')); s.onerror = () => erro(new Error('relatório'));
     document.head.append(s);
   });
-  async function relatorio() {
+  async function relatorio(tipo) {
     const e = escolhaGeo();
     if (!e) { aviso('Escolha um trecho (ou uma parte) antes do relatório.'); return; }
-    const bt = $('fx-rel'); bt.disabled = true;
-    try { await carregaRel(); await window.__relManut.abre(e); }
-    catch (err) { aviso('Não foi possível abrir o relatório de manutenção.'); }
+    const bt = $(tipo === 'faixa' ? 'fx-relfx' : 'fx-rel'); bt.disabled = true;
+    try { await carregaRel(); await (tipo === 'faixa' ? window.__relManut.abreFaixa(e) : window.__relManut.abre(e)); }
+    catch (err) { aviso(`Não foi possível abrir o relatório de ${tipo === 'faixa' ? 'faixa' : 'manutenção'}.`); }
     finally { bt.disabled = false; }
   }
   // o escolhido para o relatório: nomes dos trechos, os em parte, metros e, de cada vão, as sequências de pedaços dentro
