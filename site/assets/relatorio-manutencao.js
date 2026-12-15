@@ -40,7 +40,13 @@
   });
   // (15/12) no mapa unificado faixa-no-mapa.js dá a pasta do alimentador (window.__relPasta); na página dele é a própria
   const PASTA = window.__relPasta || '';
-  const fontes = () => Promise.all([carrega(PASTA + 'executadas.js', 'EXECUTADAS'), carrega(PASTA + 'ocorrencias.js', 'OCORRENCIAS')]);
+  // (15/12) inspeções executadas (equipes ETO-IN): dados/trechos/<AL>.js, "inspecao" = {os: [...], vaos: {id do vão: [índices]}};
+  // só nos vãos do mapa unificado (índice 5 do vão = id do GIS); na página antiga (dados.js) não há
+  let INSP = null, inspP = null;
+  const carregaInsp = () => inspP || (inspP = (!M.al || !V.length || typeof V[0][5] !== 'number') ? Promise.resolve(null) :
+    fetch(new URL((PASTA || '') + '../../dados/trechos/' + encodeURIComponent(M.al) + '.js', location.href).href).then(r => (r.ok ? r.text() : ''))
+      .then(t => { try { const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); return (INSP = j.inspecao || null); } catch (e) { return null; } }).catch(() => null));
+  const fontes = () => Promise.all([carrega(PASTA + 'executadas.js', 'EXECUTADAS'), carrega(PASTA + 'ocorrencias.js', 'OCORRENCIAS'), carregaInsp()]).then(([EX, OC]) => [EX, OC]);
 
   // ---------- o escolhido no mapa e a regra de "no caminho" ----------
   // esc: { nomes, parte: {nome: true}, m, runs: [[vão, t0, t1]] } (window.__faixa.escolhaGeo, frações 0..1 do vão)
@@ -113,10 +119,27 @@
       });
       r.oc.sort((a, b) => a.abert < b.abert ? 1 : a.abert > b.abert ? -1 : 0);
     }
+    // inspeções executadas cujos vãos inspecionados passam no escolhido (km = a parte escolhida desses vãos)
+    r.insp = [];
+    if (INSP && INSP.vaos && Array.isArray(INSP.os)) {
+      const por = new Map();
+      e.runs.forEach(([i, t0, t1]) => {
+        const l = INSP.vaos[V[i][5]]; if (!l) return;
+        const m = (+V[i][8] || 0) * (t1 - t0), t = T[V[i][4]];
+        l.forEach(k => { const x = por.get(k) || por.set(k, { m: 0, tr: new Set() }).get(k); x.m += m; if (t) x.tr.add(t.nome); });
+      });
+      por.forEach((x, k) => {
+        const o = INSP.os[k]; if (!o) return;
+        const mm = (o.data || '').slice(0, 7); if (!mm || mm < de || mm > ate) return;
+        r.insp.push({ os: o.os_completa || o.os, equipe: o.eq || '', data: o.data, tipo: o.crit || '', km: x.m / 1000, trechos: [...x.tr] });
+      });
+      r.insp.sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0);
+    }
     // por mês, causas, serviços, ativos
-    r.meses = mesesEntre(de, ate).map(m => ({ m, os: 0, oc: 0, cons: 0, chi: 0 }));
+    r.meses = mesesEntre(de, ate).map(m => ({ m, os: 0, oc: 0, insp: 0, cons: 0, chi: 0 }));
     const im = new Map(r.meses.map((x, i) => [x.m, i]));
     r.os.forEach(s => { const i = im.get(s.data.slice(0, 7)); if (i !== undefined) r.meses[i].os++; });
+    r.insp.forEach(s => { const i = im.get(s.data.slice(0, 7)); if (i !== undefined) r.meses[i].insp++; });
     r.oc.forEach(o => { const i = im.get(o.abert.slice(0, 7)); if (i !== undefined) { const x = r.meses[i]; x.oc++; x.cons += o.cons; x.chi += o.chi; } });
     const conta = (l, k, f) => { const m = new Map(); l.forEach(x => { const c = k(x); const y = m.get(c) || m.set(c, { k: c, n: 0, cons: 0, chi: 0 }).get(c); y.n++; if (f) f(y, x); }); return [...m.values()].sort((a, b) => b.n - a.n || b.chi - a.chi); };
     r.causas = conta(r.oc, causaTxt, (y, o) => { y.cons += o.cons; y.chi += o.chi; });
@@ -129,6 +152,7 @@
       oc: r.oc.length, col: r.oc.filter(o => o.col).length, cons: r.oc.reduce((n, o) => n + o.cons, 0), chi: r.oc.reduce((n, o) => n + o.chi, 0),
       durMed: r.oc.length ? r.oc.reduce((n, o) => n + o.dur, 0) / r.oc.length : 0 };
     r.tot.prev = r.tot.os - r.tot.corr;
+    r.tot.insp = r.insp.length; r.tot.kmInsp = r.insp.reduce((n, s) => n + s.km, 0);
     return r;
   }
 
@@ -222,6 +246,7 @@
       ['Alimentador', i.al], ['Subestação', i.se], ['Trechos', i.trechos.join(', ')], ['Extensão escolhida (km)', +i.km.toFixed(3)],
       ['Municípios', i.muns.join(', ')], ['Período', `${mesTxt(r.de)} a ${mesTxt(r.ate)}`],
       ['Manutenções executadas (serviços)', r.tot.os], ['  OS (com as espelho)', r.tot.osNum], ['  Corretivas', r.tot.corr], ['  Preventivas', r.tot.prev],
+      ['Inspeções executadas (OS)', r.tot.insp], ['  km inspecionados no escolhido (soma)', +r.tot.kmInsp.toFixed(2)],
       ['Ocorrências', r.tot.oc], ['  Coletivas', r.tot.col],
       ['Duração média (min)', Math.round(r.tot.durMed)],
       ['Fora do relatório: OS sem ativo no mapa (alimentador, no período)', r.fora.osSemLocal],
@@ -229,6 +254,7 @@
       ['Fora do relatório: desligamentos do alimentador inteiro (DJ/SE)', r.fora.dj],
       ['Fora do relatório: ocorrências sem ponto (alimentador, no período)', r.fora.ocSemLocal],
       ['Fonte das manutenções', EX ? `OS executadas (OS status), ${br(EX.de)} a ${br(EX.ate)}` : 'não disponível'],
+      ['Fonte das inspeções', INSP ? `OS executadas das equipes de inspeção (ETO-IN), nos vãos inspecionados, gerado ${br(INSP.gerado)}` : 'não disponível (página antiga do alimentador)'],
       ['Fonte das ocorrências', OC ? `Crítica, ${mesTxt(OC.meses[0])} a ${mesTxt(OC.meses[OC.meses.length - 1])} (todas as causas)` : 'não disponível'],
       ['Critério', `Ativo a até ${TOL} m da rede escolhida e mais perto dela do que de outra parte da rede`],
       ['Gerado em', hojeTxt()]];
@@ -240,8 +266,10 @@
       { nome: 'Ocorrências', cols: [['Abertura', 17, 'd'], ['Abrangência', 16], ['Ativo', 14], ['Causa', 30], ['Subcausa', 44], ['Duração (min)', 13],
         ['Coletiva', 9], ['Programada', 11], ['Momentânea', 12], ['Trecho', 9], ['Latitude', 12], ['Longitude', 12]],
         linhas: r.oc.map(o => [o.abert, abrTxt(o.abr), o.ativo, o.causa, o.sub, o.dur, o.col ? 'Sim' : 'Não', o.prog ? 'Sim' : 'Não', o.mom ? 'Sim' : 'Não', o.trecho, o.lat, o.lon]) },
-      { nome: 'Por mês', cols: [['Mês', 10], ['Manutenções', 13], ['Ocorrências', 12]],
-        linhas: r.meses.map(x => [mesTxt(x.m), x.os, x.oc]) },
+      { nome: 'Inspeções', cols: [['Data de execução', 14, 'd'], ['OS', 24], ['Equipe', 14], ['Tipo de inspeção', 22], ['Trechos', 40], ['km inspecionados no escolhido', 16, 'n2']],
+        linhas: r.insp.map(s => [s.data, s.os, s.equipe, s.tipo, s.trechos.join(', '), +s.km.toFixed(3)]) },
+      { nome: 'Por mês', cols: [['Mês', 10], ['Manutenções', 13], ['Inspeções', 11], ['Ocorrências', 12]],
+        linhas: r.meses.map(x => [mesTxt(x.m), x.os, x.insp, x.oc]) },
       { nome: 'Por ativo', cols: [['Ativo', 14], ['Tipo', 16], ['Trecho', 9], ['Manutenções', 13], ['Ocorrências', 12], ['Última manutenção', 17, 'd'], ['Última ocorrência', 17, 'd']],
         linhas: r.ativos.map(a => [a.cod, a.tipo, a.trecho, a.os, a.oc, a.ultOs, a.ultOc]) }]);
   }
@@ -473,8 +501,9 @@
     // números
     const cards = [['Manutenções executadas', nf(r.tot.os), `${nf(r.tot.corr)} corretiva${r.tot.corr === 1 ? '' : 's'} · ${nf(r.tot.prev)} preventiva${r.tot.prev === 1 ? '' : 's'}`],
       ['Ocorrências', nf(r.tot.oc), `${nf(r.tot.col)} coletiva${r.tot.col === 1 ? '' : 's'} · ${nf(r.tot.oc - r.tot.col)} individua${r.tot.oc - r.tot.col === 1 ? 'l' : 'is'}`],
+      ['Inspeções executadas', nf(r.tot.insp), `${nf(r.tot.kmInsp, 1)} km inspecionados no escolhido`],
       ['Duração média', `${nf(r.tot.durMed)} min`, 'das ocorrências no caminho']];
-    const cw = (CW - 2 * 8) / 3;
+    const cw = (CW - 3 * 8) / 4;
     cards.forEach(([k, v, s], j) => {
       const x = MG + j * (cw + 8);
       pdf.ret(x, y, cw, 62, COR.fundo); pdf.ret(x, y, cw, 3, j < 1 ? COR.laranja : COR.verm);
@@ -521,6 +550,10 @@
     titulo('Manutenções executadas', `${nf(r.tot.os)} serviço${r.tot.os === 1 ? '' : 's'} · ${nf(r.tot.osNum)} OS`);
     tabela([['Data', 46, 'l'], ['OS', 112, 'l'], ['Esp.', 24, 'r'], ['Serviço', 88, 'l', 'w'], ['Ativo', 56, 'l'], ['Trecho', 36, 'l'], ['Descrição', CW - 362, 'l', 'w']],
       r.os.map(s => [br(s.data), s.os, s.espelho.length ? '+' + s.espelho.length : '', `${nomeTipo(s.tipo)} (${classe(s.tipo).toLowerCase()})`, s.ativo, s.trecho, s.desc]), { vazio: 'Nenhuma manutenção executada no caminho, no período.' });
+    titulo('Inspeções executadas', `${nf(r.tot.insp)} OS · ${nf(r.tot.kmInsp, 1)} km`);
+    tabela([['Data', 50, 'l'], ['OS', 112, 'l'], ['Equipe', 64, 'l'], ['Tipo de inspeção', 96, 'l'], ['Trechos', CW - 372, 'l', 'w'], ['km', 50, 'r']],
+      r.insp.map(s => [br(s.data), s.os, s.equipe, s.tipo, s.trechos.join(', '), nf(s.km, 2)]),
+      { vazio: INSP ? 'Nenhuma inspeção executada no caminho, no período.' : 'Sem os dados de inspeção nesta página (use o mapa).' });
     titulo('Ocorrências', `${nf(r.tot.oc)} no caminho`);
     tabela([['Abertura', 72, 'l'], ['Abrangência', 80, 'l', 'w'], ['Ativo', 56, 'l'], ['Causa · subcausa', CW - 290, 'l', 'w'], ['Dur. (min)', 44, 'r'], ['Trecho', 38, 'l']],
       r.oc.map(o => [`${br(o.abert)} ${o.abert.slice(11, 16)}`, abrTxt(o.abr), o.ativo, causaTxt(o) + (o.prog ? ' (programada)' : ''), nf(o.dur), o.trecho]),
@@ -530,6 +563,7 @@
     titulo('Fontes e critérios');
     const notas = [
       `Manutenções: OS executadas (OS status, corretivas MC e preventivas MP)${EX ? `, de ${br(EX.de)} a ${br(EX.ate)}` : ' (sem dados neste alimentador)'}. OS espelho (o mesmo serviço aberto pela distribuidora e pela contratada: mesmo tipo, ativo, data e descrição) contam uma vez; a coluna "Esp." traz quantas espelho a OS tem (os números estão no Excel).`,
+      `Inspeções: OS executadas das equipes de inspeção (ETO-IN) desde 2022, pelos vãos inspecionados que passam na rede escolhida${INSP ? ` (gerado ${br(INSP.gerado)})` : ' (sem dados nesta página)'}; os km são a parte escolhida desses vãos.`,
       `Ocorrências: Crítica, todas as causas${OC ? `, de ${mesTxt(OC.meses[0])} a ${mesTxt(OC.meses[OC.meses.length - 1])}` : ' (sem dados neste alimentador)'}. O ponto é o do ativo da ocorrência (chave da rede ou transformador do GIS).`,
       `No caminho: o ativo fica a até ${TOL} m da rede escolhida e não mais perto de outra parte da rede.`,
       `Fora do relatório (no período): ${nf(r.fora.dj)} desligamento(s) do alimentador inteiro (DJ/SE, sem lugar na rede); ${nf(r.fora.ocSemLocal)} ocorrência(s) do alimentador sem ponto; ${nf(r.fora.osSemLocal)} OS do alimentador sem ativo no mapa; ${nf(r.fora.deop)} OS "NAE DEOP" no caminho com data padrão (03/01/2025).`];
@@ -566,7 +600,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
 .relm .atalhos{display:flex;flex-wrap:wrap;gap:var(--s2,8px)}
 .relm .atalhos button{font:600 var(--t-sm,13px) var(--f-body,system-ui);min-height:40px;padding:0 var(--s3,12px);border-radius:999px;border:1px solid var(--line-forte,var(--line));background:none;color:var(--fg);cursor:pointer}
 .relm .atalhos button:hover{background:var(--hover)}.relm .atalhos button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.relm .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2,8px)}
+.relm .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2,8px)}
 .relm .nums div{padding:var(--s2,8px) var(--s3,12px);border-radius:var(--r2,10px);background:var(--hover)}
 .relm .nums b{display:block;font:700 18px/1.2 var(--f-mono,monospace);font-variant-numeric:tabular-nums}.relm .nums span{font-size:var(--t-xs,12px);color:var(--muted)}
 .relm .aviso{color:var(--accent)}.relm .baixou{color:var(--fg);font-weight:600}
@@ -593,7 +627,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     const dlg = document.createElement('dialog'); dlg.className = 'relm';
     dlg.innerHTML = `<form method="dialog">
       <div class="topo"><h2>Relatório de manutenção</h2><button type="button" class="fecha" aria-label="Fechar">✕</button></div>
-      <p>O que foi escolhido no mapa, no período: manutenções executadas e ocorrências cujo ativo fica no caminho (até ${TOL} m da rede escolhida).</p>
+      <p>O que foi escolhido no mapa, no período: manutenções executadas e ocorrências cujo ativo fica no caminho (até ${TOL} m da rede escolhida) e as inspeções executadas nos trechos escolhidos.</p>
       <dl><dt>Alimentador</dt><dd>${esc(i.al)}${i.se ? ' · ' + esc(i.se) : ''}</dd>
         <dt>Trecho${i.trechos.length > 1 ? 's' : ''}</dt><dd>${esc(i.trechos.length > 8 ? i.trechos.slice(0, 8).join(', ') + ` e mais ${i.trechos.length - 8}` : i.trechos.join(', '))}</dd>
         <dt>Extensão</dt><dd>${nf(i.km, 2)} km</dd>
@@ -601,7 +635,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
       <div class="per"><label>De<select name="de">${opMes}</select></label><label>Até<select name="ate">${opMes}</select></label></div>
       <div class="atalhos" role="group" aria-label="Períodos prontos">
         <button type="button" data-p="12">Últimos 12 meses</button><button type="button" data-p="ano">Ano ${fimDados.slice(0, 4)}</button><button type="button" data-p="oc">Meses com ocorrências</button><button type="button" data-p="tudo">Tudo</button></div>
-      <div class="nums" aria-live="polite"><div><b class="n-os">–</b><span class="r-os">manutenções</span></div><div><b class="n-oc">–</b><span class="r-oc">ocorrências</span></div><div><b class="n-dur">–</b><span>duração média (min)</span></div></div>
+      <div class="nums" aria-live="polite"><div><b class="n-os">–</b><span class="r-os">manutenções</span></div><div><b class="n-oc">–</b><span class="r-oc">ocorrências</span></div><div><b class="n-insp">–</b><span>inspeções</span></div><div><b class="n-dur">–</b><span>duração média (min)</span></div></div>
       <p class="aviso" hidden></p>
       <p class="baixou" role="status" hidden></p>
       <div class="acoes"><button type="button" class="cancela">Cancelar</button><button type="button" class="xls">Baixar <span class="lg">dados </span>(Excel)</button><button type="button" class="pdf">Baixar <span class="lg">relatório </span>(PDF)</button></div>
@@ -623,7 +657,7 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     const conta = () => {
       const [de, ate, nota] = periodo();
       r = coleta(e, de, ate, EX, OC);
-      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-dur').textContent = r.tot.oc ? nf(r.tot.durMed) : '–';
+      q('.n-os').textContent = nf(r.tot.os); q('.n-oc').textContent = nf(r.tot.oc); q('.n-dur').textContent = r.tot.oc ? nf(r.tot.durMed) : '–'; q('.n-insp').textContent = nf(r.tot.insp);
       q('.r-os').textContent = r.tot.os === 1 ? 'manutenção' : 'manutenções'; q('.r-oc').textContent = r.tot.oc === 1 ? 'ocorrência' : 'ocorrências';
       const sem = OC ? r.meses.filter(x => !OC.meses.includes(x.m)).length : r.meses.length, av = q('.aviso');
       const semOs = EX && EX.de && de < EX.de.slice(0, 7) ? `Manutenções só a partir de ${br(EX.de)}. ` : '';
@@ -932,7 +966,9 @@ dialog.relm::backdrop{background:rgb(10 14 17 / .5)}
     return true;
   }
   window.__relManut = { abre, abreFaixa, painel,
-    faixa: (e, de, ate) => osfaixa().then(F => coletaFaixa(e, de, ate, F)), coleta: (e, de, ate) => fontes().then(([EX, OC]) => coleta(e, de, ate, EX, OC)),
+    faixa: (e, de, ate) => osfaixa().then(F => coletaFaixa(e, de, ate, F)),
+    faixaPdf: (e, de, ate) => osfaixa().then(F => relatorioFaixaPdf(e, coletaFaixa(e, de, ate, F))),
+    faixaXlsx: (e, de, ate) => osfaixa().then(F => planilhaFaixa(e, coletaFaixa(e, de, ate, F))), coleta: (e, de, ate) => fontes().then(([EX, OC]) => coleta(e, de, ate, EX, OC)),
     pdf: (e, de, ate) => fontes().then(async ([EX, OC]) => relatorioPdf(e, coleta(e, de, ate, EX, OC), EX, OC)),
     xlsx: (e, de, ate) => fontes().then(([EX, OC]) => planilha(e, coleta(e, de, ate, EX, OC), EX, OC)) };
 })();

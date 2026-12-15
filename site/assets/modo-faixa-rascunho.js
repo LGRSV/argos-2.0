@@ -49,7 +49,7 @@
 // Roda depois de alimentador.js (window.__map, window.D). Os km são a soma dos vãos (D.vaos[i][8], metros).
 (function () {
   // pasta dos assets (o relatório vem dela, com a versão para o cache do navegador)
-  const BASE_JS = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, ''), V_REL = '20261215a';
+  const BASE_JS = ((document.currentScript && document.currentScript.src) || '').replace(/[^/?#]*([?#].*)?$/, ''), V_REL = '20261215b';
   // (02/12) Embutido no mapa do satélite (faixa-no-mapa.js): window.__faixaEnv = {map, D, box, pasta, abreOutro, carregaCroqui}
   // diz qual é o mapa Leaflet, o alimentador (D) e a caixa do mapa; sem ele, é a página do alimentador, como sempre.
   const ENV = window.__faixaEnv || null;
