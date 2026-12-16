@@ -977,10 +977,10 @@
     // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js, o padrão desde 03/12) ou a página completa antiga
     const ab = document.createElement('div');
     ab.className = 'st-cfg-ab';
-    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="mapa">No mapa (padrão)</option><option value="pagina">Página completa (a antiga)</option></select></label>';
+    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="pagina">Página completa (a antiga, padrão)</option><option value="mapa">No mapa (a nova)</option></select></label>';
     const sel = ab.querySelector('select');
     sel.value = alAbrir();
-    sel.addEventListener('change', () => { lsSet('st-al-abrir2', sel.value); });
+    sel.addEventListener('change', () => { lsSet('st-al-abrir3', sel.value); });
     raiz.append(ab);
     // (04/12, pedido do dono) as solicitações também fora da camada Faixa (desligado: só com a Faixa, como antes)
     const so = document.createElement('div');
@@ -4710,7 +4710,10 @@
   // (03/12, pedido do dono: "unificar a visão dos alimentadores com a página inicial do mapa") o padrão passa a ser NO MAPA
   // (alimentador-no-mapa.js, com os trechos da mesma classificação do mapa: dados/trechos/<COD>.js); a página completa antiga
   // fica no link do painel e nas Configurações. Chave nova ('st-al-abrir2'): a escolha antiga ('pagina' era o padrão) não vale
-  const alAbrir = () => (lsGet('st-al-abrir2') === 'pagina' ? 'pagina' : 'mapa');
+  // (16/12, pedido do dono: "vou dar preferência para sempre abrir na antiga") o padrão volta a ser a PÁGINA COMPLETA antiga;
+  // chave nova ('st-al-abrir3') para a escolha guardada antes ('st-al-abrir2') não valer: todos abrem na antiga, e quem
+  // escolher 'No mapa' nas Configurações fica com a nova
+  const alAbrir = () => (lsGet('st-al-abrir3') === 'mapa' ? 'mapa' : 'pagina');
   function abreAl(cod, modo) {
     if (!cod || !map || estado !== 'on') return false;
     if (alAbrir() === 'mapa') { if (sob) tiraSob(sob, false); return abreAlMapa(cod, modo); }
