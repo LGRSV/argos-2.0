@@ -954,6 +954,20 @@
     '.st-cfg-ab{margin-top:10px;padding-top:10px;border-top:1px solid var(--cartao-borda,rgba(255,255,255,.16))}.st-cfg-ab label{display:flex;flex-direction:column;gap:4px;font:600 var(--t-sm,13px)/1.2 var(--f-body,sans-serif)}.st-cfg-ab select{padding:6px 8px;border-radius:7px;border:1px solid var(--cartao-borda,rgba(255,255,255,.25));background:rgba(255,255,255,.08);color:inherit;font:inherit}.st-cfg-ab option{color:#111}' +
     '.st-chipsdir{position:absolute;right:60px;top:12px;z-index:12;display:flex;justify-content:flex-end;max-width:calc(100% - 560px);pointer-events:none}.st-chipsdir>.alm-chips{pointer-events:auto;justify-content:flex-end}' +
     '@media (max-width:900px){.st-chipsdir{max-width:calc(100% - 190px)}}' +
+    // (21/12) o chip da Clássica (chipPag): o mesmo desenho dos chips da visão nova (as regras de alimentador-no-mapa.js, aqui
+    // também porque a Clássica abre sem ele)
+    '.alm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.alm-chips[hidden]{display:none}' +
+    '.alm-c2{pointer-events:auto;display:inline-flex;align-items:center;height:36px;border-radius:999px;background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);' +
+    'border:1px solid var(--vidro-borda,rgba(255,255,255,.14));box-shadow:0 2px 8px rgb(0 0 0 / .35),inset 0 -3px 0 var(--c,transparent);color:#f3f4f4}' +
+    '.alm-c2.at{border-color:#fff;box-shadow:0 2px 8px rgb(0 0 0 / .35),0 0 0 1px #fff,inset 0 -3px 0 var(--c,transparent)}' +
+    '.alm-c2 button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;height:36px;color:inherit}.alm-c2 button:disabled{cursor:progress;opacity:.7}' +
+    '.alm-c2 .alm-c2o{width:36px;padding-left:4px;border-radius:999px 0 0 999px}.alm-c2o svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '#mapa-to .alm-c2o svg{width:18px;height:18px;min-height:0;max-height:none;max-width:none;margin:0}' +
+    '.alm-c2 .alm-c2n{padding:0 6px;font:600 13px/36px var(--f-mono,"IBM Plex Mono",monospace);letter-spacing:.01em}' +
+    '.alm-c2 .alm-c2x{width:32px;padding-right:4px;border-radius:0 999px 999px 0;font:400 18px/1 var(--f-body,sans-serif);color:rgb(243 244 244 / .75)}' +
+    '.alm-c2 button:hover{background:rgb(255 255 255 / .1)}.alm-c2 .alm-c2x:hover{color:#fff}.alm-c2 button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:-2px}' +
+    '.alm-c2.off .alm-c2n{opacity:.55;text-decoration:line-through}.alm-c2.off .alm-c2o{color:rgb(243 244 244 / .6)}' +
+    '@media (max-width:640px){.alm-c2,.alm-c2 button{height:40px}.alm-c2 .alm-c2n{line-height:40px}}' +
     '.st-eng{position:absolute;right:12px;top:12px;z-index:12;display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;padding:0;border-radius:var(--r2,10px);border:1px solid var(--vidro-borda,rgba(255,255,255,.12));background:var(--vidro,rgba(15,20,23,.82));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:var(--sh-vidro,0 2px 8px rgb(0 0 0 / .35));color:var(--vidro-fg,#f3f4f4);cursor:pointer}.st-eng[hidden]{display:none}' +
     '.st-eng svg{display:block;width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}' +
     '.st-eng:hover,.st-eng[aria-expanded="true"]{background:var(--vidro-hover,rgba(255,255,255,.18))}.st-eng:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
@@ -974,10 +988,11 @@
   function corpoConfig() {
     const raiz = document.createElement('div');
     raiz.className = 'st-cfg-corpo';
-    // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js, o padrão desde 03/12) ou a página completa antiga
+    // (02/12) Abrir alimentador: no mapa (alimentador-no-mapa.js) ou a página completa, a "Clássica" (21/12, o nome que o
+    // João usa; desde 16/12 o padrão)
     const ab = document.createElement('div');
     ab.className = 'st-cfg-ab';
-    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="pagina">Página completa (a antiga, padrão)</option><option value="mapa">No mapa (a nova)</option></select></label>';
+    ab.innerHTML = '<label><span>Abrir alimentador</span><select aria-label="Abrir alimentador"><option value="pagina">Clássica (padrão)</option><option value="mapa">No mapa (nova)</option></select></label>';
     const sel = ab.querySelector('select');
     sel.value = alAbrir();
     sel.addEventListener('change', () => { lsSet('st-al-abrir3', sel.value); });
@@ -3954,6 +3969,8 @@
     '.alc-h>div{flex:1;min-width:0}.alc-h small{display:block;font:600 10.5px/1.2 var(--f-body,sans-serif);letter-spacing:.09em;text-transform:uppercase;color:rgb(243 244 244 / .62)}' +
     '.alc-h h3{margin:3px 0 0;font:600 19px/1.15 var(--f-mono,"IBM Plex Mono",monospace);letter-spacing:.01em;color:#fff}' +
     '.alc-h p{margin:3px 0 0;color:rgb(243 244 244 / .72);font-size:12.5px}' +
+    '.alc-outros{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:3px}.alc-outros button{all:unset;cursor:pointer;padding:1px 6px;border-radius:6px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .2);font:600 11.5px/1.5 var(--f-mono,monospace);color:rgb(243 244 244 / .65)}' +
+    '.alc-outros button:hover{background:rgb(255 255 255 / .1);color:#fff}.alc-outros button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:1px}' +
     '.alc-x{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-4px 0 0;padding:0;border:0;border-radius:8px;background:none;color:rgb(243 244 244 / .75);font:400 22px/1 sans-serif;cursor:pointer}' +
     '.alc-x:hover{background:var(--vidro-hover,rgba(255,255,255,.1));color:#fff}' +
     '.alc-c{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 14px 4px;display:grid;gap:10px}' +
@@ -4073,6 +4090,7 @@
           zoomAl(cartaoCod); if (!alInt) { alFixo = cartaoCod; poeRealceLinha(); } return;
         }
         if (b.dataset.acao === 'fecha-al') { fechaAl(true); return; }
+        if (b.dataset.acao === 'ativa-al') { if (ALM && ALM.ativaCod) ALM.ativaCod(b.dataset.c); return; }
         if (b.dataset.acao === 'abre') { abreAl(cartaoCod); return; }
         if (b.dataset.acao === 'faixa') { abreAl(cartaoCod, 'faixa'); return; }
         if (b.dataset.acao === 'mais') { cartaoAl.dataset.todas = '1'; enchCartao(); return; }
@@ -4324,14 +4342,17 @@
     const topoH = integ ? (blocos ? '<div data-alm="topo"></div>' : `<div>${espera('abrindo o alimentador…')}</div>`) : '', listaH = blocos ? '<div data-alm="lista"></div>' : '';
     const corpo = aba === 'os' ? linhasH + blocoOs(cod) : aba === 'nae' ? linhasH + (blocos ? '<p class="alc-r"><em>NAE de cada trecho: a coluna NAE da lista (Ordem: NAE).</em></p>' + listaH : '')
       : aba === 'fogo' ? blocoFogo(cod) : topoH + kmH + linhasH + listaH;
+    // (21/12, pedido do João) com vários abertos: o do painel em destaque (h3) e os outros ao lado, menores (tocar troca o do painel)
+    const outros = integ && ALM ? ALM.lista().filter(c => c !== cod) : [];
     cartaoAl.innerHTML = `<header class="alc-h"><div><small>Alimentador</small><h3>${esc(cod)}</h3>` +
-      `<p>${esc([se, P && P[4] ? 'polo ' + P[4] : ''].filter(Boolean).join(' · ') || ' ')}</p></div>` +
+      `<p>${esc([se, P && P[4] ? 'polo ' + P[4] : ''].filter(Boolean).join(' · ') || ' ')}</p>` +
+      (outros.length ? `<span class="alc-outros">${outros.map(c => `<button type="button" data-acao="ativa-al" data-c="${esc(c)}" title="Ver ${esc(c)} no painel">${esc(c)}</button>`).join('')}</span>` : '') + '</div>' +
       `<button type="button" class="alc-x" aria-label="${integ ? 'Esconder o painel (o alimentador continua no mapa)' : 'Fechar o cartão (Esc)'}" title="${integ ? 'Esconder o painel: o alimentador continua no mapa; o nome no chip traz o painel de volta' : 'Fechar (Esc)'}">×</button></header>` +
       `<nav class="alc-abas" role="tablist" aria-label="O que mostrar no painel">${ABAS.map(([k, t]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${k === aba}">${t}</button>`).join('')}</nav>` +
       `<div class="alc-c" role="tabpanel">` +
       `${muns.length ? `<div class="alc-mun" aria-label="Municípios">${muns.slice(0, 6).map(x => `<span>${esc(x.m.nome)}</span>`).join('')}${muns.length > 6 ? `<span>+${muns.length - 6}</span>` : ''}</div>` : ''}` +
       corpo +
-      `<a class="alc-antiga" href="${urlAntiga}" target="_blank" rel="noopener" title="A página do alimentador de antes (classificação do ARGOS 1.0, croqui, relatórios), numa aba nova">abrir página completa ↗</a></div>` +
+      `<a class="alc-antiga" href="${urlAntiga}" target="_blank" rel="noopener" title="A Clássica: a página completa do alimentador (croqui, relatórios), numa aba nova">abrir na Clássica ↗</a></div>` +
       `<div class="alc-b"><button type="button" data-acao="zoom">${IC_ZOOM}Zoom na rede</button>` +
       (integ ? '<button type="button" data-acao="fecha-al" title="Fechar o alimentador e voltar ao mapa como estava (Esc)">Fechar alimentador</button>'
         : `<button type="button" data-acao="faixa" title="Abrir o alimentador aqui no mapa, já no modo Faixa (limpeza de faixa por trecho)">${IC_FX}Faixa <kbd>${MAC_M}</kbd></button>` +
@@ -4614,7 +4635,7 @@
   const urlAlP = (cod, extra) => `alimentadores/${encodeURIComponent(cod)}/?cheia=1${extra || ''}`;
   function abreAlPag(cod, modo) {
     poeAlcEstilo();
-    if (sob && sob.cod === cod && !modo) return true;     // clique repetido não recomeça
+    if (sob && sob.cod === cod && !modo) { if (sob.oculto) esconde(sob, false); return true; }   // clique repetido não recomeça (escondido: volta)
     if (sob) tiraSob(sob, false);
     const r = caixaSat.getBoundingClientRect(), c = map.containerPointToLatLng([-r.left, -r.top]);
     const vista = `&vista=${c.lat.toFixed(6)},${c.lng.toFixed(6)},${map.getZoom().toFixed(4)}` + (modo ? '&modo=' + modo : '');
@@ -4631,6 +4652,7 @@
     (document.fullscreenElement || document.webkitFullscreenElement || document.body).append(fr);
     caixaSat.style.cursor = 'progress';
     s.aviso = setTimeout(() => { if (sob === s && !s.on) avisoSob(`Abrindo ${cod}${modo === 'faixa' ? ' no modo Limpeza de faixa' : ''}…`); }, 250);
+    chipPag();
     return true;
   }
   function recebeSob(s, d) {
@@ -4641,6 +4663,7 @@
       tempos.alPronto = performance.now() - s.t0;
       s.fr.removeAttribute('aria-hidden');
       s.fr.classList.add('on');
+      chipPag();
       caixaSat.style.cursor = '';
       realca(null); balao.hidden = true;
       const fim = () => {
@@ -4650,6 +4673,7 @@
       };
       if (calmo()) fim(); else setTimeout(fim, 200);
     } else if (d.tipo === 'sai') fechaAl();
+    else if (d.tipo === 'esconde') esconde(s, true);      // (21/12) o olho do chip da Clássica (telacheia.js)
     else if (d.tipo === 'limpa') limpaAl(d.vista);
   }
   // o ✕ do aberto no menu Alimentadores dele (selecionados.js): fecha o quadro e o satélite fica na vista em que estava o
@@ -4703,8 +4727,49 @@
       (v || caixaSat).focus({ preventScroll: true });
     }
     if (suave && s.on && !calmo()) setTimeout(() => fr.remove(), 200); else fr.remove();
+    chipPag();
   }
   function fechaAlPag() { const s = sob; if (!s) return false; tiraSob(s, true); return true; }
+  // (21/12, pedido do João) a Clássica aberta também ganha o chip [olho CÓDIGO ×] da visão nova, ao lado da engrenagem: o
+  // olho esconde e mostra o quadro (o alimentador continua aberto; escondido, o mapa geral fica à mão), o nome mostra, o ×
+  // fecha (fechaAlPag). Com o quadro à vista, o mesmo chip fica no alto do mapa dele (telacheia.js: pede 'esconde' e 'sai')
+  const OLHO_PAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OLHO_PAG_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  let pagChips = null;
+  function chipPag() {
+    const s = sob;
+    if (!s) { if (pagChips) { pagChips.remove(); pagChips = null; } return; }
+    if (!pagChips) {
+      pagChips = document.createElement('div');
+      pagChips.className = 'alm-chips st-pagchips';
+      pagChips.setAttribute('role', 'group');
+      pagChips.setAttribute('aria-label', 'Alimentador aberto na Clássica');
+      pagChips.addEventListener('click', e => {
+        const b = e.target.closest('button[data-pag]');
+        if (!b || b.disabled || !sob) return;
+        e.stopPropagation();
+        if (b.dataset.pag === 'x') fechaAlPag(); else esconde(sob, b.dataset.pag === 'olho' ? !sob.oculto : false);
+      });
+      ['pointerdown', 'dblclick', 'wheel'].forEach(ev => pagChips.addEventListener(ev, e => e.stopPropagation()));
+    }
+    let d = caixa && caixa.querySelector('.st-chipsdir');
+    if (!d && caixa && engBt) { d = document.createElement('div'); d.className = 'st-chipsdir'; engBt.before(d); }
+    if (d && pagChips.parentNode !== d) d.prepend(pagChips);
+    const vis = !s.oculto, c = esc(s.cod), carregando = !s.on ? ' disabled' : '';
+    pagChips.innerHTML = `<div class="alm-c2 at${vis ? '' : ' off'}"><button type="button" class="alm-c2o" data-pag="olho" aria-pressed="${vis}" aria-label="${vis ? 'Esconder' : 'Mostrar'} a Clássica de ${c}" title="${vis ? 'Esconder a Clássica: o mapa geral aparece e o alimentador continua aberto' : 'Mostrar a Clássica de ' + c}"${carregando}>${vis ? OLHO_PAG : OLHO_PAG_X}</button>` +
+      `<button type="button" class="alm-c2n" data-pag="mostra" title="${vis ? c + ' aberto na Clássica' : 'Mostrar a Clássica de ' + c}"${carregando}>${c}${s.on ? '' : '…'}</button>` +
+      `<button type="button" class="alm-c2x" data-pag="x" aria-label="Fechar ${c}" title="Fechar ${c}">×</button></div>`;
+  }
+  function esconde(s, sim) {
+    if (sob !== s || !s.on) return;
+    const fr = s.fr, foco = sim && (fr.contains(document.activeElement) || document.activeElement === fr);
+    s.oculto = sim;
+    fr.classList.toggle('on', !sim);
+    if (sim) fr.setAttribute('aria-hidden', 'true'); else fr.removeAttribute('aria-hidden');
+    chipPag();
+    if (foco) { const b = pagChips && pagChips.querySelector('[data-pag="olho"]'); (b || caixaSat).focus({ preventScroll: true }); }
+    else if (!sim) try { fr.contentWindow.focus(); } catch (e) { /* já saiu */ }
+  }
 
   // (02/12, pedido do dono: "restaura aquele painel do alimentador anterior") Abrir alimentador: pagina completa ou no mapa.
   // (03/12, pedido do dono: "unificar a visão dos alimentadores com a página inicial do mapa") o padrão passa a ser NO MAPA

@@ -66,7 +66,32 @@ body.tela-cheia .panel .barra-linha{display:grid;grid-template-columns:minmax(0,
   body.tela-cheia .panel>:is(.busca,.barra-busca){grid-column:1;grid-row:1}
   body.tela-cheia .panel>.tc-fecha-gaveta{grid-column:2;grid-row:1}
 }
-@media (prefers-reduced-motion:no-preference){.tc-ctl button,.tc-fecha-gaveta,.tc-aba{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}}`;
+@media (prefers-reduced-motion:no-preference){.tc-ctl button,.tc-fecha-gaveta,.tc-aba{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}}
+/* (21/12) o código e a SE no alto da gaveta, na linha do ✕ (os selecionados ao lado, menores); a barra de busca desce */
+.tc-tit{display:none}
+body.tela-cheia .tc-tit{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2);min-width:0;align-self:center;font:500 var(--t-sm)/1.3 var(--f-body);color:var(--muted)}
+.tc-tit b{font:600 var(--t-lg)/1.2 var(--f-mono);color:var(--fg)}
+.tc-tit small{font:500 var(--t-xs)/1.3 var(--f-mono)}
+body.tela-cheia .panel{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s2)}
+body.tela-cheia .panel>*{grid-column:1/-1}
+body.tela-cheia .panel>.tc-tit{grid-column:1;grid-row:1}
+body.tela-cheia .panel>.tc-fecha-gaveta{grid-column:2;grid-row:1}
+body.tela-cheia .panel>.tc-tit~:is(.busca,.barra-busca){grid-column:1/-1;grid-row:auto}
+/* (21/12) no quadro do satélite: o chip [olho CÓDIGO ×] no alto à direita do mapa, o mesmo da visão nova (alimentador-no-mapa.js) */
+.tc-chip{position:absolute;top:12px;right:12px;z-index:1000}
+@media (min-width:701px) and (max-width:999px){body.tela-cheia.tc-gaveta .tc-chip{right:calc(min(420px,92vw) + 12px)}}
+.alm-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+.alm-c2{pointer-events:auto;display:inline-flex;align-items:center;height:36px;border-radius:999px;background:var(--vidro,rgba(15,20,23,.86));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border:1px solid var(--vidro-borda,rgba(255,255,255,.14));box-shadow:0 2px 8px rgb(0 0 0 / .35);color:#f3f4f4}
+.alm-c2.at{border-color:#fff;box-shadow:0 2px 8px rgb(0 0 0 / .35),0 0 0 1px #fff}
+.alm-c2 button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;height:36px;color:inherit}
+.alm-c2 .alm-c2o{width:36px;padding-left:4px;border-radius:999px 0 0 999px}
+.alm-c2o svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alm-c2 .alm-c2n{padding:0 6px;font:600 13px/36px var(--f-mono,"IBM Plex Mono",monospace);letter-spacing:.01em}
+.alm-c2 .alm-c2x{width:32px;padding-right:4px;border-radius:0 999px 999px 0;font:400 18px/1 var(--f-body,sans-serif);color:rgb(243 244 244 / .75)}
+.alm-c2 button:hover{background:rgb(255 255 255 / .1)}.alm-c2 .alm-c2x:hover{color:#fff}
+.alm-c2 button:focus-visible{outline:2px solid var(--foco-mapa,#fde047);outline-offset:-2px}
+@media (max-width:640px){.alm-c2,.alm-c2 button{height:40px}.alm-c2 .alm-c2n{line-height:40px}}`;
   document.head.append(css);
 
   // os dois ícones ficam no botão e o CSS mostra um ou outro (aria-pressed): trocar o HTML durante o clique soltava o alvo do clique,
@@ -121,6 +146,19 @@ body.tela-cheia .panel .barra-linha{display:grid;grid-template-columns:minmax(0,
   fecha.setAttribute('aria-label', 'Fechar painel');
   fecha.addEventListener('click', () => gaveta(false, true));
   painel.prepend(fecha);
+  // (21/12, pedido do João) "CÓDIGO · SE" no alto da gaveta (na tela cheia o cabeçalho da página fica escondido); os
+  // alimentadores selecionados (selecionados.js) ao lado, menores
+  const M = (window.D && window.D.meta) || {}, cod = M.al || (/\/alimentadores\/([^/]+)\//.exec(location.pathname) || [])[1] || '';
+  const escT = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tit = document.createElement('div');
+  tit.className = 'tc-tit';
+  const poeTit = () => {
+    const se = M.se_nome || M.se || '', outros = window.__alSel && window.__alSel.lista ? window.__alSel.lista() : [];
+    tit.innerHTML = `<b>${escT(cod)}</b>${se ? `<span>· ${escT(se)}</span>` : ''}${outros.length ? `<small>+ ${outros.map(escT).join(' · ')}</small>` : ''}`;
+  };
+  poeTit();
+  document.addEventListener('al:selecao', poeTit);
+  painel.prepend(tit);
   const barra = document.querySelector('.barra-busca'), stage = document.querySelector('.stage');
   // a barra de busca vai para a gaveta (logo depois do ✕) e volta para cima do mapa; quem digitava continua no campo
   function moveBarra(ligado) {
@@ -147,6 +185,19 @@ body.tela-cheia .panel .barra-linha{display:grid;grid-template-columns:minmax(0,
   // iframe.st-alfr dela; pedido do usuário): sempre em tela cheia; sair dela (o botão, o Esc, Ctrl+S) volta ao satélite
   const EMB = (() => { try { const f = window.frameElement; return !!(f && f.classList.contains('st-alfr')); } catch (e) { return false; } })();
   const avisa = tipo => { try { window.frameElement.dispatchEvent(new CustomEvent('st-al', { detail: { tipo } })); } catch (e) { /* o satélite já saiu */ } };
+  // (21/12, pedido do João) no quadro do satélite, o chip [olho CÓDIGO ×] da visão nova: o olho esconde a Clássica (o mapa
+  // geral aparece, com o mesmo chip ao lado da engrenagem, e o olho dele a traz de volta); o × fecha o alimentador
+  if (EMB && cod) {
+    const chip = document.createElement('div');
+    chip.className = 'tc-chip alm-chips';
+    chip.innerHTML = '<div class="alm-c2 at"><button type="button" class="alm-c2o" data-tc="esconde" aria-pressed="true" ' +
+      `aria-label="Esconder ${escT(cod)}: o mapa geral aparece e o alimentador continua aberto" title="Esconder: o mapa geral aparece e o alimentador continua aberto">` +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+      `<span class="alm-c2n">${escT(cod)}</span><button type="button" class="alm-c2x" data-tc="sai" aria-label="Fechar ${escT(cod)}" title="Fechar ${escT(cod)}">×</button></div>`;
+    box.append(chip);
+    L.DomEvent.disableClickPropagation(chip); L.DomEvent.disableScrollPropagation(chip);
+    chip.addEventListener('click', e => { const b = e.target.closest('button[data-tc]'); if (b) { e.stopPropagation(); avisa(b.dataset.tc); } });
+  }
   function aplica(ligado) {
     if (!ligado && EMB) { avisa('sai'); return; }
     if (document.body.classList.contains('tela-cheia') === ligado) return;
