@@ -16,8 +16,6 @@ site/dados/vizinhos/
 site/dados/uc/
 site/dados/inspos/
 site/dados/ucs/
-site/dados/trechos/*
-!site/dados/trechos/resumo.json
 site/dados/trafos_gis.json
 site/alimentadores/*/*
 !site/alimentadores/*/index.html
