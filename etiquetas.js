@@ -27,14 +27,16 @@ const D = {
   P: () => tela(16, 16, x => { x.beginPath(); x.arc(8, 8, 5.8, 0, 7); x.fillStyle = '#dc2626'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.stroke(); }),
   F: () => tela(34, 34, x => { x.beginPath(); x.arc(17, 17, 14.5, 0, 7); x.fillStyle = '#ea580c'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.stroke(); x.beginPath(); x.moveTo(17, 6.5); x.bezierCurveTo(18.5, 12, 25, 14, 24, 21); x.bezierCurveTo(23.4, 25.6, 20, 27.5, 17, 27.5); x.bezierCurveTo(13, 27.5, 10, 24.6, 10, 20.6); x.bezierCurveTo(10, 17, 12.4, 15.4, 13, 13); x.bezierCurveTo(14.4, 14, 15, 15.2, 15, 16.4); x.bezierCurveTo(16.8, 13.8, 17.4, 10, 17, 6.5); x.fillStyle = '#fff'; x.fill(); }),
   f: () => tela(12, 12, x => { x.beginPath(); x.arc(6, 6, 4.4, 0, 7); x.fillStyle = '#ffd54a'; x.fill(); x.strokeStyle = '#2b0a00'; x.lineWidth = 1.6; x.stroke(); }),
-  C: nome => contorno(nome.toUpperCase().split('').join('\u200a'), `700 13px ${C}`, '#f3f4f4', 20), S: nome => contorno(nome, `600 13.5px ${S}`, '#fff', 20), A: cod => contorno(cod, `600 12.5px ${M}`, '#fff', 18),
+  C: (nome, n) => { const t = nome.toUpperCase().split('').join('\u200a'), f = `700 13px ${C}`; if (!n) return contorno(t, f, '#f3f4f4', 20); const w = larg(t, f) + 8, g = `700 12px ${M}`, r = Math.max(20, larg(curto(n), g) + 10), W = Math.max(w, r + 4); return tela(W, 40, x => { x.font = f; x.textAlign = 'center'; x.strokeStyle = PT; x.lineWidth = 3.6; x.strokeText(t, W / 2, 10); x.fillStyle = '#f3f4f4'; x.fillText(t, W / 2, 10); caixa(x, (W - r) / 2, 20, r, 18, 9, '#c81e1e', '#fff', 1.4); texto(x, curto(n), W / 2, 29.6, g, '#fff', 'center'); }); }, S: nome => contorno(nome, `600 13.5px ${S}`, '#fff', 20), A: cod => contorno(cod, `600 12.5px ${M}`, '#fff', 18),
 };
 // símbolos fixos dos ativos: quadrado = chave, triângulo = trafo
-const quad = (cor, t, tc = '#fff', borda = '#fff', w = 24) => tela(w, 20, x => { caixa(x, 1.5, 1.5, w - 3, 17, 4, cor, borda); texto(x, t, w / 2, 10.8, `700 11px ${S}`, tc, 'center'); });
+const quad = (cor, t, tc = '#fff', borda = '#fff', w = 24, h = 20, trac = '') => tela(w, h, x => { caixa(x, 1.5, 1.5, w - 3, h - 3, 4, cor, borda); if (trac) { x.save(); x.strokeStyle = trac; x.lineWidth = 1.3; x.setLineDash([2.6, 2]); x.strokeRect(4.2, 4.2, w - 8.4, h - 8.4); x.restore(); } texto(x, t, w / 2, h / 2 + .8, `700 ${h > 20 ? 13 : 11}px ${S}`, tc, 'center'); });
 const tri = cor => tela(20, 19, x => { x.fillStyle = cor; x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(10, 2); x.lineTo(18.4, 17); x.lineTo(1.6, 17); x.closePath(); x.fill(); x.stroke(); });
 export function liga(map) {
   const po = (n, i) => map.addImage(n, i, {pixelRatio: Q});
-  po('SE', quad('#fff', 'SE', '#111', '#111', 26)); po('DJ', quad('#fff', 'DJ', '#111', '#111', 26)); po('RL', quad('#1e3a8a', '79', '#fff', '#fff', 26)); po('RO', quad('#7c2d12', 'RL', '#fff', '#fff', 26)); po('TR', tri('#16a34a')); po('TRp', tri('#3b82f6'));
-  for (const k of ['FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k, quad('#7fe7ff', k, '#08262e', PT)); for (const k of ['RG', 'BC', 'RT']) po(k, quad('#fde68a', k, '#3b2a00', PT, 26)); for (const k of ['RL', 'RO', 'FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k + 'x', quad('#e040fb', k === 'RO' ? 'RL' : k, '#fff', PT));
+  po('SE', quad('#fff', 'SE', '#111', '#111', 26)); po('DJ', quad('#fff', 'DJ', '#111', '#111', 26)); po('RL', quad('#1e3a8a', '79', '#fff', '#fff', 31, 25));      // o único que abre T2: maior que os outros
+  po('RO', quad('#7c2d12', 'RL', '#fff', '#fff', 26)); po('TR', tri('#16a34a')); po('TRp', tri('#3b82f6'));
+  for (const k of ['FU', 'FR', 'IS', 'Un']) po(k, quad('#7fe7ff', k, '#08262e', PT)); for (const k of ['CF', 'CT']) po(k, quad('#7fe7ff', k, '#08262e', PT, 31, 22, '#08262e'));      // de manobra: tracejado por dentro
+  for (const k of ['RG', 'BC', 'RT']) po(k, quad('#fde68a', k, '#3b2a00', PT, 26)); for (const k of ['RL', 'RO', 'FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k + 'x', quad('#e040fb', k === 'RO' ? 'RL' : k, '#fff', PT, 31, 22, '#fff'));
   map.on('styleimagemissing', e => { const [k, ...p] = e.id.split('|'); if (D[k] && !map.hasImage(e.id)) po(e.id, D[k](...p)); });
 }
