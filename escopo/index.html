@@ -20,4 +20,4 @@ function mostra() { const q = sa($('q').value.trim()).split(/\s+/).filter(Boolea
   const v = base.filter(r => !sit || r.s === sit); $('l').innerHTML = E.temas.map(([k, n]) => { const x = v.filter(r => r.m === k); return x.length ? `<h2>${n}<span>${nf(x.length)}</span></h2>` + x.map(r => `<div class="r"><i style="--c:${C[r.s]}">${S[r.s]}</i><div><b>${r.t}</b>${r.f ? `<em>${r.f}</em>` : ''}<p>${r.r}</p></div><time>${br(r.d)}</time></div>`).join('') : ''; }).join('') || '<h2>Nada encontrado</h2>'; }
 $('n').onclick = e => { const b = e.target.closest('button'); if (b) { sit = sit === b.dataset.s ? '' : b.dataset.s; mostra(); } };
 let h; $('q').oninput = () => { clearTimeout(h); h = setTimeout(mostra, 120); }; $('t').onchange = $('p').onchange = mostra; mostra();
-</script></body></html>
+</script><script src="../aviso-base.js?v=12222035" defer></script></body></html>

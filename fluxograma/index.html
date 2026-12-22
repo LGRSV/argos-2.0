@@ -44,9 +44,9 @@ h3.sub{font-size:21px;margin:34px 0 6px}.vin{margin:0 0 6px;color:var(--mu);max-
 #vt h4{font-size:18px;color:var(--mu);margin:26px 0 10px}.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
 .vi{cursor:default}.vi .vr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline;margin-top:8px}.vi .vr u{text-decoration:none;color:var(--mu);font-size:15px;font-weight:600}.vi .vr p{margin:0;font-size:16px;line-height:1.4}
 .vi .vr.at{border-top:1px solid var(--ln);padding-top:8px;margin-top:10px}.vi .sd{display:block;width:96px;height:20px;text-align:center;line-height:0}.vi .sd svg{width:14px;height:20px;overflow:visible}
-</style></head><body><main><a href="../">ARGOS 2.1</a><h1>Fluxograma <a class="qd" href="quadro.html">Abrir como quadro</a> <a class="qd" href="#" id="bx">Baixar</a></h1><p style="margin:-8px 0 14px">Regras em vigor desde 22/12/2026</p>
+</style></head><body><main><a href="../">ARGOS 2.1</a><h1>Fluxograma <a class="qd" href="quadro.html">Abrir como quadro</a> <a class="qd" href="#" id="bx">Baixar</a></h1><p style="margin:-8px 0 14px">Regras em vigor desde 22/12/2026 · Bases atualizadas toda sexta-feira</p>
 <h2 data-c="secao-visoes">Cada visão do ARGOS</h2><p class="vin">Em cima, como uma base nova chega ao site. Embaixo, uma caixa por tela: de onde vêm os dados, quem monta, o arquivo que a tela lê e quando atualiza.</p>
-<h3 class="sub" data-c="secao-visoes-chega">Como uma base nova chega ao site</h3><div class="fluxo vf" id="vf" data-sec="Cada visão"></div>
+<h3 class="sub" data-c="secao-visoes-chega">Como uma base nova chega ao site, toda sexta-feira</h3><div class="fluxo vf" id="vf" data-sec="Cada visão"></div>
 <h3 class="sub" data-c="secao-visoes-telas">Cada tela</h3><div id="vt" data-sec="Cada visão"></div>
 <h2 data-c="secao-geral">Das bases às telas</h2>
 <div id="diz" data-c="geral-explicacao" data-rot="Das bases às telas › Explicação">Clique em qualquer caixa para abrir o passo a passo dela.</div>
@@ -57,7 +57,7 @@ h3.sub{font-size:21px;margin:34px 0 6px}.vin{margin:0 0 6px;color:var(--mu);max-
 <h2 data-c="secao-encontro">Onde a faixa e a NAE se encontram</h2><div class="os en" id="en" data-sec="Onde a faixa e a NAE se encontram" data-pre="encontro"></div>
 <h2 data-c="secao-mudar">O que você quer mudar?</h2><div class="q" id="q" data-sec="O que você quer mudar" data-pre="mudar"></div>
 <h2 data-c="secao-mudanca">Caminho de toda mudança</h2><div class="mud" id="m" data-sec="Caminho de toda mudança" data-pre="mudanca"></div>
-</main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=12221652"></script><script src="visoes.js?v=12221652"></script><script src="comentarios.js?v=12221652"></script><script>
+</main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=12222035"></script><script src="visoes.js?v=12222035"></script><script src="comentarios.js?v=12222035"></script><script>
 const f = document.getElementById('f'), diz = document.getElementById('diz'), NS = 'http://www.w3.org/2000/svg';
 // cada parte das seções antigas ganha um identificador fixo feito do título dela (sem acento, minúsculo, com hífen), nunca da ordem: o comentário fica preso a ele
 const sl = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '');
@@ -191,4 +191,4 @@ const comeca = () => { tudo(); if (REGRAS[location.hash.slice(1)]) abre(location
 // um arquivo só, que abre sem internet
 document.getElementById('bx').onclick = async e => { e.preventDefault(); const [h, r, v] = await Promise.all([location.pathname, 'regras.js', 'visoes.js'].map(u => fetch(u).then(r => r.text()))), js = x => '<script>' + x.replace(/<\/script/g, '<\\/script') + '<\/script>',
   t = h.replace(' class="fechado"', '').replace(/<script src="comentarios\.js[^"]*"><\/script>/, '').replace(/<script src="regras\.js[^"]*"><\/script>/, () => js(r)).replace(/<script src="visoes\.js[^"]*"><\/script>/, () => js(v)), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'ARGOS 2.1 - Fluxograma.html'; a.click(); };
-</script></body></html>
+</script><script src="../aviso-base.js?v=12222035" defer></script></body></html>
