@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Obras · ARGOS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0e10">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<style>
+:root{--fg:#e8ecee;--mu:#9aa6ad;--bg:#0b0e10;--pn:#12171a;--ln:#2a3237;--ac:#f08a5d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.35 system-ui,"Segoe UI",sans-serif}
+#map{position:fixed;inset:0 400px 0 0}
+#lado{position:fixed;top:0;right:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column}
+#lado header{padding:14px 16px 10px;border-bottom:1px solid var(--ln)}#lado h1{margin:0 0 2px;font-size:19px}#lado small{color:var(--mu)}
+#tot{display:flex;gap:18px;margin-top:10px}#tot b{display:block;font-size:20px}#tot span{color:var(--mu);font-size:13px}
+#q{width:100%;margin-top:10px;padding:9px 11px;border-radius:8px;border:1px solid var(--ln);background:#0b0e10;color:var(--fg);font:inherit}
+#acoes{display:flex;gap:8px;margin-top:8px}#acoes button,#cor{flex:1;padding:8px;border-radius:8px;border:1px solid var(--ln);background:#1b2226;color:var(--fg);font:inherit;cursor:pointer}
+#lista{flex:1;overflow:auto}#lista button{display:block;width:100%;text-align:left;padding:10px 16px;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--fg);font:inherit;cursor:pointer}
+#lista button:hover,#lista button.on{background:#1d262b}#lista b{font-family:Consolas,monospace}#lista i{float:right;font-style:normal;font-family:Consolas,monospace}#lista span{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+#lista .q{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;border:1.5px solid #0b0e10;vertical-align:-1px}
+#leg{position:fixed;left:12px;top:12px;max-width:340px;max-height:calc(100% - 24px);overflow:auto;background:rgb(18 23 26/.94);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+#leg label{display:block;color:var(--mu);font-size:13px;margin-bottom:6px}#leg select{width:100%;padding:7px;border-radius:8px;background:#0b0e10;color:var(--fg);border:1px solid var(--ln);font:inherit}
+#leg table{border-collapse:collapse;margin-top:8px;width:100%}#leg td{padding:5px 4px;font-size:14px;cursor:pointer}#leg td.n{text-align:right;font-family:Consolas,monospace;white-space:nowrap}#leg tr.of td{opacity:.35;text-decoration:line-through}
+#leg .q{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:1.5px solid #0b0e10}#leg p{margin:8px 0 0;color:var(--mu);font-size:13px}#leg .ap{background:transparent;border:2.5px solid #fff}
+.maplibregl-popup-content{background:var(--pn);color:var(--fg);border-radius:10px;padding:12px 14px;max-height:62vh;overflow:auto;font-size:14px}.maplibregl-popup-tip{display:none}.maplibregl-popup-close-button{color:var(--fg);font-size:20px}
+.maplibregl-popup-content h2{margin:0 0 6px;font-size:16px;font-family:Consolas,monospace}.maplibregl-popup-content table{border-collapse:collapse}.maplibregl-popup-content td{padding:3px 8px 3px 0;vertical-align:top}.maplibregl-popup-content td:first-child{color:var(--mu);white-space:nowrap}
+.aviso{color:#fde047;margin:0 0 6px}.lk a{color:var(--ac);margin-right:14px}
+@media(max-width:900px){#map{inset:0 0 44vh 0}#lado{top:auto;left:0;width:auto;height:44vh;border-left:0;border-top:1px solid var(--ln)}#leg{max-width:calc(100% - 24px);max-height:40vh}#tot b{font-size:17px}}
+</style></head>
+<body><div id="map"></div>
+<div id="leg"><label for="cor">Cor por</label><select id="cor"></select><table id="lt"></table><p><span class="q ap"></span>Local aproximado: centro do município</p></div>
+<aside id="lado"><header><h1>Obras</h1><small id="fonte"></small><div id="tot"></div><input id="q" type="search" placeholder="Procurar obra, município, motivo..." aria-label="Procurar"><div id="acoes"><button id="xls">Baixar planilha</button><button id="tudo">Ver todas</button></div></header><div id="lista"></div></aside>
+<script type="module">
+import {liga} from '../pmtiles.js';
+const $ = i => document.getElementById(i), D = '../dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
+const O = await fetch('obras.json?' + Date.now()).then(r => r.json()), C = O.cols, ix = n => C.indexOf(n), iR = ix('Saldo R$');
+const nf = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}), n0 = new Intl.NumberFormat('pt-BR'), rs = v => 'R$ ' + nf.format(v || 0), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const sa = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+const L = O.L.map((r, i) => ({i, lo: r[0], la: r[1], ap: r[2], v: r.slice(3), t: sa(r.slice(3).join(' '))}));
+const PAL = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316', '#64748b', '#84cc16', '#06b6d4'], FIXA = {ATRASADA: '#ef4444', 'ATENÇÃO': '#f59e0b', 'NO PRAZO': '#22c55e', SIM: '#ef4444', 'NÃO': '#22c55e'};
+const CORES = ['Situação', 'Prazo', 'Motivo da suspensão', 'Polo', 'Regional', 'Tipo de obra', 'Origem', 'Serviço', 'Suspensa', 'Rural ou urbano', 'Setor responsável', 'Executora'].filter(n => ix(n) >= 0);
+const S = {cor: CORES[0], off: new Set(), q: '', sel: null}; $('cor').innerHTML = CORES.map(n => `<option>${n}</option>`).join(''); $('fonte').textContent = O.fonte;
+const cat = o => o.v[ix(S.cor)] || 'Sem informação';
+function cats() { const m = new Map(); for (const o of L) { const k = cat(o), x = m.get(k) || {n: 0, r: 0}; x.n++; x.r += o.v[iR] || 0; m.set(k, x); } const K = [...m.keys()].sort((a, b) => m.get(b).n - m.get(a).n); return {m, K, c: Object.fromEntries(K.map((k, i) => [k, FIXA[k] || PAL[i % PAL.length]]))}; }
+liga(maplibregl);
+const base = new URL(D, location).href, map = new maplibregl.Map({container: 'map', bounds: [[-50.9, -13.6], [-45.5, -5]], fitBoundsOptions: {padding: 20}, maxZoom: 20, attributionControl: false, dragRotate: false, style: {version: 8,
+  sources: {sat: {type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']}, rede: {type: 'vector', tiles: [`pm://${base}rede.pmtiles${V}/{z}/{x}/{y}`], maxzoom: 14}, ob: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}},
+  layers: [{id: 'fundo', type: 'background', paint: {'background-color': '#0b0e10'}}, {id: 'sat', type: 'raster', source: 'sat'},
+    ...[[3, '#facc15', .9], [2, '#22c55e', 1.2], [1, '#3b82f6', 1.7]].map(([c, cor, w]) => ({id: 't' + c, type: 'line', source: 'rede', 'source-layer': 'mt', filter: ['==', ['get', 'c'], c], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': cor, 'line-opacity': .8, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, w * .6, 10, w * 1.4, 15, w * 3]}})),
+    {id: 'ob0', type: 'circle', source: 'ob', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 6, 10, 9, 15, 12], 'circle-color': ['get', 'cor'], 'circle-stroke-color': ['case', ['==', ['get', 'ap'], 1], '#ffffff', '#0b0e10'], 'circle-stroke-width': ['case', ['==', ['get', 'ap'], 1], 3, 2], 'circle-opacity': ['case', ['==', ['get', 'ap'], 1], .65, 1]}},
+    {id: 'obs', type: 'circle', source: 'ob', filter: ['==', ['get', 's'], 1], paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 11, 10, 14, 15, 17], 'circle-color': 'transparent', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3}}]}});
+map.touchZoomRotate.disableRotation(); await new Promise(r => map.once('load', r));
+fetch(D + 'municipios.json' + V).then(r => r.json()).then(M => { map.addSource('mun', {type: 'geojson', data: M.mun}); map.addSource('fora', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], M.to]}}}); map.addLayer({id: 'fora', type: 'fill', source: 'fora', paint: {'fill-color': '#0b0e10', 'fill-opacity': .8}}, 't3'); map.addLayer({id: 'div', type: 'line', source: 'mun', paint: {'line-color': '#fff', 'line-width': 1.1, 'line-dasharray': [3, 2.4], 'line-opacity': .7}}, 't3'); }).catch(() => 0);
+const vis = () => L.filter(o => !S.off.has(cat(o)) && (!S.q || S.q.split(/\s+/).every(p => o.t.includes(p))));
+let pop; function pinta() {
+  const {m, K, c} = cats(), V_ = vis(), soma = V_.reduce((a, o) => a + (o.v[iR] || 0), 0);
+  map.getSource('ob').setData({type: 'FeatureCollection', features: V_.filter(o => o.lo != null).map(o => ({type: 'Feature', id: o.i, properties: {i: o.i, cor: c[cat(o)], ap: o.ap, s: S.sel === o.i ? 1 : 0}, geometry: {type: 'Point', coordinates: [o.lo, o.la]}}))});
+  $('lt').innerHTML = K.map(k => `<tr class="${S.off.has(k) ? 'of' : ''}" data-k="${esc(k)}"><td><span class="q" style="background:${c[k]}"></span>${esc(k)}</td><td class="n">${n0.format(m.get(k).n)}</td><td class="n">${rs(m.get(k).r)}</td></tr>`).join('');
+  $('tot').innerHTML = `<div><b>${n0.format(V_.length)}</b><span>obras${V_.length < L.length ? ' de ' + L.length : ''}</span></div><div><b>${rs(soma)}</b><span>saldo</span></div><div><b>${n0.format(V_.filter(o => o.ap).length)}</b><span>local aproximado</span></div>`;
+  $('lista').innerHTML = [...V_].sort((a, b) => (b.v[iR] || 0) - (a.v[iR] || 0)).map(o => `<button data-i="${o.i}" class="${S.sel === o.i ? 'on' : ''}"><span class="q" style="background:${c[cat(o)]}"></span><b>${esc(o.v[ix('Obra')])}</b><i>${rs(o.v[iR])}</i><span>${esc(o.v[ix('Município')])} · ${esc(o.v[ix('Situação')] || '')}${o.v[ix('Prazo')] ? ' · ' + esc(o.v[ix('Prazo')]) : ''}</span><span>${esc(o.v[ix('Descrição')] || o.v[ix('Serviço')] || '').slice(0, 110)}</span></button>`).join('') || '<p style="padding:16px;color:#9aa6ad">Nada com esse filtro.</p>';
+}
+function abre(i, voa) {
+  const o = L[i]; S.sel = i; pinta(); if (o.lo == null) return; if (voa) map.easeTo({center: [o.lo, o.la], zoom: Math.max(map.getZoom(), 12), duration: 600, padding: innerWidth > 900 ? {left: 340} : {}});
+  const linhas = C.map((n, j) => [n, o.v[j]]).filter(([, v]) => v !== '' && v != null).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${n === 'Saldo R$' ? rs(v) : esc(v)}</td></tr>`).join('');
+  if (pop) pop.remove(); pop = new maplibregl.Popup({maxWidth: '420px', offset: 12}).setLngLat([o.lo, o.la]).setHTML(`<h2>Obra ${esc(o.v[ix('Obra')])}</h2>${o.ap ? '<p class="aviso">Sem coordenada na planilha: o ponto está no centro do município.</p>' : ''}<table>${linhas}<tr><td>Coordenada</td><td>${o.la.toFixed(5).replace('.', ',')}, ${o.lo.toFixed(5).replace('.', ',')}</td></tr></table><div class="lk"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${o.la},${o.lo}">Maps</a><a target="_blank" rel="noopener" href="https://earth.google.com/web/search/${o.la},${o.lo}">Earth</a></div>`).addTo(map);
+  pop.on('close', () => { if (S.sel === i) { S.sel = null; pinta(); } }); const b = $('lista').querySelector(`[data-i="${i}"]`); if (b) b.scrollIntoView({block: 'nearest'});
+}
+map.on('click', 'ob0', e => abre(e.features[0].properties.i)); map.on('mouseenter', 'ob0', () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', 'ob0', () => map.getCanvas().style.cursor = '');
+$('lista').onclick = e => { const b = e.target.closest('[data-i]'); if (b) abre(+b.dataset.i, true); };
+$('lt').onclick = e => { const t = e.target.closest('[data-k]'); if (!t) return; const k = t.dataset.k; S.off.has(k) ? S.off.delete(k) : S.off.add(k); pinta(); };
+$('cor').onchange = e => { S.cor = e.target.value; S.off.clear(); pinta(); }; $('q').oninput = e => { S.q = sa(e.target.value.trim()); pinta(); };
+$('tudo').onclick = () => { S.off.clear(); S.q = $('q').value = ''; const P = L.filter(o => o.lo != null); map.fitBounds([[Math.min(...P.map(o => o.lo)), Math.min(...P.map(o => o.la))], [Math.max(...P.map(o => o.lo)), Math.max(...P.map(o => o.la))]], {padding: innerWidth > 900 ? {top: 40, bottom: 40, left: 360, right: 40} : 30}); pinta(); };
+$('xls').onclick = () => { const q = v => /[;"\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v), f = (n, v) => n === 'Saldo R$' && v !== '' ? String(v).replace('.', ',') : v, t = '\ufeff' + [[...C, 'Latitude', 'Longitude', 'Local'].join(';'), ...vis().map(o => [...o.v.map((v, j) => q(f(C[j], v))), String(o.la ?? '').replace('.', ','), String(o.lo ?? '').replace('.', ','), o.ap ? 'centro do município' : 'coordenada da planilha'].join(';'))].join('\r\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/csv'})); a.download = 'obras.csv'; a.click(); };
+pinta(); window.mapa = map; window.pronto = true;
+</script></body></html>
