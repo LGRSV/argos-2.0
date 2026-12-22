@@ -8,7 +8,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.35 system-ui,"Segoe UI",sans-serif}
 #map{position:fixed;inset:0 360px 0 0}
 #lado{position:fixed;top:0;right:0;bottom:0;width:360px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column}
-#lado header{padding:10px 12px 8px;border-bottom:1px solid var(--ln)}#lado h1{margin:0;font-size:17px;display:inline}#lado h1+small{margin-left:8px}#lado small{color:var(--mu)}
+#lado header{padding:10px 12px 8px;border-bottom:1px solid var(--ln)}.volta{float:right;color:var(--fg);text-decoration:none;border:1px solid var(--ln);border-radius:8px;padding:4px 10px;font-size:13px;margin-left:8px}#lado h1{margin:0;font-size:17px;display:inline}#lado h1+small{margin-left:8px}#lado small{color:var(--mu)}
 #tot{display:flex;gap:14px;margin-top:6px}#tot b{display:block;font-size:16px}#tot span{color:var(--mu);font-size:12px}
 #q{flex:2;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--ln);background:#0b0e10;color:var(--fg);font:inherit}
 #acoes{display:flex;gap:6px;margin-top:6px}#acoes button,#cor{flex:1;padding:7px 6px;font-size:13px;border-radius:8px;border:1px solid var(--ln);background:#1b2226;color:var(--fg);font:inherit;cursor:pointer}
@@ -26,7 +26,7 @@
 </style></head>
 <body><div id="map"></div>
 <div id="leg"><label for="cor">Cor por</label><select id="cor"></select><table id="lt"></table><p><span class="q ap"></span>Local aproximado: centro do município</p></div>
-<aside id="lado"><header><h1>Obras</h1><small id="fonte"></small><div id="tot"></div><div id="fs" role="group" aria-label="Filtrar por status"></div><div id="acoes"><input id="q" type="search" placeholder="Procurar obra, município..." aria-label="Procurar"><button id="xls">Planilha</button><button id="tudo">Ver todas</button></div></header><div id="lista"></div></aside>
+<aside id="lado"><header><a class="volta" href="../">Mapa</a><h1>Obras</h1><small id="fonte"></small><div id="tot"></div><div id="fs" role="group" aria-label="Filtrar por status"></div><div id="acoes"><input id="q" type="search" placeholder="Procurar obra, município..." aria-label="Procurar"><button id="xls">Planilha</button><button id="tudo">Ver todas</button></div></header><div id="lista"></div></aside>
 <script type="module">
 import {liga} from '../pmtiles.js';
 const $ = i => document.getElementById(i), D = '../dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
