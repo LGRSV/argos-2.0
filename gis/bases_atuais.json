@@ -1,6 +1,6 @@
 {
- "gerado": "2026-12-14 15:00:20",
- "duracao_s": 166.4,
+ "gerado": "2026-12-22 01:32:33",
+ "duracao_s": 151.6,
  "pastas": [
   "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads",
   "C:\\Users\\JOAO ANTONIO LAGARES\\Documents",
@@ -352,6 +352,26 @@
      "tamanho": 26730495,
      "tamanho_txt": "25.5 MB",
      "modificado": "2026-10-29 16:53:35",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Downloads arquivados 2026-12\\Planilhas\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 99872280,
+     "tamanho_txt": "95.2 MB",
+     "modificado": "2026-12-08 16:11:44",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Downloads arquivados 2026-12\\Planilhas\\1 - OS_STATUS.xlsx",
+     "formato": "xlsx",
+     "tamanho": 99872280,
+     "tamanho_txt": "95.2 MB",
+     "modificado": "2026-12-08 16:11:44",
      "nuvem": true,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
@@ -891,7 +911,7 @@
      "tamanho": 0,
      "tamanho_txt": "0.0 MB",
      "modificado": "2022-02-07 16:32:08",
-     "nuvem": true,
+     "nuvem": false,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
@@ -2291,7 +2311,7 @@
        "tamanho": 5763374,
        "tamanho_txt": "5.5 MB",
        "modificado": "2026-08-11 11:07:48",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -2485,7 +2505,7 @@
        "tamanho": 7014710,
        "tamanho_txt": "6.7 MB",
        "modificado": "2026-08-11 11:07:47",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -2709,7 +2729,7 @@
        "tamanho": 10344508,
        "tamanho_txt": "9.9 MB",
        "modificado": "2026-08-11 11:07:47",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -2913,7 +2933,7 @@
        "tamanho": 12349925,
        "tamanho_txt": "11.8 MB",
        "modificado": "2026-08-11 11:07:51",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -3117,7 +3137,7 @@
        "tamanho": 13152495,
        "tamanho_txt": "12.5 MB",
        "modificado": "2026-08-11 11:07:53",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -3291,7 +3311,7 @@
        "tamanho": 17349013,
        "tamanho_txt": "16.5 MB",
        "modificado": "2026-08-11 11:07:55",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -3475,7 +3495,7 @@
        "tamanho": 16316768,
        "tamanho_txt": "15.6 MB",
        "modificado": "2026-08-11 11:07:52",
-       "nuvem": true,
+       "nuvem": false,
        "lido": false,
        "motivo": "não lido: a escolhida já tem o mês completo"
       },
@@ -6332,19 +6352,19 @@
   "ss": {
    "nome": "SS (solicitações de serviço: BASE SS_OS e afins)",
    "escolhida": {
-    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\BASE SS_OS.txt",
+    "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Downloads arquivados 2026-12\\Bases\\BASE SS_OS.txt",
     "formato": "txt",
     "tamanho": 41638806,
     "tamanho_txt": "39.7 MB",
-    "modificado": "2026-12-08 08:24:46",
-    "nuvem": false,
+    "modificado": "2026-12-09 13:38:33",
+    "nuvem": true,
     "linhas": 53080,
     "de": "2024-01-01 02:29:57",
     "ate": "2026-12-08 05:45:50",
     "coluna": "DATA_ABERTURA_SS",
     "separador": "@",
     "codificacao": "cp1252",
-    "leitura_s": 3.4,
+    "leitura_s": 3.2,
     "periodo": {
      "de": "2024-01-01 02:29:57",
      "ate": "2026-12-08 05:45:50"
@@ -6352,6 +6372,46 @@
     "lido": true
    },
    "arquivos": [
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Downloads arquivados 2026-12\\Bases\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 41638806,
+     "tamanho_txt": "39.7 MB",
+     "modificado": "2026-12-09 13:38:33",
+     "nuvem": true,
+     "linhas": 53080,
+     "de": "2024-01-01 02:29:57",
+     "ate": "2026-12-08 05:45:50",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "leitura_s": 3.2,
+     "periodo": {
+      "de": "2024-01-01 02:29:57",
+      "ate": "2026-12-08 05:45:50"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Downloads arquivados 2026-12\\Bases\\BASE SS_OS.txt",
+     "formato": "txt",
+     "tamanho": 41638806,
+     "tamanho_txt": "39.7 MB",
+     "modificado": "2026-12-09 13:38:33",
+     "nuvem": true,
+     "linhas": 53080,
+     "de": "2024-01-01 02:29:57",
+     "ate": "2026-12-08 05:45:50",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "leitura_s": 1.1,
+     "periodo": {
+      "de": "2024-01-01 02:29:57",
+      "ate": "2026-12-08 05:45:50"
+     },
+     "lido": true
+    },
     {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Arquivos de Chat do Microsoft Teams\\BASE SS_OS.txt",
      "formato": "txt",
@@ -6659,25 +6719,6 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
-     "formato": "txt",
-     "tamanho": 8731185,
-     "tamanho_txt": "8.3 MB",
-     "modificado": "2026-09-14 14:58:59",
-     "nuvem": false,
-     "linhas": 11461,
-     "de": "2026-01-01 03:57:41",
-     "ate": "2026-09-14 07:21:35",
-     "coluna": "DATA_ABERTURA_SS",
-     "separador": "@",
-     "codificacao": "cp1252",
-     "periodo": {
-      "de": "2026-01-01 03:57:41",
-      "ate": "2026-09-14 07:21:35"
-     },
-     "lido": true
-    },
-    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2026.txt",
      "formato": "txt",
      "tamanho": 8731185,
@@ -6697,12 +6738,12 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
      "formato": "txt",
      "tamanho": 8731185,
      "tamanho_txt": "8.3 MB",
      "modificado": "2026-09-14 14:58:59",
-     "nuvem": true,
+     "nuvem": false,
      "linhas": 11461,
      "de": "2026-01-01 03:57:41",
      "ate": "2026-09-14 07:21:35",
@@ -6735,21 +6776,21 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2026.txt",
      "formato": "txt",
-     "tamanho": 13483622,
-     "tamanho_txt": "12.9 MB",
+     "tamanho": 8731185,
+     "tamanho_txt": "8.3 MB",
      "modificado": "2026-09-14 14:58:59",
-     "nuvem": false,
-     "linhas": 17128,
-     "de": "2024-11-26 13:32:14",
-     "ate": "2026-09-10 17:32:35",
+     "nuvem": true,
+     "linhas": 11461,
+     "de": "2026-01-01 03:57:41",
+     "ate": "2026-09-14 07:21:35",
      "coluna": "DATA_ABERTURA_SS",
      "separador": "@",
      "codificacao": "cp1252",
      "periodo": {
-      "de": "2024-11-26 13:32:14",
-      "ate": "2026-09-10 17:32:35"
+      "de": "2026-01-01 03:57:41",
+      "ate": "2026-09-14 07:21:35"
      },
      "lido": true
     },
@@ -6773,7 +6814,26 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
+     "formato": "txt",
+     "tamanho": 13483622,
+     "tamanho_txt": "12.9 MB",
+     "modificado": "2026-09-14 14:58:59",
+     "nuvem": false,
+     "linhas": 17128,
+     "de": "2024-11-26 13:32:14",
+     "ate": "2026-09-10 17:32:35",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "periodo": {
+      "de": "2024-11-26 13:32:14",
+      "ate": "2026-09-10 17:32:35"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2025.txt",
      "formato": "txt",
      "tamanho": 13483622,
      "tamanho_txt": "12.9 MB",
@@ -6792,7 +6852,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2025.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2025.txt",
      "formato": "txt",
      "tamanho": 13483622,
      "tamanho_txt": "12.9 MB",
@@ -6923,25 +6983,6 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
-     "formato": "txt",
-     "tamanho": 14832105,
-     "tamanho_txt": "14.1 MB",
-     "modificado": "2026-09-14 14:58:59",
-     "nuvem": false,
-     "linhas": 19164,
-     "de": "2024-01-01 02:29:57",
-     "ate": "2026-05-19 16:44:57",
-     "coluna": "DATA_ABERTURA_SS",
-     "separador": "@",
-     "codificacao": "cp1252",
-     "periodo": {
-      "de": "2024-01-01 02:29:57",
-      "ate": "2026-05-19 16:44:57"
-     },
-     "lido": true
-    },
-    {
      "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2024.txt",
      "formato": "txt",
      "tamanho": 14832105,
@@ -6961,7 +7002,26 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
+     "formato": "txt",
+     "tamanho": 14832105,
+     "tamanho_txt": "14.1 MB",
+     "modificado": "2026-09-14 14:58:59",
+     "nuvem": false,
+     "linhas": 19164,
+     "de": "2024-01-01 02:29:57",
+     "ate": "2026-05-19 16:44:57",
+     "coluna": "DATA_ABERTURA_SS",
+     "separador": "@",
+     "codificacao": "cp1252",
+     "periodo": {
+      "de": "2024-01-01 02:29:57",
+      "ate": "2026-05-19 16:44:57"
+     },
+     "lido": true
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2024.txt",
      "formato": "txt",
      "tamanho": 14832105,
      "tamanho_txt": "14.1 MB",
@@ -6980,7 +7040,7 @@
      "lido": true
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro por ano\\BASE SS_OS - Setembro - 2024.txt",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Área de Trabalho\\01 - Trafo\\Trafo AI base\\BASE SS_OS - Setembro 2024-2026\\BASE SS_OS - Setembro - 2024.txt",
      "formato": "txt",
      "tamanho": 14832105,
      "tamanho_txt": "14.1 MB",
@@ -7308,6 +7368,26 @@
      "tamanho": 2282285,
      "tamanho_txt": "2.2 MB",
      "modificado": "2026-10-28 16:36:57",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Downloads arquivados 2026-12\\Pastas\\Contexto Equipamentos Especiais - COEP\\05 - Dados brutos\\BASE SS_OS - recorte RL RT BC (20-10-2026 15h07).csv",
+     "formato": "csv",
+     "tamanho": 6008647,
+     "tamanho_txt": "5.7 MB",
+     "modificado": "2026-10-21 21:53:58",
+     "nuvem": true,
+     "lido": false,
+     "motivo": "não lido: modificado antes da data dos dados da escolhida"
+    },
+    {
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\Downloads\\Cópia OneDrive\\Energisa\\Downloads arquivados 2026-12\\Pastas\\Contexto Equipamentos Especiais - COEP\\05 - Dados brutos\\BASE SS_OS - recorte RL RT BC (20-10-2026 15h07).csv",
+     "formato": "csv",
+     "tamanho": 6008647,
+     "tamanho_txt": "5.7 MB",
+     "modificado": "2026-10-21 21:53:58",
      "nuvem": true,
      "lido": false,
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
@@ -7893,9 +7973,9 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2018\\MATERIAIS MANUTENÇÃO\\DEMANDA\\SS- Demanda de materiais.xlsx",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2017\\Solicitação de Materiais\\Demanda de Materiais 2017\\SS- Demanda de materiais.xlsx",
      "formato": "xlsx",
-     "tamanho": 572326,
+     "tamanho": 572327,
      "tamanho_txt": "0.5 MB",
      "modificado": "2017-06-29 18:18:09",
      "nuvem": true,
@@ -7903,9 +7983,9 @@
      "motivo": "não lido: modificado antes da data dos dados da escolhida"
     },
     {
-     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2017\\Solicitação de Materiais\\Demanda de Materiais 2017\\SS- Demanda de materiais.xlsx",
+     "caminho": "C:\\Users\\JOAO ANTONIO LAGARES\\OneDrive - Energisa\\Departamento de Construção e Manutenção - DCMD ETO - COEP\\Engenharia da Manutenção\\ACOMPANHAMENTO COEP - BACKUP\\PLANO MANUTENÇÃO 2018\\MATERIAIS MANUTENÇÃO\\DEMANDA\\SS- Demanda de materiais.xlsx",
      "formato": "xlsx",
-     "tamanho": 572327,
+     "tamanho": 572326,
      "tamanho_txt": "0.5 MB",
      "modificado": "2017-06-29 18:18:09",
      "nuvem": true,
