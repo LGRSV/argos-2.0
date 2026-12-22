@@ -1,3 +1,23 @@
 __pycache__/
 *.pyc
 _backup_*/
+
+# mapa antigo (saiu do site em 22/12/2026, o mapa agora é site/mapa): a rotina da noite ainda grava estes arquivos no PC, mas eles não vão para o site
+site/dados/alimentadores/
+site/dados/tiles/
+site/dados/ativos/
+site/dados/gis/
+site/dados/os/
+site/dados/redes/
+site/dados/t3/
+site/dados/focos/
+site/dados/ativos-pref/
+site/dados/vizinhos/
+site/dados/uc/
+site/dados/inspos/
+site/dados/ucs/
+site/dados/trechos/*
+!site/dados/trechos/resumo.json
+site/dados/trafos_gis.json
+site/alimentadores/*/*
+!site/alimentadores/*/index.html

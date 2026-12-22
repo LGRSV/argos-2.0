@@ -2,7 +2,7 @@
 // href: a partir da pasta do site (teste/). dock: rótulo curto no dock (vazio = fica fora do dock). grade: aparece na grade.
 // Página nova no site: acrescentar aqui (e no menu ☰, assets/menu.js).
 window.ARGOS_MODULOS = [
-  {id: 'mapa', titulo: 'Mapa da rede', desc: 'Municípios, alimentadores e ativos', href: 'index.html', dock: 'Mapa', grade: true,
+  {id: 'mapa', titulo: 'Mapa da rede', desc: 'Municípios, alimentadores e ativos', href: 'mapa/', dock: 'Mapa', grade: true,
     icone: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z"/><path d="M9 3v16M15 5v16"/><circle cx="15" cy="10" r="2.4"/>'},
   {id: 'painel', titulo: 'Painel gerencial', desc: 'Metas e realizado por regional e polo', href: 'painel/', dock: 'Painel', grade: true,
     icone: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12M13 17v-3M17 17v-5"/>'},

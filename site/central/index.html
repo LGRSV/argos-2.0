@@ -163,6 +163,8 @@ fetch('../dados/bases.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : nu
 // ---- navegação: #id no endereço; Voltar/Avançar do navegador trocam o módulo
 function go(id, pop, sohTroca) {
   if (!PAGINAS.includes(id)) id = 'inicio';
+  // (22/12, pedido do João) o mapa agora é o 2.1, em mapa/, e abre em tela cheia, fora do quadro
+  if (id === 'mapa') { const u = new URL('../mapa/', location.href).href; if (pop) location.replace(u); else location.assign(u); return; }
   if (id !== 'mapa') { pendente = false; querCheia = false; document.body.classList.remove('mapa-cheio'); }
   else if (!pendente) querCheia = true;                // abrir o Mapa (cartão, dock, endereço): já em tela cheia
   const m = MOD.find(x => x.id === id);
@@ -262,7 +264,7 @@ frame.addEventListener('load', () => {
     if (!abre()) setTimeout(abre, 600);                // o menu ☰ é montado pelo menu.js depois do load em algumas páginas
   }
 });
-$('atualiza').addEventListener('click', () => { pendente = true; frame.dataset.page = ''; go('mapa'); });
+$('atualiza').addEventListener('click', () => { frame.dataset.page = ''; go('painel'); pendente = true; });      // a janela "Atualização de dados" é a do menu do Painel
 
 // ---- Mapa em tela cheia (pedido do usuário: "quando eu clicar em Mapa quero que venha a visão em tela cheia"): ao abrir o
 // módulo Mapa, a tela cheia do próprio mapa (ARGOS_SATMAP.cheia de mapa-sat-to.js: a classe .mt-cheia, sem pedir a do

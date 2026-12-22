@@ -1,3 +1,0 @@
-#{"v":1,"sit":["venc","pend","fora","exec"]}
-A	LD03020023
-M	lxyq@`gqiHssFiZ}`@j^kwDlD~\e@uUvB	1,0,0,0 1,0,0,0 1,0,0,0 1,0,0,0 1,0,0,0 1,0,0,0
