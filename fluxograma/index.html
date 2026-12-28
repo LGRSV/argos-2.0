@@ -191,4 +191,4 @@ const comeca = () => { tudo(); if (REGRAS[location.hash.slice(1)]) abre(location
 // um arquivo só, que abre sem internet
 document.getElementById('bx').onclick = async e => { e.preventDefault(); const [h, r, v] = await Promise.all([location.pathname, 'regras.js', 'visoes.js'].map(u => fetch(u).then(r => r.text()))), js = x => '<script>' + x.replace(/<\/script/g, '<\\/script') + '<\/script>',
   t = h.replace(' class="fechado"', '').replace(/<script src="comentarios\.js[^"]*"><\/script>/, '').replace(/<script src="regras\.js[^"]*"><\/script>/, () => js(r)).replace(/<script src="visoes\.js[^"]*"><\/script>/, () => js(v)), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'ARGOS 2.1 - Fluxograma.html'; a.click(); };
-</script><script src="../aviso-base.js?v=12222035" defer></script></body></html>
+</script><script src="../aviso-base.js?v=12280928" defer></script></body></html>
