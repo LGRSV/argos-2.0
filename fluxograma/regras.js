@@ -15,7 +15,7 @@ os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que fo
   ['q', 'A OS foi cancelada?', 'Cancelada não é serviço feito nem serviço a fazer.', 'SITUACAO = "CANCELADA"', 'sim', 'Sai de tudo: mapa, contas, listas e Excel'],
   ['r', 'Que tipo de serviço é?', 'Cada tipo tem regra própria.', [
     ['Limpeza de faixa', 'Tipo "LIMPEZA DE FAIXA"', 'faixa'], ['Inspeção', 'Equipe com IN no código', 'insp'],
-    ['Manutenção que a inspeção gerou', 'Nasceu de uma inspeção', 'gerada'], ['Manutenção executada', 'Corretiva (MC) ou preventiva (MP)', 'exec']]]],
+    ['Manutenção que a inspeção gerou', 'Nasceu de uma inspeção', 'gerada'], ['Manutenção executada', 'Corretiva (MC), preventiva (MP) ou poda', 'exec']]]],
   c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai a NAE. A NAE vem só da Crítica.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
   e: 'A base de 12/12/2026 tem 571.596 linhas, de janeiro de 2014 até aquele dia.'},
 
@@ -133,7 +133,7 @@ tma: {n: 'TMAE na rede', f: 'Mostra quanto tempo a equipe leva para atender uma 
   e: 'Em 2026, até 06/12: 106.050 atendimentos e 598 min em média. Só a MT no Painel: 37.872 atendimentos e 701 min.'},
 
 exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
-  ['q', 'É manutenção?', 'Corretiva, preventiva ou serviço do DMSL.', 'tipo começa com "MC", "MP" ou "DMSL"', 'não', 'Não entra'],
+  ['q', 'É manutenção?', 'Corretiva, preventiva, serviço do DMSL ou a poda que as equipes de poda lançam como inspeção de poda.', 'tipo começa com "MC", "MP" ou "DMSL", ou é "INSP - INSPEÇÃO PODA"', 'não', 'Não entra'],
   ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita'],
   ['q', 'É a mesma OS aberta duas vezes?', 'A distribuidora e a contratada abrem o mesmo serviço.', 'mesmo tipo, ativo, data e descrição; ou equipes diferentes com o mesmo início e fim até o segundo', 'sim', 'Conta uma vez só'],
   ['r', 'De qual departamento é?', 'Testa nesta ordem e para na primeira que servir.', [
