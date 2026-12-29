@@ -9,7 +9,7 @@ export function pontas(J) {
 }
 export function postes({map, url}) {
   const Z = 16, src = 'poste', FC = features => ({type: 'FeatureCollection', features}), LIN = ['t1', 't2', 't3']; let vez = 0, feito = '';
-  const G = new Map(), traz = al => { const x = G.get(al) || fetch(url(al)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(pontas); G.delete(al); G.set(al, x); x.catch(() => G.delete(al)); return x; };
+  const G = new Map(), erro = new Map(), traz = al => { if (Date.now() - (erro.get(al) || 0) < 6e4) return Promise.reject(0); const x = G.get(al) || fetch(url(al)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(pontas); G.delete(al); G.set(al, x); x.catch(() => { G.delete(al); erro.set(al, Date.now()); }); return x; };      // arquivo que falhou espera 1 minuto antes de nova tentativa
   map.addSource(src, {type: 'geojson', data: FC([])});
   map.addLayer({id: 'poste', type: 'circle', source: src, minzoom: Z, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 16, 2.6, 18, 5, 20, 8], 'circle-color': '#fff', 'circle-stroke-color': '#0b0e10', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 19, 2]}}, 'aTR');
   map.addLayer({id: 'posten', type: 'symbol', source: src, minzoom: 18, layout: {'icon-image': ['concat', 'A|', ['get', 'n']], 'icon-anchor': 'top', 'icon-offset': [0, 11], 'icon-padding': 1}}, 'aTR');
@@ -19,7 +19,7 @@ export function postes({map, url}) {
     const chave = [b.toString(), ...[...tr].sort()].join(); if (chave === feito) return; let caiu = false;
     const Rs = await Promise.all(als.map(a => traz(a).catch(() => { caiu = true; return null; }))); while (G.size > Math.max(24, als.length)) G.delete(G.keys().next().value); if (eu !== vez) return; const vis = new Set(), L = [];
     for (const R of Rs) for (const [n, x, la, lo] of R || []) { if (vis.has(n) || !tr.has(x) || lo < b.getWest() - dx || lo > b.getEast() + dx || la < b.getSouth() - dy || la > b.getNorth() + dy) continue; vis.add(n); L.push({type: 'Feature', properties: {n: String(n)}, geometry: {type: 'Point', coordinates: [lo, la]}}); }
-    feito = caiu ? '' : chave; map.getSource(src).setData(FC(L));
+    feito = chave; if (caiu) setTimeout(() => { if (feito === chave) { feito = ''; atual(); } }, 6e4); map.getSource(src).setData(FC(L));
   }
   map.on('idle', atual);
   // clique certeiro num poste; longe demais, o clique continua escolhendo o trecho

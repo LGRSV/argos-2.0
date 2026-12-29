@@ -3,9 +3,9 @@ const CHEIO = new Map();
 const gz = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 async function faixa(u, a, n, sinal, vezes = 3) {
   if (CHEIO.has(u)) return CHEIO.get(u).slice(a, a + n);
-  let r; try { r = await fetch(u, {headers: {Range: `bytes=${a}-${a + n - 1}`}, signal: sinal}); } catch (e) { if (!vezes || sinal && sinal.aborted) throw e; await new Promise(k => setTimeout(k, 1600 / vezes)); return faixa(u, a, n, sinal, vezes - 1); }      // a internet falhou: tenta de novo
+  const lim = AbortSignal.timeout(2e4), s = sinal ? AbortSignal.any([sinal, lim]) : lim; let r, b;      // pedaço que não chega em 20 s é pedido de novo: servidor travado não segura o mapa para sempre
+  try { r = await fetch(u, {headers: {Range: `bytes=${a}-${a + n - 1}`}, signal: s}); if (r.ok) b = await r.arrayBuffer(); } catch (e) { if (!vezes || sinal && sinal.aborted) throw e; await new Promise(k => setTimeout(k, 1600 / vezes)); return faixa(u, a, n, sinal, vezes - 1); }      // a internet falhou ou demorou: tenta de novo
   if (!r.ok) throw new Error(`${u}: ${r.status}`);
-  const b = await r.arrayBuffer();
   if (r.status !== 206) CHEIO.set(u, b);                            // rede ou servidor que não lê em pedaços devolve o arquivo inteiro: guarda e não baixa de novo
   return r.status === 206 ? b : b.slice(a, a + n);
 }

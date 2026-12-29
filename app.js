@@ -1,16 +1,16 @@
 // ARGOS 2.1 - um mapa só. O estado fica em E; tudo que aparece na tela sai de pinta(), painel() e legenda().
-import {liga} from './pmtiles.js?v=12281102';
-import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12281102';
-import {gaveta} from './gaveta.js?v=12281102';
-import {rede} from './rede.js?v=12281102';
-import {escolha} from './escolha.js?v=12281102';
-import {postes} from './postes.js?v=12281102';
-import {busca} from './busca.js?v=12281102';
-import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12281102';
-import {prioridade, CP} from './prioridade.js?v=12281102';
-import {extras} from './extras.js?v=12281102';
-import {vera} from './vera.js?v=12281102';
-import {podas} from './podas.js?v=12281102';
+import {liga} from './pmtiles.js?v=12282224';
+import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12282224';
+import {gaveta} from './gaveta.js?v=12282224';
+import {rede} from './rede.js?v=12282224';
+import {escolha} from './escolha.js?v=12282224';
+import {postes} from './postes.js?v=12282224';
+import {busca} from './busca.js?v=12282224';
+import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12282224';
+import {prioridade, CP} from './prioridade.js?v=12282224';
+import {extras} from './extras.js?v=12282224';
+import {vera} from './vera.js?v=12282224';
+import {podas} from './podas.js?v=12282224';
 const $ = i => document.getElementById(i), D = 'dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
 const J = {}, baixa_ = (u, n = 3) => fetch(D + u + V).catch(e => n ? new Promise(r => setTimeout(r, 1600 / n)).then(() => baixa_(u, n - 1)) : Promise.reject(e));      // internet que falha: tenta de novo antes de desistir
 const le = u => J[u] ||= baixa_(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); }).catch(e => { delete J[u]; throw e; });
@@ -48,7 +48,7 @@ const map = window.map = new maplibregl.Map({container: 'map', bounds: [[-50.9, 
 let GV, ES, VR, PDZ, PO; window.E = E; const roda = {on: false, z: 0, t: 0, p: null}, girando = map.easeTo.bind(map);
 for (const n of ['easeTo', 'jumpTo', 'fitBounds', 'panBy']) { const o = map[n].bind(map); map[n] = (x, ...r) => { roda.on = false; if (n[0] !== 'f' && x && x.padding) { const {padding: F, ...y} = x, d = v => F[v] || 0; return girando({duration: 0, ...y, offset: [(d('left') - d('right')) / 2, (d('top') - d('bottom')) / 2]}, ...r); } return o(x, ...r); }; }
  map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); let tErro; map.on('error', e => { console.warn('mapa:', e.error && e.error.message); const s = e.sourceId && e.sourceId !== 'sat' && map.getSource(e.sourceId); if (s && s.tiles && e.tile) { clearTimeout(tErro); tErro = setTimeout(() => map.style && s.setTiles(s.tiles), 4000); } });
-await new Promise(r => map.loaded() ? r() : map.once('load', r));
+await new Promise(r => { if (map.loaded()) return r(); map.once('load', r); const t0 = performance.now(), olha = () => map.style && map.style._loaded && performance.now() - t0 > 5000 ? r() : setTimeout(olha, 250); olha(); });      // um pedaço do satélite ou da rede que não responde não segura a abertura: depois de 5 s com o estilo pronto, o mapa abre e o pedaço aparece quando chegar
 
 // ---------------------------------------------------------------- símbolos, nomes e pontos de serviço
 await Promise.race([Promise.all(['700 14px "IBM Plex Sans Condensed"', '600 14px "IBM Plex Mono"', '600 14px "IBM Plex Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => 0); etiquetas(map);
@@ -170,7 +170,7 @@ const pf = (lo, la, p) => ({type: 'Feature', properties: p, geometry: {type: 'Po
 const limpaSel = () => { E.sel.clear(); E.corte.clear(); }, tiraSel = t => { E.sel.delete(t); E.corte.delete(t); };
 const largo = () => innerWidth > 900, folga = () => QUADRO ? {top: 30, bottom: 30, left: 30, right: 30} : largo() ? {top: 125, bottom: E.gav ? $('gv').offsetHeight + 40 : 90, left: innerWidth > 1150 ? Math.max(60, 30 + Math.max($('legenda').offsetWidth, Object.keys(CAM).some(k => E[k]) ? 262 : 0)) : 60, right: ES && ES.ligada() || E.painel && (E.abertos.length || E.reg) ? 450 : 60} : {top: 170, bottom: innerHeight * .46 + 20, left: 24, right: 24};
 async function abre(al, trecho, enquadra, mais) {
-  const A = AL.get(al); if (!A) return; vezR++; if (E.reg && !noReg(A)) { E.reg = null; regiao(); } const novo_ = !E.abertos.some(a => a.al === al), prim = !E.abertos.length;
+  const A = AL.get(al); if (!A) return; vezR++; if (E.reg && !noReg(A)) { E.reg = null; POLI = null; mascara(); regiao(); } const novo_ = !E.abertos.some(a => a.al === al), prim = !E.abertos.length;
   if (prim) { E.antes = {center: map.getCenter(), zoom: map.getZoom()}; E.painel = largo(); }
   if (novo_) E.abertos.push({al, on: true}); if (E.ativo !== al) { filtro = ''; lim.clear(); rol = 0; eraT = false; } E.ativo = al; E.at = null; if (!mais) limpaSel(); if (trecho) { if (mais && E.sel.has(trecho)) tiraSel(trecho); else E.sel.set(trecho, al); } const uz = [...E.sel].at(-1); E.trecho = uz ? {id: uz[0], al: uz[1]} : null; document.body.classList.toggle('com', E.painel);
   if (enquadra || prim && map.getZoom() < 9.5) map.fitBounds([[A.bb[1], A.bb[0]], [A.bb[3], A.bb[2]]], {padding: folga(), animate: false, maxZoom: 15});
@@ -293,9 +293,9 @@ $('fundo').onclick = e => { const b = e.target.closest('button'); if (b) { E.fun
 $('mf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'div') return $('divisas').click(); E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); };
 $('mais').onclick = () => zum(1); $('menos').onclick = () => zum(-1); $('tudo').onclick = () => { BU.apaga(); const c = document.body.classList.contains('com') || ES.ligada(), l = largo(); guardaV(); map.fitBounds([[-50.9, -13.6], [-45.5, -5]], {animate: false, padding: {right: c && l ? 440 : 6, left: 6, top: l ? 6 : 110, bottom: E.gav ? $('gv').offsetHeight + 6 : c && !l ? innerHeight * .46 : l ? 70 : 60}}); };
 if (!document.fullscreenEnabled) $('cheia').hidden = true; $('cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); $('cad').onclick = async () => { $('mn').hidden = true; avisa('Montando o Excel dos erros de cadastro');      // para a equipe do GIS: um resumo e uma aba por tipo de erro
-  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12281102')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
+  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12282224')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
     baixa(await planilha([{nome: 'Resumo', cols: [['Erro', 't', 32], ['O que está errado', 't', 80], ['O que muda no ARGOS', 't', 66], ['Quantos', 'n', 10]], linhas: d.tipos.map((t, i) => [...t, por[i].length])}, ...d.tipos.map((t, i) => ({nome: t[0].slice(0, 31), cols, linhas: por[i].map(([, n, e, al, tr, tem, obs, la, lo]) => { const a = AL.get(al) || {}; return [n, e, al, a.se || '', a.polo || '', tr, tem, obs, la, lo]; })}))]), 'ARGOS - Erros de cadastro do GIS.xlsx'); avisa(`Excel pronto: ${int(d.linhas.length)} erros`, 6000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
-for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12281102'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
+for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12282224'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
 $('pes').onclick = () => { $('mn').hidden = true; PR.config(); }; extras({map, R, H8, V, fecha: () => { $('mn').hidden = true; }});
 $('menu').onclick = () => { const m = $('mn'); m.hidden = !m.hidden; $('menu').setAttribute('aria-expanded', !m.hidden); };
 const OLHO = {true: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><circle cx="12" cy="11" r="3.2"/>', false: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><path d="M4 20L20 2"/>'};
@@ -494,14 +494,17 @@ E.abreTrecho = async (al, t) => { if (E.abertos.length > 1 || E.abertos[0] && E.
 VR = vera({map, le, E, balao, links, avisa, nf, int, d8, pinta, painel, vis, fonte: pm('vera')}); PDZ = podas({map, le, E, balao, links, avisa, nf, int, pinta, painel}); window.VR = VR; window.PDZ = PDZ;
 
 // o que a pessoa montou na tela, para a página se renovar (versão nova, placa de vídeo, F5) sem perder nada
-const tela = () => ({v: VS, cls: E.cls, off: [...E.off], ab: E.abertos, ativo: E.ativo, painel: E.painel, trecho: E.trecho && [E.trecho.id, E.trecho.al, chaveT(E.trecho.al, E.trecho.id)], sel: [...E.sel].map(([t, al]) => [t, al, chaveT(al, t)]), corte: [...E.corte].map(([t, c]) => [t, c.R.al, [...c.rec], c.c]), gav: E.gav ? {tab: GV.aba(), per: E.per, area: E.area, at: E.at} : null});
-async function repoe(e) { Object.assign(E.cls, e.cls); E.off = new Set(e.off); if (e.ab.length) { for (const a of e.ab) { await abre(a.al, null, false); E.abertos.find(x => x.al === a.al).on = a.on; } E.ativo = e.ativo; E.painel = e.painel; const id = ([t, al, k]) => e.v === VS ? t : achaT(al, k), q = e.trecho && id(e.trecho); E.trecho = q ? {id: q, al: e.trecho[1]} : null; E.sel = new Map(e.sel.map(x => [id(x), x[1]]).filter(x => x[0])); for (const [t, al, r, c] of e.v === VS ? e.corte : []) { const N = await redeDe(al); E.corte.set(t, {R: N, rec: new Map(r), c}); } } if (e.gav) { E.per = e.gav.per; E.area = e.gav.area; E.at = e.gav.at; GV.abre(e.gav.tab, null, true); } pinta(); painel(); }
+const tela = () => ({v: VS, reg: E.reg, ind: E.ind, antes: E.antes, cls: E.cls, off: [...E.off], ab: E.abertos, ativo: E.ativo, painel: E.painel, trecho: E.trecho && [E.trecho.id, E.trecho.al, chaveT(E.trecho.al, E.trecho.id)], sel: [...E.sel].map(([t, al]) => [t, al, chaveT(al, t)]), corte: [...E.corte].map(([t, c]) => [t, c.R.al, [...c.rec], c.c]), gav: E.gav ? {tab: GV.aba(), per: E.per, area: E.area, at: E.at} : null});
+async function repoe(e) { Object.assign(E.cls, e.cls); E.off = new Set(e.off); if (e.ab.length) { for (const a of e.ab) { await abre(a.al, null, false); const x = E.abertos.find(y => y.al === a.al); if (x) x.on = a.on; } if (E.abertos.some(x => x.al === e.ativo)) E.ativo = e.ativo; E.painel = e.painel; const id = ([t, al, k]) => e.v === VS ? t : achaT(al, k), q = e.trecho && id(e.trecho); E.trecho = q ? {id: q, al: e.trecho[1]} : null; E.sel = new Map(e.sel.map(x => [id(x), x[1]]).filter(x => x[0])); for (const [t, al, r, c] of e.v === VS ? e.corte : []) { const N = await redeDe(al).catch(() => null); if (N) E.corte.set(t, {R: N, rec: new Map(r), c}); /* rede que falhou não interrompe a volta */ } } if (e.gav) { E.per = e.gav.per; E.area = e.gav.area; E.at = e.gav.at; GV.abre(e.gav.tab, null, true); }
+  if (e.reg && !QUADRO) { if (e.reg.k === 'mun') await Promise.all([MUN || le('mun.json').then(j => { MUN ||= j; }), le('municipios.json')]).catch(() => 0); if ([...AL.values()].some(a => noReg(a, e.reg))) { E.reg = e.reg; if (INDIC[e.ind]) E.ind = e.ind; POLI = ehMun() ? (E.mapaMun || {})[E.reg.v] || null : null; mascara(); regiao(); } }      // o polo continua depois da recarga
+  if (e.antes && E.abertos.length) E.antes = e.antes; pinta(); painel(); }      // fechar o alimentador volta para onde estava, não para o estado inteiro
 
 // ---------------------------------------------------------------- gaveta de dados e abertura
 GV = gaveta({munis: BU.munis, munDe: BU.munDe, munA: () => { if (!POLI || !emReg()) return null; return {nome: E.reg.v, anel: aneis(POLI).sort((a, b) => b.length - a.length)[0]}; }, PR, E, AL, R, SV, map, le, redeDe, guardaV, espera, dado, serv, situacao, SIT, marca, avisa, folga, abre, passa, tmae: async () => { if (!TM) { pegaTM(); await tmP; } return TM; }}); ES = escolha({E, AL, SV, R, map, le, redeDe, avisa, folga, abre, pinta, painel, GV, voltaVista, situacao}); window.ES = ES; PO = postes({map, url: al => `${D}net/${al}.json${V}`}); pinta();
 async function doEndereco() { const h = new URLSearchParams(location.hash.slice(1)), als = (h.get('al') || '').split(',').filter(a => AL.has(a)), hr = (h.get('r') || '').split(':'), t = h.get('t'); if (!als.length && ['to', 'polo', 'reg', 'mun'].includes(hr[0])) return vaiReg({k: hr[0], v: hr[1]}, true); for (const a of als) await abre(a, null, a === als.at(-1)); if (t) { const a = als.findLast(a => achaT(a, t)); if (a) { E.ativo = a; await vaiTrecho(achaT(a, t)); } } }
 await doEndereco(); VT.length = 0; $('volta').disabled = true; addEventListener('hashchange', () => { if (performance.now() - voltou < 500) return; guardaV(); limpaBalao(); E.abertos = []; E.ativo = null; limpaSel(); E.trecho = null; E.reg = null; regiao(); doEndereco(); });
-const VS = new URL(import.meta.url).searchParams.get('v') || V.slice(3), lugar = sessionStorage.getItem('argos21-lugar'); let mexeu = Date.now(); for (const t of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(t, () => { mexeu = Date.now(); }, {passive: true, capture: true});
+const VS = V.slice(3) || new URL(import.meta.url).searchParams.get('v'),      // versão dos dados que esta página carregou: publicação só de dados recarrega uma vez e para
+ lugar = sessionStorage.getItem('argos21-lugar'); let mexeu = Date.now(); for (const t of ['pointerdown', 'wheel', 'keydown', 'touchstart']) addEventListener(t, () => { mexeu = Date.now(); }, {passive: true, capture: true});
 if (lugar) { sessionStorage.removeItem('argos21-lugar'); const [lo, la, z, esc, e] = JSON.parse(lugar); if (e) await repoe(e).catch(x => console.warn('volta', x)); map.jumpTo({center: [lo, la], zoom: z}); if (esc) await ES.retoma(esc); VT.length = 0; }
 const guardaTela = () => { const c = map.getCenter(); sessionStorage.setItem('argos21-lugar', JSON.stringify([c.lng, c.lat, map.getZoom(), ES.rascunho(), tela()])); }, renova = () => { guardaTela(); location.reload(); }, confereVersao = async () => { const j = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).catch(() => null); if (!j || !VS || j.v === VS) return; const ocupado = ES.ligada() || E.gav || E.sel.size || document.querySelector('dialog[open]'); if (!ocupado && (document.hidden || Date.now() - mexeu > 45e3)) return renova(); $('nova').hidden = false; };
 $('nova').onclick = renova; addEventListener('pagehide', () => { if (map.style && (ES.rascunho() || E.sel.size || E.off.size || E.gav)) guardaTela(); });      // F5 no meio do Ctrl+M não perde a escolha
