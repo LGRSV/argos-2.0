@@ -57,7 +57,7 @@ h3.sub{font-size:21px;margin:34px 0 6px}.vin{margin:0 0 6px;color:var(--mu);max-
 <h2 data-c="secao-encontro">Onde a faixa e a NAE se encontram</h2><div class="os en" id="en" data-sec="Onde a faixa e a NAE se encontram" data-pre="encontro"></div>
 <h2 data-c="secao-mudar">O que você quer mudar?</h2><div class="q" id="q" data-sec="O que você quer mudar" data-pre="mudar"></div>
 <h2 data-c="secao-mudanca">Caminho de toda mudança</h2><div class="mud" id="m" data-sec="Caminho de toda mudança" data-pre="mudanca"></div>
-</main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=12290017"></script><script src="visoes.js?v=12290017"></script><script src="comentarios.js?v=12290017"></script><script>
+</main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=12292144"></script><script src="visoes.js?v=12292144"></script><script src="comentarios.js?v=12292144"></script><script>
 const f = document.getElementById('f'), diz = document.getElementById('diz'), NS = 'http://www.w3.org/2000/svg';
 // cada parte das seções antigas ganha um identificador fixo feito do título dela (sem acento, minúsculo, com hífen), nunca da ordem: o comentário fica preso a ele
 const sl = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '');
@@ -148,15 +148,15 @@ const O = {
   o8: [6, 1, 'Faixa', 'Data da última limpeza e vencimento de cada vão', ['o7']],
   o9: [6, 2, 'Inspeção', 'Data da última inspeção e o que ela gerou', ['o7']],
   o10: [6, 3, 'Manutenção', 'O que foi feito em cada ativo e em cada trecho', ['o7']]};
-// a NAE tem base e caminho próprios
+// o NAE tem base e caminho próprios
 const NA = {
-  n1: [1, 2, 'Crítica', 'Única base da NAE. Todos os meses, e passo repetido conta uma vez', []],
-  n2: [2, 2, 'Só vegetação', 'Causa Meio Ambiente, com Árvore ou Eucalipto, na média tensão', ['n1'], 'gate'],
+  n1: [1, 2, 'TMAE', 'Cada atendimento conta 1. O DEC e o FEC vêm da Crítica, pelo número', []],
+  n2: [2, 2, 'Causas escolhidas', 'As marcadas no botão do NAE. Nada marcado: entram todas', ['n1'], 'gate'],
   n3: [3, 2, 'Acha o ativo', 'Pelo número. Se ele foi trocado, pelo de mesmo final', ['n2']],
   n4: [4, 1, 'Disjuntor', 'Conta no T1', ['n3']], n5: [4, 2, 'Religador ou fusível', 'Conta no trecho que ele abre', ['n3']], n6: [4, 3, 'Trafo e outros', 'Conta no trecho onde está ligado', ['n3']],
   n7: [5, 2, 'NAE do trecho', 'Soma de todos os ativos dele, com CHI, DEC e FEC', ['n4', 'n5', 'n6'], 'un']};
 const EN = {
-  e1: [1, 1, 'Faixa', 'Vem da OS_STATUS: data da última limpeza do vão', []], e2: [1, 2, 'NAE', 'Vem da Crítica: data de cada ocorrência no trecho', []],
+  e1: [1, 1, 'Faixa', 'Vem da OS_STATUS: data da última limpeza do vão', []], e2: [1, 2, 'NAE de árvore', 'Vem da Crítica: data de cada ocorrência no trecho', []],
   e3: [2, '1/3', 'Mesmo trecho, por data', 'As duas só se encontram aqui. Uma base não muda a outra', ['e1', 'e2']],
   e4: [3, '1/3', 'NAE depois da limpeza', 'Mostra se a faixa resolveu e alimenta o priorizador', ['e3'], 'un']};
 const F = [['f0', 'OS_STATUS', 'Uma base só para tudo. OS repetida conta uma vez e cancelada sai de tudo'],
@@ -191,4 +191,4 @@ const comeca = () => { tudo(); if (REGRAS[location.hash.slice(1)]) abre(location
 // um arquivo só, que abre sem internet
 document.getElementById('bx').onclick = async e => { e.preventDefault(); const [h, r, v] = await Promise.all([location.pathname, 'regras.js', 'visoes.js'].map(u => fetch(u).then(r => r.text()))), js = x => '<script>' + x.replace(/<\/script/g, '<\\/script') + '<\/script>',
   t = h.replace(' class="fechado"', '').replace(/<script src="comentarios\.js[^"]*"><\/script>/, '').replace(/<script src="regras\.js[^"]*"><\/script>/, () => js(r)).replace(/<script src="visoes\.js[^"]*"><\/script>/, () => js(v)), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'ARGOS 2.1 - Fluxograma.html'; a.click(); };
-</script><script src="../aviso-base.js?v=12290017" defer></script></body></html>
+</script><script src="../aviso-base.js?v=12292144" defer></script></body></html>

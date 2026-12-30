@@ -16,10 +16,10 @@ os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que fo
   ['r', 'Que tipo de serviço é?', 'Cada tipo tem regra própria.', [
     ['Limpeza de faixa', 'Tipo "LIMPEZA DE FAIXA"', 'faixa'], ['Inspeção', 'Equipe com IN no código', 'insp'],
     ['Manutenção que a inspeção gerou', 'Nasceu de uma inspeção', 'gerada'], ['Manutenção executada', 'Corretiva (MC), preventiva (MP) ou poda', 'exec']]]],
-  c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai a NAE. A NAE vem só da Crítica.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
+  c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai o NAE. O NAE vem do TMAE.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
   e: 'A base de 12/12/2026 tem 571.596 linhas, de janeiro de 2014 até aquele dia.'},
 
-cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energia, onde foi, quanto durou e por quê. É a única base da NAE.', s: [
+cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energia, onde foi, quanto durou e por quê. Dela saem o DEC, o FEC e o ranking da faixa.', s: [
   ['p', 'Junta os arquivos de todos os meses', 'De janeiro de 2023 até o último dia que existir.', '1 arquivo por mês'],
   ['q', 'O mesmo passo veio em dois arquivos?', 'Acontece na virada do mês.', 'mesma ocorrência + mesmo passo', 'sim', 'Conta uma vez, pelo arquivo do mês certo'],
   ['p', 'Guarda cada ocorrência', 'Ativo, dia e hora, causa, clientes sem energia e duração.', '1 linha por passo de manobra'],
@@ -129,8 +129,8 @@ tma: {n: 'TMAE na rede', f: 'Mostra quanto tempo a equipe leva para atender uma 
   ['p', 'Acha o ativo e o trecho', 'A mesma regra da NAE: religador e fusível no trecho que abrem, trafo onde está, disjuntor no T1.', 'código do ativo'],
   ['q', 'O código não existe mais?', 'Por exemplo, o fusível 03 que virou fusível religador 33.', 'mesmo final de número no alimentador', 'sim', 'Vale o ativo que entrou no lugar'],
   ['p', 'Tira a média', 'No polo, na regional e no estado, soma todos os minutos antes de dividir.', 'minutos ÷ atendimentos']],
-  c: ['Entram todas as causas. O botão "Só vegetação" deixa só árvore e eucalipto. O número não é o da NAE: um conta atendimento, a outra conta desligamento.', 'No mapa, o número é a quantidade e a cor é o tempo médio.'],
-  e: 'Em 2026, até 06/12: 106.050 atendimentos e 598 min em média. Só a MT no Painel: 37.872 atendimentos e 701 min.'},
+  c: ['Entram todas as causas. O botão "Só árvore" deixa só árvore e eucalipto. É a mesma conta do NAE: 1 por atendimento.', 'No mapa, o número é a quantidade e a cor é o tempo médio.'],
+  e: 'Em 2026, até 28/12: 117.750 atendimentos e 673 min em média. Só a MT no Painel: 42.850 atendimentos e 793 min.'},
 
 exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
   ['q', 'É manutenção?', 'Corretiva, preventiva, serviço do DMSL ou a poda que as equipes de poda lançam como inspeção de poda.', 'tipo começa com "MC", "MP" ou "DMSL", ou é "INSP - INSPEÇÃO PODA"', 'não', 'Não entra'],
@@ -165,17 +165,15 @@ caminho: {n: 'O caminho na rede', f: 'Descobre exatamente quais vãos a OS atend
   c: ['O caminho segue o fio, nunca uma linha reta no mapa.', 'Se a classe mudar amanhã, os km da OS mudam de classe sozinhos, porque ela está presa ao vão.'],
   e: 'Chave 8840224002 até 8822651123: a OS diz 27 km e a rede deu 25,7 km, em 184 vãos, tudo T1. No teste com 100 OS "até o final do ramal", 78 ficaram entre 80% e 125% do km da OS.'},
 
-nae: {n: 'NAE na rede', f: 'Liga cada desligamento por vegetação ao ativo que atuou e ao trecho certo. Vem só da Crítica.', d: 'nae', s: [
-  ['q', 'A causa é vegetação?', 'Conta Árvore, de qualquer porte, e Eucalipto. "Árvore no ramal" e "poda de árvores" ficam fora.', 'causa Meio Ambiente E subcausa Árvore ou Eucalipto', 'não', 'Não entra na NAE do ARGOS'],
-  ['q', 'A ocorrência é de baixa tensão?', 'A NAE do mapa conta só a média tensão.', 'origem BT na Crítica', 'sim', 'Fica fora da NAE'],
-  ['p', 'Junta os passos da mesma ocorrência', 'Religar a rede pode levar vários passos. Tudo isso é um desligamento só.', '1 ocorrência = 1 NAE'],
-  ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo.', 'número da Crítica = número do GIS', 'não', 'Procura o de mesmo final de número. Sem ele, conta na linha "Sem lugar no mapa"'],
-  ['r', 'Que ativo atuou?', 'É isso que decide o trecho.', [['Disjuntor', 'Conta no T1'], ['Religador ou fusível', 'Conta no trecho que ele abre'], ['Trafo e outros', 'Conta no trecho onde está ligado'], ['Subestação', 'Fica à parte, fora dos trechos']]],
-  ['q', 'O mesmo evento veio em dois alimentadores?', 'Mesmo ativo, mesmo dia e mesma hora.', 'ativo + dia + hora iguais', 'sim', 'Conta 1 no trecho'],
-  ['p', 'Calcula o CHI', 'Clientes sem energia vezes o tempo parado, passo a passo.', 'soma de clientes × horas'],
-  ['q', 'O passo foi expurgado por emergência?', 'A mesma ocorrência pode ter passo que vale e passo expurgado.', 'DEC do passo vazio na Crítica', 'sim', 'A ocorrência conta na NAE, mas esse passo vale 0 no DEC e no FEC'],
-  ['p', 'Soma no trecho', 'A NAE do trecho é a soma de todos os ativos dele.', '1 do trafo + 1 da chave = 2']],
-  c: ['Se a classe mudar, a NAE muda de trecho sozinha, porque está presa ao ativo.', 'O total do alimentador e a soma dos trechos têm de fechar na tela. Se houver diferença, a tela explica.']},
+nae: {n: 'NAE na rede', f: 'Conta cada atendimento de emergência no ativo e no trecho certos. No botão do NAE dá para escolher as causas.', d: 'nae', s: [
+  ['p', 'Conta os atendimentos', 'Cada ocorrência do TMAE vale 1, seja de um trafo ou de uma casa só. É a mesma conta da planilha Diagnóstico NAE.', '1 número = 1 NAE'],
+  ['r', 'Que causas entram?', 'Sem nada marcado, entram todas. Dá para marcar várias causas e subcausas ao mesmo tempo.', [['Vegetação', 'Árvore de grande porte, de pequeno e médio porte, eucalipto, ventos fortes e descarga atmosférica'], ['Outra causa', 'Ela inteira ou só as subcausas escolhidas']]],
+  ['q', 'O ativo existe no GIS?', 'Procura pelo número do ativo. Consumidor sozinho conta no trafo dele.', 'número do TMAE = número do GIS', 'não', 'Procura o de mesmo final de número. Sem ele, conta na linha "Destas, fora do mapa"'],
+  ['r', 'Que ativo atuou?', 'É isso que decide o trecho.', [['Disjuntor', 'Conta no T1'], ['Religador ou fusível', 'Conta no trecho que ele abre'], ['Trafo e outros', 'Conta no trecho onde está ligado']]],
+  ['p', 'Busca o DEC e o FEC', 'Na Crítica, pelo número da ocorrência.', 'mesmo número → DEC e FEC'],
+  ['q', 'Foi em dia crítico?', '', 'dia crítico no TMAE', 'sim', 'Conta no NAE, mas vale 0 no DEC e no FEC. O botão "Sem expurgadas" tira do número'],
+  ['p', 'Soma no trecho', 'O NAE do trecho é a soma de todos os ativos dele.', '1 do trafo + 1 da chave = 2']],
+  c: ['Se a classe mudar, o NAE muda de trecho sozinho, porque está preso ao ativo.', 'O total do alimentador e a soma dos trechos têm de fechar na tela. Se houver diferença, a tela explica.', 'O ranking da faixa continua com o NAE de árvore da Crítica, dos últimos 12 meses.']},
 
 tab: {n: 'Tabela única', f: 'Um lugar só com tudo de cada vão e de cada ativo. É como uma planilha em que cada linha é um vão.', s: [
   ['p', 'Uma linha por vão', 'Código, alimentador, trecho, classe e o motivo dela, fase, metros, município, urbano ou rural, última limpeza e última inspeção.', '945.728 linhas'],
@@ -258,13 +256,13 @@ const C = {
   gis: [0, 1, 'GIS da rede', 'Vãos, postes, chaves, trafos e subestações', []],
   os: [0, 4, 'OS_STATUS', 'Limpeza de faixa, inspeção e manutenção', []],
   tmb: [0, 3, 'TMAE', 'O tempo de cada atendimento de emergência', []],
-  cri: [0, 5, 'Crítica', 'Única base da NAE: os desligamentos', []],
+  cri: [0, 5, 'Crítica', 'Os desligamentos: DEC, FEC e ranking', []],
   out: [0, 6, 'Outras bases', 'Queimadas, solicitações do app, SS e clientes por trafo', []],
   rede: [1, 1, 'Rede', 'Liga os vãos do disjuntor até a ponta', ['gis']],
   classe: [1, 2, 'Classe', 'T1, T2, T3 e BT. Único lugar onde é calculada', ['rede'], 'un'],
   trecho: [1, 3, 'Trechos', 'Junta os vãos, com ativo de início e de fim', ['classe']],
   serv: [2, 4, 'OS na rede', 'Do ativo inicial ao final, ou até o fim do ramal, com os km em T1, T2 e T3', ['os', 'trecho']],
-  nae: [2, 5, 'NAE na rede', 'Prende cada ocorrência da Crítica ao ativo e ao trecho', ['cri', 'trecho']],
+  nae: [2, 5, 'NAE na rede', 'Prende cada atendimento do TMAE ao ativo e ao trecho, com a causa', ['tmb', 'cri', 'trecho']],
   tma: [2, 6, 'TMAE na rede', 'Prende cada atendimento ao ativo e ao trecho, com o tempo de sair, chegar e consertar', ['tmb', 'trecho']],
   tab: [3, 3, 'Tabela única', 'Uma linha por vão e uma por ativo. Toda tela lê daqui', ['trecho', 'serv', 'nae', 'tma', 'out'], 'un', 2],
   conf: [4, 3, 'Conferência', 'Km, classe, NAE e OS iguais em todo lugar. Não bateu, não publica', ['tab'], 'gate', 2],
