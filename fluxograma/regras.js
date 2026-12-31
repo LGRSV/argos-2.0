@@ -134,7 +134,7 @@ tma: {n: 'TMAE na rede', f: 'Mostra quanto tempo a equipe leva para atender uma 
 
 exec: {n: 'Manutenção executada', f: 'Mostra tudo que foi consertado ou prevenido em cada ativo, e por qual departamento.', v: 'serv', s: [
   ['q', 'É manutenção?', 'Corretiva, preventiva, serviço do DMSL ou a poda que as equipes de poda lançam como inspeção de poda.', 'tipo começa com "MC", "MP" ou "DMSL", ou é "INSP - INSPEÇÃO PODA"', 'não', 'Não entra'],
-  ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita'],
+  ['q', 'Já foi executada?', '', 'SITUACAO = "EXECUTADA"', 'não', 'Não conta como manutenção feita. Criada, programada, reprogramada, despachada, a reprogramar e cancelada, criadas de 2022 em diante, aparecem no filtro Situação'],
   ['q', 'É a mesma OS aberta duas vezes?', 'A distribuidora e a contratada abrem o mesmo serviço.', 'mesmo tipo, ativo, data e descrição; ou equipes diferentes com o mesmo início e fim até o segundo', 'sim', 'Conta uma vez só'],
   ['r', 'De qual departamento é?', 'Testa nesta ordem e para na primeira que servir.', [
     ['DMSL', 'A equipe executora diz DMSL, ou o tipo é "DMSL - ..."'], ['DEOP', 'A equipe executora é DEOP, ou a descrição diz "NAE DEOP"'],
