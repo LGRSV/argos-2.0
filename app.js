@@ -1,20 +1,20 @@
 // ARGOS 2.1 - um mapa só. O estado fica em E; tudo que aparece na tela sai de pinta(), painel() e legenda().
-import {liga} from './pmtiles.js?v=12311427';
-import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12311427';
-import {gaveta} from './gaveta.js?v=12311427';
-import {rede} from './rede.js?v=12311427';
-import {escolha} from './escolha.js?v=12311427';
-import {postes} from './postes.js?v=12311427';
-import {busca} from './busca.js?v=12311427';
-import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12311427';
-import {prioridade, CP} from './prioridade.js?v=12311427';
-import {extras} from './extras.js?v=12311427';
-import {vera} from './vera.js?v=12311427';
-import {causas} from './causas.js?v=12311427';
-import {lugar as seletor} from './lugar.js?v=12311427';
-import {podas} from './podas.js?v=12311427';
-import {pontinhos} from './pontinhos.js?v=12311427';
-import {situacao as situacoes, SM} from './situacao.js?v=12311427';
+import {liga} from './pmtiles.js?v=12311444';
+import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12311444';
+import {gaveta} from './gaveta.js?v=12311444';
+import {rede} from './rede.js?v=12311444';
+import {escolha} from './escolha.js?v=12311444';
+import {postes} from './postes.js?v=12311444';
+import {busca} from './busca.js?v=12311444';
+import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12311444';
+import {prioridade, CP} from './prioridade.js?v=12311444';
+import {extras} from './extras.js?v=12311444';
+import {vera} from './vera.js?v=12311444';
+import {causas} from './causas.js?v=12311444';
+import {lugar as seletor} from './lugar.js?v=12311444';
+import {podas} from './podas.js?v=12311444';
+import {pontinhos} from './pontinhos.js?v=12311444';
+import {situacao as situacoes, SM} from './situacao.js?v=12311444';
 const $ = i => document.getElementById(i), D = 'dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
 const J = {}, baixa_ = (u, n = 3) => fetch(D + u + V, {signal: AbortSignal.timeout(12e4)}).catch(e => n ? new Promise(r => setTimeout(r, 1600 / n)).then(() => baixa_(u, n - 1)) : Promise.reject(e));      // internet que falha: tenta de novo antes de desistir
 const leJ = async (u, n = 2) => { const r = await baixa_(u); if (r.ok) return r.json(); if (n && (r.status === 429 || r.status > 499)) { await new Promise(k => setTimeout(k, 3000 / n)); return leJ(u, n - 1); } throw new Error(u); }, le = u => J[u] ||= (u.startsWith('sv/') ? comNae(u) : leJ(u)).catch(e => { delete J[u]; throw e; });
@@ -285,7 +285,7 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLower
 // ---------------------------------------------------------------- botões
 function classes() { const As = E.abertos.map(a => AL.get(a.al)), k = [1, 2, 3, 0].filter(c => !As.length || As.some(A => c ? A.m[c - 1] : A.bt)); $('classes').innerHTML = k.map(c => `<button data-c="${c}" style="--c:${COR[c]}" aria-pressed="${E.cls[c]}">${NC[c]}</button>`).join(''); }
 $('classes').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; guardaV(); E.cls[c] = !E.cls[c]; if (c === '0') { guarda('bt', E.cls[0]); avisa(!E.cls[0] ? 'Baixa tensão desligada' : map.getZoom() < 13.8 ? 'Baixa tensão ligada: aparece ao aproximar' : 'Baixa tensão ligada', 2000); }  pinta(); painel(); };
-function camadas() { $('divisas').setAttribute('aria-pressed', !!E.div); $('camadas').innerHTML = Object.entries(CAM).map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === 'faixa' ? E.faixa || E.pri : E[k]}"${k === 'pri' || k === 'vera' ? ' hidden' : ''}>${n}</button>${k === 'nae' ? CZ.botao() : ''}`).join(''); $('fundo').innerHTML = [['sat', 'Satélite'], ['rua', 'Ruas'], ['sem', 'Sem mapa']].map(([k, n]) => `<button data-k="${k}" aria-pressed="${E.fundo === k}">${n}</button>`).join(''); $('mf').innerHTML = $('fundo').innerHTML + `<button data-k="div" aria-pressed="${!!E.div}">Divisas</button>`; }
+function camadas() { $('divisas').setAttribute('aria-pressed', !!E.div); $('camadas').innerHTML = Object.entries(CAM).map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === 'faixa' ? E.faixa || E.pri : E[k]}"${k === 'pri' || k === 'vera' ? ' hidden' : ''}>${n}</button>${k === 'nae' ? CZ.botao() : ''}`).join(''); $('fl').innerHTML = [['sat', 'Satélite'], ['rua', 'Ruas'], ['sem', 'Só a rede']].map(([k, n]) => `<button data-k="${k}" aria-pressed="${E.fundo === k}">${n}</button>`).join(''); $('mf').innerHTML = $('fl').innerHTML + `<button data-k="div" aria-pressed="${!!E.div}">Divisas</button>`; }
 // camada fechada leva junto o que foi desligado nela: filtro que não aparece não pode valer
 const fechaCam = k => { E[k] = false; if (k === 'poda') E.vera = false; if (k === 'nae') { E.xp = false; CZ.fecha(); if (CZ.algum()) { CZ.limpa(); CZ.aplica(); } } if (k === 'man') MS_.fecha(); for (const x of [...E.off]) if (x.startsWith(k + ':') || k === 'man' && /^(dep|sit|cri|tp|srv|eqp):/.test(x)) E.off.delete(x); if (k === 'tmae') { E.tm = 'tudo'; E.tv = false; guarda('tm', E.tm); guarda('tv', E.tv); } };
 // faixa, inspeção e prioridade pintam a própria linha: a prioridade não divide a linha com as outras duas
@@ -318,13 +318,17 @@ let vezR = 0; function vaiReg(r, enquadra) {
   const fit = () => { const b = (POLI ? [bbDe(POLI)] : alsReg().map(a => a.bb)).reduce((x, y) => [Math.min(x[0], y[0]), Math.min(x[1], y[1]), Math.max(x[2], y[2]), Math.max(x[3], y[3])]); map.fitBounds([[b[1], b[0]], [b[3], b[2]]], {padding: folga(), animate: false}); };
   fit(); if (!IND && indP) indP.then(() => { if (E.reg === r && !E.abertos.length) fit(); });      // a legenda só tem o tamanho certo depois que os indicadores chegam
 }
-$('fundo').onclick = e => { const b = e.target.closest('button'); if (b) { E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); } };
+const abreF = v => { $('fl').hidden = !v; $('fbt').setAttribute('aria-expanded', v); };
+$('fbt').onclick = () => abreF($('fl').hidden);
+$('fl').onclick = e => { const b = e.target.closest('button'); if (b) { E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); abreF(false); $('fbt').focus({preventScroll: true}); } };
+addEventListener('pointerdown', e => { if (!$('fl').hidden && !e.target.closest('#fundo')) abreF(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fl').hidden) { e.stopPropagation(); abreF(false); $('fbt').focus({preventScroll: true}); } }, true);
 $('mf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'div') return $('divisas').click(); E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); };
 $('mais').onclick = () => zum(1); $('menos').onclick = () => zum(-1); $('tudo').onclick = () => { BU.apaga(); const c = document.body.classList.contains('com') || ES.ligada(), l = largo(); guardaV(); map.fitBounds([[-50.9, -13.6], [-45.5, -5]], {animate: false, padding: {right: c && l ? 440 : 6, left: 6, top: l ? 54 : 110, bottom: E.gav ? $('gv').offsetHeight + 6 : c && !l ? innerHeight * .46 : l ? 70 : 60}}); };
 if (!document.fullscreenEnabled) $('cheia').hidden = true; $('cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); $('cad').onclick = async () => { $('mn').hidden = true; avisa('Montando o Excel dos erros de cadastro');      // para a equipe do GIS: um resumo e uma aba por tipo de erro
-  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12311427')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
+  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12311444')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
     baixa(await planilha([{nome: 'Resumo', cols: [['Erro', 't', 32], ['O que está errado', 't', 80], ['O que muda no ARGOS', 't', 66], ['Quantos', 'n', 10]], linhas: d.tipos.map((t, i) => [...t, por[i].length])}, ...d.tipos.map((t, i) => ({nome: t[0].slice(0, 31), cols, linhas: por[i].map(([, n, e, al, tr, tem, obs, la, lo]) => { const a = AL.get(al) || {}; return [n, e, al, a.se || '', a.polo || '', tr, tem, obs, la, lo]; })}))]), 'ARGOS - Erros de cadastro do GIS.xlsx'); avisa(`Excel pronto: ${int(d.linhas.length)} erros`, 6000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
-for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12311427'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
+for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12311444'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
 $('pes').onclick = () => { $('mn').hidden = true; PR.config(); }; extras({map, R, H8, V, fecha: () => { $('mn').hidden = true; }});
 $('menu').onclick = () => { const m = $('mn'); m.hidden = !m.hidden; $('menu').setAttribute('aria-expanded', !m.hidden); };
 const OLHO = {true: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><circle cx="12" cy="11" r="3.2"/>', false: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><path d="M4 20L20 2"/>'};
