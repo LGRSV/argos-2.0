@@ -1,7 +1,7 @@
 // Manutenção por situação da OS, criticidade e tempo. Sem corte no tempo, a executada é a camada de sempre (serv.pmtiles e sv/); com corte na régua ela vem de me.json, com o dia de cada OS.
 // As não executadas vêm de mn.json (estado) e ms/ (alimentador). O que está marcado fica em E.off, como os outros filtros, e por isso o Voltar e a recarga já guardam:
 // 'sit:C' = criada marcada, 'sit:E' = executada desmarcada, 'cri:U' = criada urgente escondida, 'tp:20250101-20251231' = período da régua.
-export const SM = {E: ['Executada', '#22c55e'], C: ['Criada', '#38bdf8'], P: ['Programada', '#a78bfa'], R: ['Reprogramada', '#f472b6'], D: ['Despachada', '#2dd4bf'], A: ['A reprogramar', '#fbbf24'], X: ['Cancelada', '#f87171']};
+export const SM = {E: ['Executada', '#0b7a3b'], C: ['Criada', '#22d3ee'], P: ['Programada', '#a78bfa'], R: ['Reprogramada', '#f472b6'], D: ['Despachada', '#9a5b2c'], A: ['A reprogramar', '#ea580c'], X: ['Cancelada', '#f87171']};
 export const CR = {E: 'Emergencial', U: 'Urgente', A: 'Alta', B: 'Baixa', P: 'Programável'};
 const TS = Object.keys(SM), KS = TS.slice(1), AB = 'CPRDA'.split(''), KC = Object.keys(CR), D0 = Date.UTC(2022, 0, 1), n8 = d => { const x = new Date(D0 + d * 864e5); return x.getUTCFullYear() * 1e4 + (x.getUTCMonth() + 1) * 100 + x.getUTCDate(); }, dia = n => Math.round((Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100) - D0) / 864e5);
 export function situacao({E, le, $, guarda, lembra, avisa, int, escopo, feitas, antes, refaz, hoje}) {
