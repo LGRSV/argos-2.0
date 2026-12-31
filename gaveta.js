@@ -1,9 +1,9 @@
 // Gaveta de dados: tudo que está no recorte vira linha do tempo, tabela, Excel e KMZ. O recorte é o que estiver escolhido no mapa.
-import {planilha, baixa, zip} from './xlsx.js?v=12311316';
-import {COR, ANO} from './etiquetas.js?v=12311316';
-import {comum} from './rede.js?v=12311316';
-import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12311316';
-import {CP, CR} from './prioridade.js?v=12311316';
+import {planilha, baixa, zip} from './xlsx.js?v=12311406';
+import {COR, ANO} from './etiquetas.js?v=12311406';
+import {comum} from './rede.js?v=12311406';
+import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12311406';
+import {CP, CR} from './prioridade.js?v=12311406';
 const $ = i => document.getElementById(i), NF = [0, 1, 2, 3].map(c => new Intl.NumberFormat('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c})), nf = (x, c = 0) => NF[c].format(x), sa = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), d8 = n => n ? `${String(n % 100).padStart(2, '0')}/${String(Math.floor(n / 100) % 100).padStart(2, '0')}/${Math.floor(n / 1e4)}` : '', MS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], ym = d => Math.floor(d / 100), mes = y => MS[y % 100 - 1] + '/' + Math.floor(y / 100), sz = s => String(s || '').replace(/^0+(?=\d)/, '');
 const DEP = {D: 'DCMD', O: 'DEOP', S: 'DMSL'}, SG = {V: 'Vencida', P: 'No prazo', F: 'Feita fora do prazo', E: 'Feita no prazo', S: 'Feita, sem prazo na base'}, TIPO = {RL: 'Religador 79', RO: 'Religador', FU: 'Fusível', FR: 'Fusível religador', CF: 'Chave faca', CT: 'Chave tripolar', IS: 'Interruptora', TR: 'Transformador', RG: 'Regulador', BC: 'Banco de capacitor', RT: 'Reator', Un: 'Chave'}, FASE = {3: 'Trifásico', 2: 'Bifásico', 1: 'Monofásico', 0: ''};
 const eq = o => o.split(' ')[0], soma = (o, f = () => true) => Object.entries(o).reduce((a, [k, v]) => a + (f(k) ? v : 0), 0)
@@ -12,7 +12,7 @@ export function gaveta({munA, PR, E, AL, R, SV, map, le, redeDe, guardaV, espera
   const nome = (d, t) => (d.idx ||= new Map(d.tr.map(r => [r[0], r]))).get(t), cl = c => c ? E.cls[c] : E.cls[1] && E.cls[2] && E.cls[3], G = {velho: [], tab: 'tre', busca: '', ord: null, L: {}, v: 0, base: 'mapa'}, hoje = R.bases.os.replace(/-/g, '') | 0;
   const noPer = d => !E.per || d && ym(d) >= E.per[0] && ym(d) <= E.per[1], T_ = (d, t) => { const x = nome(d, t); return x ? [x[1], 'T' + x[2]] : ['', '']; };
   // o que está desligado na legenda também não entra na tabela
-  const desl = k => E.off.has(k), a4 = d => Math.floor(d / 1e4), manL = r => !desl('dep:' + r[2]) && E.ms.tOk(r[3]), naeL = r => (!E.xp || r[13] !== 'x') && E.caOk(r) && !desl('nae:' + String(Math.floor(r[1] / 1e6) % 100).padStart(2, '0')), corte = t => G.ac && G.ac.get(t) || E.corte.get(t);
+  const desl = k => E.off.has(k), a4 = d => Math.floor(d / 1e4), manL = r => !desl('dep:' + r[2]) && E.ms.tOk(r[3]) && E.ms.fOk(SV.tipos[r[1]], r[0]), naeL = r => (!E.xp || r[13] !== 'x') && E.caOk(r) && !desl('nae:' + String(Math.floor(r[1] / 1e6) % 100).padStart(2, '0')), corte = t => G.ac && G.ac.get(t) || E.corte.get(t);
   // km da OS que caem no recorte e nas classes ligadas. V e ano: não conta de novo o vão que outra OS do mesmo ano já limpou
   const aqui = (a, k, os, cs, V, ano) => { const N = G.N && G.N.get(a), x = N && N[k][os], d = dado(a); if (!N) return cs.reduce((s, m, i) => s + (E.cls[i + 1] ? m : 0), 0) / 1000; if (!x) return 0; let m = 0; for (const [i, L] of N.daOS(x)) { const t = N.t[i], c = corte(t); if (G.ar ? !G.ar.has(t) : !E.sel.has(t)) continue; if (!cl(nome(d, t)[2])) continue; if (V) { const q = ano + '|' + i; if (V.has(q)) continue; V.add(q); } m += c ? N.tamanho(comum(new Map([[i, L]]), c.rec)) : N.m[i]; } return m / 1000; };
   // ---------------------------------------------------------------- o que cada aba traz de um alimentador. ok(t, la, lo, ativo) diz se está no recorte
