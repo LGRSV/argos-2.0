@@ -16,7 +16,7 @@ os: {n: 'OS_STATUS', f: 'É a planilha com todas as ordens de serviço: o que fo
   ['r', 'Que tipo de serviço é?', 'Cada tipo tem regra própria.', [
     ['Limpeza de faixa', 'Tipo "LIMPEZA DE FAIXA"', 'faixa'], ['Inspeção', 'Equipe com IN no código', 'insp'],
     ['Manutenção que a inspeção gerou', 'Nasceu de uma inspeção', 'gerada'], ['Manutenção executada', 'Corretiva (MC), preventiva (MP) ou poda', 'exec']]]],
-  c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai o NAE. O NAE vem do TMAE.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
+  c: ['É uma base só para as quatro. Todas ficam sempre com a mesma data.', 'Dela NÃO sai o NAE. A quantidade e a causa vêm do TMAE; o DEC e o FEC, da Crítica.', 'Telefone, CPF, e-mail e nome de pessoa nunca vão para o site.'],
   e: 'A base de 12/12/2026 tem 571.596 linhas, de janeiro de 2014 até aquele dia.'},
 
 cri: {n: 'Crítica', f: 'É a base dos desligamentos: cada vez que faltou energia, onde foi, quanto durou e por quê. Dela saem o DEC, o FEC e o ranking da faixa.', s: [
@@ -197,7 +197,7 @@ conf: {n: 'Conferência', f: 'Antes de publicar, o sistema confere as contas soz
 mapa: {n: 'Mapa único', f: 'Um mapa só, de satélite, na tela inteira, com a cara da Clássica. Nada abre em outra página.', s: [
   ['p', 'Abre com a rede inteira', 'Todos os vãos do estado num arquivo só, lido aos pedaços.', 'testado: abre em 0,7 segundo'],
   ['q', 'O botão da classe está ligado?', 'T1, T2, T3 e BT ficam no alto.', 'vale para todas as camadas', 'não', 'Some tudo dela: linha, ativo, ponto e km'],
-  ['r', 'Qual camada está ligada?', 'Dá para ligar mais de uma.', [['Rede', 'Cor da classe: T1 azul, T2 verde, T3 amarelo'], ['Faixa', 'Cor do ano da limpeza, ou da situação'], ['Prioridade', 'Cor de P1 a P4 e o lugar na fila'], ['Inspeção', 'Cor do ano da inspeção'], ['Insp→manut', 'Pontos pela situação da OS'], ['Manutenção', 'Símbolo por ativo, por departamento'], ['NAE', 'Selo com a quantidade no trecho e no ativo'], ['Queimadas', 'Focos perto da rede']]],
+  ['r', 'Qual camada está ligada?', 'Dá para ligar mais de uma.', [['Rede', 'Cor da classe: T1 azul, T2 verde, T3 amarelo'], ['Faixa', 'Cor do ano da limpeza, ou da situação'], ['Prioridade', 'Cor de P1 a P4 e o lugar na fila'], ['Inspeção', 'Cor do ano da inspeção'], ['Insp→Manut', 'Dentro de Inspeção: um losango por OS gerada, pela situação'], ['Manutenção', 'Um losango por OS, na cor da situação'], ['NAE', 'Selo com a quantidade no trecho e no ativo'], ['Queimadas', 'Focos perto da rede']]],
   ['p', 'Abre o alimentador no próprio mapa', 'Clicar no trecho acende o alimentador ali mesmo, no mapa grande. Não abre outra página nem outro mapa. Cada um aberto ganha um chip no alto, com o nome.', 'um mapa só, pode abrir vários'],
   ['p', 'Tira o alimentador', 'No chip: o olho esconde e o × tira. Clicar no vazio solta o trecho.', 'um chip por alimentador'],
   ['p', 'Mostra os ativos conforme chega perto', 'De longe só subestação e religador. De perto, chaves, trafos e postes.', 'subestação aparece sempre']],

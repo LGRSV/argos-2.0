@@ -7,7 +7,7 @@ const VISOES = {
   // caixas: id: [coluna, linha, linhas que ocupa, nome, o que é, nome da base ou do programa, passo a passo, vai no fim no celular, colunas que ocupa, bases dentro dela]
   // cada base dentro da caixa também recebe comentário: [id, nome, nome da base, o que é, passo a passo]
   cx: {
-    'base-vigiadas': [1, 1, 2, 'Vigiadas pela rotina', 'Quando a OS_STATUS muda, os dados são refeitos sozinhos e as outras bases entram junto', '', '', 0, 1, [
+    'base-vigiadas': [1, 1, 2, 'Vigiadas pela rotina', 'Chegou qualquer uma na pasta das bases, os dados são refeitos sozinhos', '', '', 0, 1, [
       ['base-gis', 'GIS da rede', 'argos_gis_base', 'Vãos, postes, chaves, trafos e clientes por trafo', 'gis'],
       ['base-os', 'OS_STATUS', 'os_status', 'OS de faixa, inspeção e manutenção. Vale o arquivo mais novo', 'os'],
       ['base-criticas', 'Bases Críticas', 'Bases Criticas', 'Desligamentos: DEC, FEC e ranking, de 2023 até hoje', 'cri'],
@@ -52,10 +52,10 @@ const VISOES = {
     {g: 'grupo-mapa', k: 'inspecao', n: 'Camada Inspeção', f: 'Ano da última inspeção de cada vão, com o começo e o fim', r: 'insp',
       v: 'OS_STATUS', m: '<code>os_rede.py</code> <code>mapa.py</code> <code>servicos.py</code>',
       l: '<code>rede.pmtiles</code> <code>sv/</code> um por alimentador', a: 'Quando os dados são refeitos (sozinho, quando chega OS_STATUS nova).'},
-    {g: 'grupo-mapa', k: 'insp-manut', n: 'Camada Insp→manut', f: 'OS que cada inspeção gerou, pela situação', r: 'gerada',
+    {g: 'grupo-mapa', k: 'insp-manut', n: 'Insp→Manut (dentro de Inspeção)', f: 'Um losango para cada OS que a inspeção gerou, na cor da situação. Liga na chave do cartão', r: 'gerada',
       v: 'OS_STATUS', m: '<code>os_rede.py</code> <code>servicos.py</code>',
-      l: '<code>serv.pmtiles</code> <code>sv/</code> um por alimentador', a: 'Quando os dados são refeitos (sozinho, quando chega OS_STATUS nova).'},
-    {g: 'grupo-mapa', k: 'manutencao', n: 'Camada Manutenção', f: 'O que foi feito em cada ativo, por departamento', r: 'exec',
+      l: '<code>ger.json</code> <code>serv.pmtiles</code> <code>sv/</code> um por alimentador', a: 'Quando os dados são refeitos (sozinho, quando chega OS_STATUS nova).'},
+    {g: 'grupo-mapa', k: 'manutencao', n: 'Camada Manutenção', f: 'Um losango para cada OS, na cor da situação, com a régua do tempo', r: 'exec',
       v: 'OS_STATUS', m: '<code>os_rede.py</code> <code>servicos.py</code>',
       l: '<code>serv.pmtiles</code> <code>sv/</code> um por alimentador', a: 'Quando os dados são refeitos (sozinho, quando chega OS_STATUS nova).'},
     {g: 'grupo-mapa', k: 'queimadas', n: 'Camada Queimadas', f: 'Incêndios e focos de satélite a até 100 m da rede', r: 'out',

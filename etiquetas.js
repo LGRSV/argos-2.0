@@ -37,7 +37,7 @@ const quad = (cor, t, tc = '#fff', borda = '#fff', w = 24, h = 20, trac = '') =>
 const tri = cor => tela(20, 19, x => { x.fillStyle = cor; x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(10, 2); x.lineTo(18.4, 17); x.lineTo(1.6, 17); x.closePath(); x.fill(); x.stroke(); });
 export function liga(map) {
   const po = (n, i) => map.addImage(n, i, {pixelRatio: Q});
-  po('SE', quad('#0b0e10', 'SE', '#fff', '#fff', 27)); po('DJ', quad('#fff', 'DJ', '#111', '#111', 26)); po('RL', quad('#1e3a8a', '79', '#fff', '#fff', 31, 25));      // o único que abre T2: maior que os outros
+  po('SE', quad('#fff', 'SE', '#111', '#111', 27)); po('DJ', quad('#fff', 'DJ', '#111', '#111', 26)); po('RL', quad('#1e3a8a', '79', '#fff', '#fff', 31, 25));      // o único que abre T2: maior que os outros
   po('RO', quad('#7c2d12', 'RL', '#fff', '#fff', 26)); po('TR', tri('#16a34a')); po('TRp', tri('#3b82f6'));
   for (const k of ['FU', 'FR', 'IS', 'Un']) po(k, quad('#7fe7ff', k, '#08262e', PT)); for (const k of ['CF', 'CT']) po(k, quad('#7fe7ff', k, '#08262e', PT, 31, 22, '#08262e'));      // de manobra: tracejado por dentro
   for (const k of ['RG', 'BC', 'RT']) po(k, quad('#fde68a', k, '#3b2a00', PT, 26)); for (const k of ['RL', 'RO', 'FU', 'FR', 'CF', 'CT', 'IS', 'Un']) po(k + 'x', quad('#e040fb', k === 'RO' ? 'RL' : k, '#fff', PT, 31, 22, '#fff'));

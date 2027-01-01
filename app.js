@@ -1,20 +1,20 @@
 // ARGOS 2.1 - um mapa só. O estado fica em E; tudo que aparece na tela sai de pinta(), painel() e legenda().
-import {liga} from './pmtiles.js?v=12312303';
-import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12312303';
-import {gaveta} from './gaveta.js?v=12312303';
-import {rede} from './rede.js?v=12312303';
-import {escolha} from './escolha.js?v=12312303';
-import {postes} from './postes.js?v=12312303';
-import {busca} from './busca.js?v=12312303';
-import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12312303';
-import {prioridade, CP} from './prioridade.js?v=12312303';
-import {extras} from './extras.js?v=12312303';
-import {vera} from './vera.js?v=12312303';
-import {causas} from './causas.js?v=12312303';
-import {lugar as seletor} from './lugar.js?v=12312303';
-import {podas} from './podas.js?v=12312303';
-import {pontinhos} from './pontinhos.js?v=12312303';
-import {situacao as situacoes, SM} from './situacao.js?v=12312303';
+import {liga} from './pmtiles.js?v=12312326';
+import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=12312326';
+import {gaveta} from './gaveta.js?v=12312326';
+import {rede} from './rede.js?v=12312326';
+import {escolha} from './escolha.js?v=12312326';
+import {postes} from './postes.js?v=12312326';
+import {busca} from './busca.js?v=12312326';
+import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=12312326';
+import {prioridade, CP} from './prioridade.js?v=12312326';
+import {extras} from './extras.js?v=12312326';
+import {vera} from './vera.js?v=12312326';
+import {causas} from './causas.js?v=12312326';
+import {lugar as seletor} from './lugar.js?v=12312326';
+import {podas} from './podas.js?v=12312326';
+import {pontinhos} from './pontinhos.js?v=12312326';
+import {situacao as situacoes, SM} from './situacao.js?v=12312326';
 const $ = i => document.getElementById(i), D = 'dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
 const J = {}, baixa_ = (u, n = 3) => fetch(D + u + V, {signal: AbortSignal.timeout(12e4)}).catch(e => n ? new Promise(r => setTimeout(r, 1600 / n)).then(() => baixa_(u, n - 1)) : Promise.reject(e));      // internet que falha: tenta de novo antes de desistir
 const leJ = async (u, n = 2) => { const r = await baixa_(u); if (r.ok) return r.json(); if (n && (r.status === 429 || r.status > 499)) { await new Promise(k => setTimeout(k, 3000 / n)); return leJ(u, n - 1); } throw new Error(u); }, le = u => J[u] ||= (u.startsWith('sv/') ? comNae(u) : leJ(u)).catch(e => { delete J[u]; throw e; });
@@ -281,7 +281,7 @@ function ficha(f, outros = []) {
   vz_ = [f, ...outros];
   const p = f.properties, [lo, la] = f.geometry.coordinates, l = [], eng = p.k === 'RO' || p.k === 'FR'; if (p.a) l.push(['Alimentador', p.a]); const as_ = p.k === 'SE' ? daSE(p.o) : []; if (as_.length) l.push(['Polo', as_[0].polo], ['Regional', as_[0].reg], ['Rede', km(as_.reduce((s, a) => s + a.m[0] + a.m[1] + a.m[2], 0))]);
   if (p.k === 'TR') l.push(['Trecho', '…'], ['Potência', p.w + ' kVA'], ['Fases', '…'], ['Clientes', '…'], ['Dono', p.p ? 'Particular' : 'Energisa']); else if (EQ.includes(p.k)) l.push(['Trecho', '…'], ['Fases', '…'], ['Município', '…']); else if (!['SE', 'DJ'].includes(p.k)) l.push(['Trecho', '…'], ['Elo', p.e === 'LAM' ? 'lâmina' : eng ? 'elo englobado' + (p.e ? ', ' + p.e + ' no cadastro' : '') : p.e || 'sem elo'], ['Estado', p.x ? 'aberta, não passa energia' : 'fechada'], ['Papel', p.b ? `abre ${NC[p.c]}${eng ? ', elo englobado' : ''}` : p.x ? 'manobra' : 'manobra, não muda a classe'], ['Fases', '…']);
-  balao(lo, la, `<h3>${p.k === 'SE' ? 'SE ' + p.o.replace(/^SE\s+/i, '') : p.n}</h3><span class="onde">${NOME[p.k] || 'Ativo'}</span><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${outros.length ? `<div class="mesmo"><span>No mesmo poste</span>${outros.map((o, i) => `<button data-mesmo="${i + 1}">${NOME[o.properties.k] || 'Ativo'} ${o.properties.n}</button>`).join('')}</div>` : ''}${as_.length ? `<div class="mesmo"><span>${pl(as_.length, 'alimentador', 'alimentadores')}</span>${as_.map(a => `<button data-abreal="${a.cod}|">${a.cod}</button>`).join('')}</div>` : ''}${p.a && p.k !== 'SE' && p.k !== 'DJ' ? hist(p.a, p.n) : ''}<div class="bot" hidden></div>${links(la, lo)}`);
+  balao(lo, la, `<h3>${p.k === 'SE' ? 'SE ' + p.o.replace(/^SE\s+/i, '') : p.n}</h3><span class="onde">${NOME[p.k] || 'Ativo'}</span><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${outros.length ? `<div class="mesmo"><span>No mesmo poste</span>${outros.map((o, i) => `<button data-mesmo="${i + 1}">${NOME[o.properties.k] || 'Ativo'} ${o.properties.n}</button>`).join('')}</div>` : ''}${as_.length ? `<div class="mesmo"><span>${as_.length === 1 ? '1 alimentador' : as_.length + ' alimentadores'}</span>${as_.map(a => `<button data-abreal="${a.cod}|">${a.cod}</button>`).join('')}</div>` : ''}${p.a && p.k !== 'SE' && p.k !== 'DJ' ? hist(p.a, p.n) : ''}<div class="bot" hidden></div>${links(la, lo)}`);
   if (!p.a || p.k === 'SE') return; const D_ = pop.getElement();      // trecho, fases e clientes vêm do arquivo do alimentador
   Promise.all([le(`at/${p.a}.json`), le(`al/${p.a}.json`)]).then(([L, d]) => { const x = p.k === 'DJ' ? null : L.filter(x => x[0] === p.n).sort((a, b) => Math.abs(a[5] - la) + Math.abs(a[6] - lo) - Math.abs(b[5] - la) - Math.abs(b[6] - lo))[0], t = x ? nome(d, x[7]) : d.tr.find(t => t[2] === 1), poe = (k, v) => { const i = [...D_.querySelectorAll('dt')].find(e => e.textContent === k); if (i) i.nextSibling.textContent = v; }; poe('Trecho', t ? t[1] : 'fora da rede'); const A_ = AL.get(p.a), o_ = D_.querySelector('.onde'); if (A_ && o_) o_.textContent += ` · ${x && x[9] ? x[9] + ', ' : ''}Polo ${A_.polo}, Regional ${A_.reg}`; if (x) { poe('Fases', x[8] || 'sem fase no GIS'); poe('Clientes', x[11] ? int(x[11]) : 'nenhum'); poe('Município', `${x[9]}, ${x[10] ? 'urbano' : 'rural'}`); } const b = D_.querySelector('.bot'); if (t && b && !ES.ligada()) { b.hidden = false; b.innerHTML = `<button data-abreal="${p.a}|${t[0]}">${E.abertos.some(a => a.al === p.a) ? 'Ver o trecho' : 'Abrir ' + p.a}</button>`; } }).catch(() => {});
 }
@@ -331,9 +331,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fl').hidden) { 
 $('mf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'div') return $('divisas').click(); E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); };
 $('mais').onclick = () => zum(1); $('menos').onclick = () => zum(-1); $('tudo').onclick = () => { BU.apaga(); const c = document.body.classList.contains('com') || ES.ligada(), l = largo(); guardaV(); map.fitBounds([[-50.9, -13.6], [-45.5, -5]], {animate: false, padding: {right: c && l ? 440 : 6, left: 6, top: l ? 54 : 110, bottom: E.gav ? $('gv').offsetHeight + 6 : c && !l ? innerHeight * .46 : l ? 70 : 60}}); };
 if (!document.fullscreenEnabled) $('cheia').hidden = true; $('cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); $('cad').onclick = async () => { $('mn').hidden = true; avisa('Montando o Excel dos erros de cadastro');      // para a equipe do GIS: um resumo e uma aba por tipo de erro
-  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12312303')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
+  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=12312326')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
     baixa(await planilha([{nome: 'Resumo', cols: [['Erro', 't', 32], ['O que está errado', 't', 80], ['O que muda no ARGOS', 't', 66], ['Quantos', 'n', 10]], linhas: d.tipos.map((t, i) => [...t, por[i].length])}, ...d.tipos.map((t, i) => ({nome: t[0].slice(0, 31), cols, linhas: por[i].map(([, n, e, al, tr, tem, obs, la, lo]) => { const a = AL.get(al) || {}; return [n, e, al, a.se || '', a.polo || '', tr, tem, obs, la, lo]; })}))]), 'ARGOS - Erros de cadastro do GIS.xlsx'); avisa(`Excel pronto: ${int(d.linhas.length)} erros`, 6000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
-for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12312303'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
+for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=12312326'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
 $('pes').onclick = () => { $('mn').hidden = true; PR.config(); }; extras({map, R, H8, V, fecha: () => { $('mn').hidden = true; }});
 $('menu').onclick = () => { const m = $('mn'); m.hidden = !m.hidden; $('menu').setAttribute('aria-expanded', !m.hidden); };
 const OLHO = {true: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><circle cx="12" cy="11" r="3.2"/>', false: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><path d="M4 20L20 2"/>'};
