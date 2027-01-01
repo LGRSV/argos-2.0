@@ -1,11 +1,11 @@
 // Ctrl+M: escolher o que limpar ou relatar, direto no mapa.
 // Clicar pega o trecho inteiro. Clicar de novo numa parte tira só ela. Ponto a ponto marca o caminho pelo fio entre dois cliques.
-import {indice, postes} from './busca.js?v=01011127';
-import {municipios} from './coord.js?v=01011127';
-import {soma, tira, comum, tem} from './rede.js?v=01011127';
-import {descreve, kmzDe, naParte} from './selecao.js?v=01011127';
-import {baixa} from './xlsx.js?v=01011127';
-import {COR} from './etiquetas.js?v=01011127';
+import {indice, postes} from './busca.js?v=01011207';
+import {municipios} from './coord.js?v=01011207';
+import {soma, tira, comum, tem} from './rede.js?v=01011207';
+import {descreve, kmzDe, naParte} from './selecao.js?v=01011207';
+import {baixa} from './xlsx.js?v=01011207';
+import {COR} from './etiquetas.js?v=01011207';
 const $ = i => document.getElementById(i), nf = (x, c = 0) => x.toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c}), km = m => m < 950 ? nf(m) + ' m' : nf(m / 1000, 2) + ' km', d8 = n => n ? `${String(n % 100).padStart(2, '0')}/${String(Math.floor(n / 100) % 100).padStart(2, '0')}/${Math.floor(n / 1e4)}` : '', VZ = new Map();
 const FERR = {trecho: ['Trecho', 'Clique num trecho para escolher inteiro. Clique de novo numa parte dele para tirar só ela.', 'T'], ponto: ['Ponto a ponto', 'Clique no começo e depois no fim, ou digite os dois ativos. O caminho segue o fio.', 'S'], ativo: ['Do ativo ao fim', 'Clique num ativo ou num ponto: escolhe dali até o fim do trecho.', 'A'], leve: ['Leve', 'Clique no começo e no fim do que é limpeza leve.', 'L'], pesada: ['Pesada', 'Clique no começo e no fim do que é limpeza pesada.', 'P'], tira: ['Tirar', 'Clique no começo e no fim do pedaço que quer tirar.', 'B']};
 const CL = {leve: '#22d3ee', pesada: '#f97316'}, CH = 'argos21-faixas', CH20 = 'argos-faixas-salvas';
@@ -71,7 +71,7 @@ export function escolha({E, AL, SV, R: RS, map, le, redeDe, avisa, folga, abre, 
   }
   const espia = async (f, p) => { const s = f && f.source === 'rede' && E.sel.has(f.id), R = s && await redeDe(f.properties.a).catch(() => null), x = R && parteDe(R, f.id, p); if (!x) { if (X.esp) { X.esp = false; map.getSource('exp').setData(VAZIO); map.setLayoutProperty('expr', 'visibility', X.on ? 'visible' : 'none'); } return ''; } const c = E.corte.get(f.id), dentro = !c || tem(c.rec, x[0].i, x[0].d); X.esp = true; map.setLayoutProperty('expr', 'visibility', 'visible'); map.getSource('exp').setData({type: 'FeatureCollection', features: fc(R.linhas(x[1]), dentro ? 'tira' : 'poe')}); return `${dentro ? 'Tirar' : 'Devolver'} esta parte, ${km(R.tamanho(x[1]))}`; };
   const sit = t => t.sit === 'sem' ? t.ult ? `Parte sem registro, ${km(t.z.sem)}` : 'Sem registro' : t.sit === 'venc' ? (t.z.venc > t.m * .9 ? 'Vencida em ' : `Parte vencida, ${km(t.z.venc)}, em `) + d8(t.venc) : 'Vence em ' + d8(t.venc);
-  function barra() { $('exb').innerHTML = Object.entries(FERR).map(([k, [n]]) =>  `<button data-f="${k}" title="Tecla ${FERR[k][2]}" aria-pressed="${X.ferr === k}" ${CL[k] ? `style="--c:${CL[k]}" class="cor"` : ''}>${n}</button>`).join('') + '<span class="sep"></span><button data-a="desfaz" title="Ctrl+Z">Desfazer</button><button data-a="limpa" title="Começar outra">Limpar</button><button data-a="sai" class="sai">Sair</button>'; $('exd').textContent = X.ini ? 'Agora clique no fim. Esc cancela.' : FERR[X.ferr][1]; $('exc').hidden = X.ferr === 'trecho'; $('exc').b.hidden = X.ferr === 'ativo'; }
+  function barra() { $('exb').innerHTML = Object.entries(FERR).map(([k, [n]]) =>  `<button data-f="${k}" title="Tecla ${FERR[k][2]}" aria-pressed="${X.ferr === k}" ${CL[k] ? `style="--c:${CL[k]}" class="cor"` : ''}>${n}</button>`).join('') + '<span class="sep"></span><button data-a="desfaz" class="vt" aria-label="Desfazer" title="Desfazer (Ctrl + Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-a="limpa" title="Começar outra">Limpar</button><button data-a="sai" class="sai">Sair</button>'; $('exd').textContent = X.ini ? 'Agora clique no fim. Esc cancela.' : FERR[X.ferr][1]; $('exc').hidden = X.ferr === 'trecho'; $('exc').b.hidden = X.ferr === 'ativo'; }
   function lado() {
     const s = S(), P = $('exl'), y = P.scrollTop; if (!X.on) return; const F = salvas(); P.hidden = false;
     P.innerHTML = s ? `<header><h1>${s.al}<small>${s.se}</small></h1></header><div class="kmt"><b>${km(s.ext)}</b><span>${s.trechos.length === 1 ? '1 trecho' : s.trechos.length + ' trechos'}</span></div>
@@ -102,7 +102,7 @@ export function escolha({E, AL, SV, R: RS, map, le, redeDe, avisa, folga, abre, 
   async function gera(k) { const s = S(); if (!s) return avisa('Escolha um trecho primeiro');
     if (k === 'os') { try { await navigator.clipboard.writeText(s.texto); avisa('Copiado: ' + s.texto, 9000); } catch { avisa(s.texto, 15000); } return; }
     if (k === 'xls') return GV.daEscolha(X, s); if (k === 'kmz') { baixa(await kmzDe(s), `ARGOS - ${s.al} - ${km(s.ext)}.kmz`.replace(',', '.')); return avisa('KMZ pronto'); }
-    try { const M = await (k === 'croqui' ? import('./croqui.js?v=01011127') : import('./relatorio.js?v=01011127')); if (document.querySelector('dialog[open]')) return;      // clique duplo não abre duas janelas
+    try { const M = await (k === 'croqui' ? import('./croqui.js?v=01011207') : import('./relatorio.js?v=01011207')); if (document.querySelector('dialog[open]')) return;      // clique duplo não abre duas janelas
       if (k === 'croqui') M.abreCroqui(s, {avisa, entre}); else M.abreRelatorio(k === 'manut' ? 'manutencao' : 'faixa', s, dados(), {avisa}); } catch (e) { console.warn(e); avisa('Não consegui abrir. Confira a internet e tente de novo.'); } }
   $('exb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f) { X.ferr = b.dataset.f; X.ini = null; tudo(); } else if (b.dataset.a === 'sai') sai(); else if (b.dataset.a === 'limpa') { X.ini = null; X.aberta = null; if (X.rec.size) poe(VZ, VZ, VZ); tudo(); } else desfaz(); };
   $('exl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset; if (q.g) return gera(q.g); if (q.x) { poe(tira(X.rec, X.R.inteiro(X.R.trecho(+q.x)))); return tudo(); } if (q.t) { const bb = X.R.linhas(comum(X.rec, X.R.inteiro(X.R.trecho(+q.t)))).flat(), x = bb.map(p => p[0]), y = bb.map(p => p[1]); return map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], {padding: folga(), animate: false, maxZoom: 15.5}); } if (q.abre) return reabre(q.abre); if (q.apaga) { localStorage.setItem(CH, JSON.stringify(ls(CH).filter(f => f.id !== q.apaga))); if (X.aberta === q.apaga) X.aberta = null; return lado(); }

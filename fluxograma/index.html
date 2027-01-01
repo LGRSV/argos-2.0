@@ -69,7 +69,7 @@ h3.sub{font-size:21px;margin:34px 0 6px}.vin{margin:0 0 6px;color:var(--mu);max-
 <h2 data-c="secao-encontro">Onde a faixa e a NAE se encontram</h2><div class="os en" id="en" data-sec="Onde a faixa e a NAE se encontram" data-pre="encontro"></div>
 <h2 data-c="secao-mudar">O que você quer mudar?</h2><div class="q" id="q" data-sec="O que você quer mudar" data-pre="mudar"></div>
 <h2 data-c="secao-mudanca">Caminho de toda mudança</h2><div class="mud" id="m" data-sec="Caminho de toda mudança" data-pre="mudanca"></div>
-</details></main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=01011127"></script><script src="visoes.js?v=01011127"></script><script src="comentarios.js?v=01011127"></script><script>
+</details></main><dialog id="dg" aria-labelledby="dt"><div id="dc"></div></dialog><script src="regras.js?v=01011207"></script><script src="visoes.js?v=01011207"></script><script src="comentarios.js?v=01011207"></script><script>
 const det = document.getElementById('det'); det.addEventListener('toggle', () => dispatchEvent(new Event('resize')));
 fetch('../dados/resumo.json', {cache: 'no-cache'}).then(r => r.json()).then(({bases: b}) => { for (const e of document.querySelectorAll('[data-ate]')) e.textContent = (b[e.dataset.ate] || '').split('-').reverse().join('/') || 'sem data'; }).catch(() => {});
 const f = document.getElementById('f'), diz = document.getElementById('diz'), NS = 'http://www.w3.org/2000/svg';
@@ -205,4 +205,4 @@ const comeca = () => { tudo(); if (REGRAS[location.hash.slice(1)]) abre(location
 // um arquivo só, que abre sem internet
 document.getElementById('bx').onclick = async e => { e.preventDefault(); const [h, r, v] = await Promise.all([location.pathname, 'regras.js', 'visoes.js'].map(u => fetch(u).then(r => r.text()))), js = x => '<script>' + x.replace(/<\/script/g, '<\\/script') + '<\/script>',
   t = h.replace(' class="fechado"', '').replace(/<script src="comentarios\.js[^"]*"><\/script>/, '').replace(/<script src="regras\.js[^"]*"><\/script>/, () => js(r)).replace(/<script src="visoes\.js[^"]*"><\/script>/, () => js(v)), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/html'})); a.download = 'ARGOS 2.1 - Fluxograma.html'; a.click(); };
-</script><script src="../aviso-base.js?v=01011127" defer></script></body></html>
+</script><script src="../aviso-base.js?v=01011207" defer></script></body></html>
