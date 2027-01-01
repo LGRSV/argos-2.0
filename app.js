@@ -1,21 +1,21 @@
 // ARGOS 2.1 - um mapa só. O estado fica em E; tudo que aparece na tela sai de pinta(), painel() e legenda().
-import {DIVISAS} from './divisas.js?v=01010212';
-import {liga} from './pmtiles.js?v=01010212';
-import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=01010212';
-import {gaveta} from './gaveta.js?v=01010212';
-import {rede} from './rede.js?v=01010212';
-import {escolha} from './escolha.js?v=01010212';
-import {postes} from './postes.js?v=01010212';
-import {busca} from './busca.js?v=01010212';
-import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=01010212';
-import {prioridade, CP} from './prioridade.js?v=01010212';
-import {extras} from './extras.js?v=01010212';
-import {vera} from './vera.js?v=01010212';
-import {causas} from './causas.js?v=01010212';
-import {lugar as seletor} from './lugar.js?v=01010212';
-import {podas} from './podas.js?v=01010212';
-import {pontinhos} from './pontinhos.js?v=01010212';
-import {situacao as situacoes, SM} from './situacao.js?v=01010212';
+import {DIVISAS} from './divisas.js?v=01010319';
+import {liga} from './pmtiles.js?v=01010319';
+import {liga as etiquetas, COR, ANO} from './etiquetas.js?v=01010319';
+import {gaveta} from './gaveta.js?v=01010319';
+import {rede} from './rede.js?v=01010319';
+import {escolha} from './escolha.js?v=01010319';
+import {postes} from './postes.js?v=01010319';
+import {busca} from './busca.js?v=01010319';
+import {emParte, naParte, datasDe, vence, conta} from './selecao.js?v=01010319';
+import {prioridade, CP} from './prioridade.js?v=01010319';
+import {extras} from './extras.js?v=01010319';
+import {vera} from './vera.js?v=01010319';
+import {causas} from './causas.js?v=01010319';
+import {lugar as seletor} from './lugar.js?v=01010319';
+import {podas} from './podas.js?v=01010319';
+import {pontinhos} from './pontinhos.js?v=01010319';
+import {situacao as situacoes, SM} from './situacao.js?v=01010319';
 const $ = i => document.getElementById(i), D = 'dados/', V = await fetch(D + 'versao.json', {cache: 'no-store'}).then(r => r.json()).then(j => '?v=' + j.v).catch(() => '');
 const J = {}, baixa_ = (u, n = 3) => fetch(D + u + V, {signal: AbortSignal.timeout(12e4)}).catch(e => n ? new Promise(r => setTimeout(r, 1600 / n)).then(() => baixa_(u, n - 1)) : Promise.reject(e));      // internet que falha: tenta de novo antes de desistir
 const leJ = async (u, n = 2) => { const r = await baixa_(u); if (r.ok) return r.json(); if (n && (r.status === 429 || r.status > 499)) { await new Promise(k => setTimeout(k, 3000 / n)); return leJ(u, n - 1); } throw new Error(u); }, le = u => J[u] ||= (u.startsWith('sv/') ? comNae(u) : leJ(u)).catch(e => { delete J[u]; throw e; });
@@ -28,7 +28,8 @@ const SIT = {dia: ['Em dia', '#22c55e'], breve: ['Vence em breve', '#facc15'], v
 const NF = [0, 1, 2, 3, 4].map(c => new Intl.NumberFormat('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c})), nf = (x, c = 1) => NF[c].format(x), km = m => m < 950 ? nf(m, 0) + ' m' : nf(m / 1000, m < 99950 ? 1 : 0) + ' km', dt = s => s ? s.split('-').reverse().join('/') : '';
 const SG = {V: ['Vencida', '#ef4444'], P: ['No prazo', '#22d3ee'], F: ['Feita fora do prazo', '#ea580c'], E: ['Feita no prazo', '#0b7a3b'], S: ['Feita, sem prazo na base', '#94a3b8']}, DEP = {D: 'DCMD', O: 'DEOP', S: 'DMSL'}, MS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const CAM = {nae: 'NAE', tmae: 'TMAE', dec: 'DEC', fec: 'FEC', faixa: 'Faixa', pri: 'Prioridade', insp: 'Inspeção', ger: 'Insp→Manut', man: 'Manutenção', quei: 'Queimadas', vera: 'Árvores', poda: 'Podas'}, SERV = ['nae', 'insp', 'ger', 'man'];
-const E = {cls: {1: true, 2: true, 3: true, 0: lembra('bt', false)}, ...Object.fromEntries(Object.keys(CAM).map(k => [k, lembra(k, false)])), div: lembra('div', true), dv: lembra('dv', 'mun'), reg: null, ind: 'nae', modo: lembra('modo', 'ano'), off: new Set(), abertos: [], ativo: null, trecho: null, sel: new Map(), corte: new Map(), gav: false, per: null, area: null, at: null, tm: lembra('tm', 'tudo'), tv: lembra('tv', false), xp: false, nc: lembra('nc', true), ped: lembra('ped', false), fundo: lembra('fundo', 'sat'), painel: true, antes: null};
+const E = {cls: {1: true, 2: true, 3: true, 0: lembra('bt', false)}, ...Object.fromEntries(Object.keys(CAM).map(k => [k, lembra(k, false)])), div: lembra('div', true), dv: lembra('dv', 'mun'), sef: lembra('sef', false), reg: null, ind: 'nae', modo: lembra('modo', 'ano'), off: new Set(), abertos: [], ativo: null, trecho: null, sel: new Map(), corte: new Map(), gav: false, per: null, area: null, at: null, tm: lembra('tm', 'tudo'), tv: lembra('tv', false), xp: false, nc: lembra('nc', true), ped: lembra('ped', false), fundo: lembra('fundo', 'sat'), painel: true, antes: null};
+const SEF = ['2STA', '3IMP', '3TRF'];      // no cadastro do GIS, mas fora do Tocantins e sem alimentador daqui: Santana do Araguaia, Imperatriz e Porto Franco. Aparecem pelo menu
 const OPE = ['nae', 'tmae', 'dec', 'fec'], usaNae = () => E.nae || E.dec || E.fec; if (E.dec) E.fec = false; if ((E.dec || E.fec) && (E.faixa || E.insp || E.pri)) E.dec = E.fec = false;
 if (E.vera) E.poda = true;      // as árvores ficam dentro de Podas
 if (E.ger) { if (E.pri) E.ger = false; else E.insp = true; }      // e as OS geradas pela inspeção, dentro de Inspeção
@@ -146,7 +147,7 @@ function pinta() { $('volta').disabled = !VT.length && !(ES && ES.ligada());
   for (const i of ['bt', 'btr']) { poe(i, E.cls[0]); pinta_(i, 'line-opacity', tem ? ['case', dos(L), .95, .3] : .85); pinta_(i, 'line-color', E.faixa || E.insp || E.pri ? '#94a3b8' : COR[0]); const f = i === 'bt' ? ['!', ['has', 'r']] : ['has', 'r']; filtra(i, esc.length ? ['all', f, ['!', dos(esc)]] : f); }
   // ativo obedece ao botão da classe que ele abre; subestação aparece sempre
   const fa = ks => ['all', ['in', ['get', 'k'], ['literal', ks]], ['any', ['!', ['has', 'c']], ['in', ['get', 'c'], ['literal', on]]], ...(esc.length ? [['!', dos(esc)]] : [])];
-  filtra('aCH', fa(CH)); filtra('aEQ', ['all', fa(EQ), ['any', ['>=', ['zoom'], 13], dos(L.length ? L : ['-'])]]); filtra('aTR', fa(['TR'])); filtra('aRL', ['all', fa(['RL', 'RO', 'DJ']), ['any', ['>=', ['zoom'], 11], dos(L.length ? L : ['-'])]]); filtra('cod', ['all', fa(['TR', ...CH]), ...(tem ? [dos(L)] : [])]); filtra('codR', ['all', fa(['RL', 'RO']), ...(tem ? [dos(L)] : [])]); poe('aTR', on.length || E.cls[0]); servicos(L, on, tem, esc);
+  filtra('aSE', E.sef ? ['==', ['get', 'k'], 'SE'] : ['all', ['==', ['get', 'k'], 'SE'], ['!', ['in', ['get', 'n'], ['literal', SEF]]]]); filtra('aCH', fa(CH)); filtra('aEQ', ['all', fa(EQ), ['any', ['>=', ['zoom'], 13], dos(L.length ? L : ['-'])]]); filtra('aTR', fa(['TR'])); filtra('aRL', ['all', fa(['RL', 'RO', 'DJ']), ['any', ['>=', ['zoom'], 11], dos(L.length ? L : ['-'])]]); filtra('cod', ['all', fa(['TR', ...CH]), ...(tem ? [dos(L)] : [])]); filtra('codR', ['all', fa(['RL', 'RO']), ...(tem ? [dos(L)] : [])]); poe('aTR', on.length || E.cls[0]); servicos(L, on, tem, esc);
   for (const i of ['aCH', 'aRL', 'aTR', 'aEQ']) pinta_(i, 'icon-opacity', tem ? ['case', dos(L), 1, .35] : 1);
   muda('dsat', E.fundo, () => dataSat()); poe('sat0', E.fundo === 'sat' && !!E.furo); poe('sat', E.fundo === 'sat'); poe('rua', E.fundo === 'rua'); pinta_('chao', 'background-color', E.fundo === 'sem' ? '#ffffff' : '#0b0e10'); if (map.getLayer('div')) { poe('div', E.div); poe('nm', E.div); { const q = ['>=', ['get', 'l'], {mun: 1, polo: 2, reg: 3}[E.dv] || 1], k = E.reg && {polo: 'p', reg: 'r'}[E.reg.k], a = k && ['get', k + 'a'], b = k && ['get', k + 'b']; filtra('div', k ? ['all', q, ['!', ['all', ['!=', a, b], ['any', ['==', a, E.reg.v], ['==', b, E.reg.v]]]]] : q); } /* a fronteira do lugar escolhido já tem o risco dela */ poe('fora', E.fundo !== 'sem'); for (const i of ['div', 'est', 'bpolo']) pinta_(i, 'line-color', E.fundo === 'sat' ? '#fff' : '#37424a'); }
   poe('nt', E.abertos.length && !E.faixa && !E.insp && !E.nae && !E.tmae && !E.pri); map.setLayerZoomRange('rot', E.abertos.length ? 7.5 : 5, 24); filtra('nt', ['all', ['has', 'n'], ['in', ['get', 'c'], ['literal', on]], dos(L)]);
@@ -349,9 +350,10 @@ $('fl').onclick = e => { const b = e.target.closest('button'); if (b) { E.fundo 
 $('mf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'div') return $('divisas').click(); E.fundo = b.dataset.k; guarda('fundo', E.fundo); pinta(); };
 $('tudo').onclick = () => { BU.apaga(); const c = document.body.classList.contains('com') || ES.ligada(), l = largo(); guardaV(); map.fitBounds([[-50.9, -13.6], [-45.5, -5]], {animate: false, padding: {right: c && l ? 440 : 6, left: 6, top: l ? 54 : 110, bottom: E.gav ? $('gv').offsetHeight + 6 : c && !l ? innerHeight * .46 : l ? 70 : 60}}); };
 if (!document.fullscreenEnabled) $('cheia').hidden = true; $('cheia').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); $('cad').onclick = async () => { $('mn').hidden = true; avisa('Montando o Excel dos erros de cadastro');      // para a equipe do GIS: um resumo e uma aba por tipo de erro
-  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=01010212')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
+  try { const [d, {planilha, baixa}] = await Promise.all([le('cadastro.json'), import('./xlsx.js?v=01010319')]), por = d.tipos.map((t, i) => d.linhas.filter(l => l[0] === i)), cols = [['Código', 't', 16], ['Equipamento', 't', 20], ['Alimentador', 't', 14], ['Subestação', 't', 24], ['Polo', 't', 16], ['Trecho', 't', 10], ['No GIS', 't', 34], ['Observação', 't', 58], ['Latitude', 'g', 11], ['Longitude', 'g', 11]];
     baixa(await planilha([{nome: 'Resumo', cols: [['Erro', 't', 32], ['O que está errado', 't', 80], ['O que muda no ARGOS', 't', 66], ['Quantos', 'n', 10]], linhas: d.tipos.map((t, i) => [...t, por[i].length])}, ...d.tipos.map((t, i) => ({nome: t[0].slice(0, 31), cols, linhas: por[i].map(([, n, e, al, tr, tem, obs, la, lo]) => { const a = AL.get(al) || {}; return [n, e, al, a.se || '', a.polo || '', tr, tem, obs, la, lo]; })}))]), 'ARGOS - Erros de cadastro do GIS.xlsx'); avisa(`Excel pronto: ${int(d.linhas.length)} erros`, 6000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
-for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=01010212'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
+for (const [i, f] of [['pv', 'vencimento'], ['pc', 'cobertura'], ['po', 'conferir']]) $(i).onclick = async () => { $('mn').hidden = true; avisa('Montando a planilha', 20e3); try { avisa('Excel pronto: ' + await (await import('./planilhas.js?v=01010319'))[f]({AL, le, avisa, prazo: PZ, ano: H.getFullYear() + 1, ref: R.bases.os}), 9000); } catch (e) { console.warn(e); avisa('Não consegui montar. Confira a internet e tente de novo.'); } };
+$('sef').checked = !!E.sef; $('sef').onchange = e => { E.sef = e.target.checked; guarda('sef', E.sef); pinta(); };
 $('pes').onclick = () => { $('mn').hidden = true; PR.config(); }; extras({map, R, H8, V, fecha: () => { $('mn').hidden = true; }});
 $('menu').onclick = () => { const m = $('mn'); m.hidden = !m.hidden; $('menu').setAttribute('aria-expanded', !m.hidden); };
 const OLHO = {true: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><circle cx="12" cy="11" r="3.2"/>', false: '<path d="M2 11C6 4 18 4 22 11C18 18 6 18 2 11Z"/><path d="M4 20L20 2"/>'};
